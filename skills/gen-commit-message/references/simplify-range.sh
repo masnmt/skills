@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# 未 push の範囲にたまったコードの変更を数え、/simplify を促す 1 行を出す。
+# /simplify の結果をコミットした後は、同じ範囲に /code-review を促す 1 行を出す。
+# 最後のコミットの後に呼ぶ。
+#
+# 使い方:
+#   simplify-range.sh           # 数える。閾値未満なら何も出さない
+#   simplify-range.sh --mark    # /simplify の結果をコミットした直後。HEAD に印を置く
+#
+# stdout (既定。コードの変更が閾値以上のときだけ、1 行):
+#   未 push 6 コミット（simplify 後 4）: コード 248 行 / 文書 40 行 → /simplify a1b2c3d..HEAD
+#   「（simplify 後 n）」は印が有効なときだけ付く。
+#
+# stdout (--mark。範囲が空でなければ、閾値によらず 1 行):
+#   simplify 済みの範囲: 5 コミット → /code-review a1b2c3d..HEAD
+#   範囲は印を置き直す前のもの (simplify がかかった範囲 + その結果のコミット)。
+#   simplify は品質の整理だけでバグを探さず、整理がバグを持ち込むこともあるので、
+#   整理し終えた状態に code-review をかける。閾値は /simplify を促した時点で通っている。
+#
+# 範囲:
+#   起点は印 (refs/simplify/last) が有効なら印、無ければ未 push のコミットの手前。
+#   未 push は「どのリモート追跡 ref にも無い」で見る (git rev-list HEAD --not --remotes)。
+#   upstream の有無では見ない。commit-amend.md の push 済み判定と同じ考え方。
+#
+# 印の掃除:
+#   印が未 push のコミットの中に無ければ消す。リモートに届いた場合と、amend や rebase で
+#   HEAD の祖先から外れた場合の両方がこれに当たる。副作用はこれだけ。
+#
+# 数え方:
+#   git diff --numstat の追加 + 削除。文書 (.md .org .txt .rst .adoc) は別に数え、
+#   バイナリとロックファイルは数えない。残りは全部コード。
+#
+# 範囲に未 push のマージがあると、first-parent の起点からの diff になるため、
+# マージで取り込んだ他人の変更まで数える。
+#
+# 終了ステータス:
+#   0         数えた (出力が無いことも含む)。リモートが 1 つも無い repo では何も出さず、
+#             --mark でも印を置かない (未 push が無いときも同じ)
+#   2         使い方の誤り
+#   それ以外  git の失敗 (リポジトリの外など)
+set -eu
+
+readonly THRESHOLD=200
+readonly MARK=refs/simplify/last
+
+mode=count
+case "${1:-}" in
+  "") ;;
+  --mark) mode=mark ;;
+  *)
+    echo "simplify-range.sh: 不明な引数: $1" >&2
+    exit 2
+    ;;
+esac
+
+git rev-parse --verify -q HEAD >/dev/null || exit 0
+[[ -n "$(git remote)" ]] || exit 0
+
+mapfile -t unpushed < <(git rev-list HEAD --not --remotes)
+
+mark=$(git rev-parse --verify -q "$MARK^{commit}" || true)
+if [[ -n "$mark" ]]; then
+  valid=0
+  for c in "${unpushed[@]}"; do
+    [[ "$c" == "$mark" ]] && { valid=1; break; }
+  done
+  if ((valid == 0)); then
+    git update-ref -d "$MARK"
+    mark=
+  fi
+fi
+
+# 未 push が無いなら印も要らない (置いてもすぐ無効になる)
+((${#unpushed[@]} > 0)) || exit 0
+
+if [[ -n "$mark" ]]; then
+  base=$mark
+  after=$(git rev-list --count "$mark..HEAD")
+else
+  oldest=$(git rev-list --first-parent HEAD --not --remotes | tail -n 1)
+  if ! base=$(git rev-parse --verify -q "$oldest^"); then
+    # 全履歴が未 push (一度も push していないブランチ)。空の tree と比べる
+    base=$(git hash-object -t tree /dev/null)
+  fi
+fi
+
+if [[ "$mode" == mark ]]; then
+  n=${after:-${#unpushed[@]}}
+  if ((n > 0)); then
+    printf 'simplify 済みの範囲: %d コミット → /code-review %s..HEAD\n' \
+      "$n" "$(git rev-parse --short "$base")"
+  fi
+  git update-ref "$MARK" HEAD
+  exit 0
+fi
+
+[[ -z "$mark" ]] || ((after > 0)) || exit 0
+
+is_lockfile() {
+  case "${1##*/}" in
+    package-lock.json | yarn.lock | pnpm-lock.yaml | bun.lockb | composer.lock | \
+      Gemfile.lock | Cargo.lock | poetry.lock | uv.lock | go.sum) return 0 ;;
+  esac
+  return 1
+}
+
+code=0
+doc=0
+# -z で読むこと。既定は空白や非 ASCII を含むパスをクォートし、末尾が " になって
+# 拡張子で振り分けられなくなる
+while IFS=$'\t' read -r -d '' added deleted path; do
+  [[ "$added" == - ]] && continue # バイナリ
+  is_lockfile "$path" && continue
+  case "${path,,}" in
+    *.md | *.org | *.txt | *.rst | *.adoc) doc=$((doc + added + deleted)) ;;
+    *) code=$((code + added + deleted)) ;;
+  esac
+done < <(git diff --numstat -z --no-renames "$base" HEAD)
+
+((code >= THRESHOLD)) || exit 0
+
+count="未 push ${#unpushed[@]} コミット"
+[[ -n "$mark" ]] && count+="（simplify 後 $after）"
+printf '%s: コード %d 行 / 文書 %d 行 → /simplify %s..HEAD\n' \
+  "$count" "$code" "$doc" "$(git rev-parse --short "$base")"
