@@ -9,6 +9,7 @@ Reusable skills for AI agents in software development workflows.
 | スキル | 内容 |
 |---|---|
 | [gen-commit-message](#gen-commit-message) | 作業ツリーの変更から日本語のコミットメッセージを書き、確認を取ってからコミットする |
+| [setup-maintainings](skills/setup-maintainings/README.md) | コードの「なぜ」を書き残す覚書の仕組みを、リポジトリに用意する |
 
 ## インストール
 
@@ -19,6 +20,8 @@ npx skills add masnmt/skills --skill gen-commit-message
 ```
 
 - 既定では、コマンドを実行したプロジェクトにだけ入ります。すべてのプロジェクトで使うなら `-g` を付けます
+- setup-maintainings は `-g` を付けて入れます (`npx skills add masnmt/skills --skill setup-maintainings -g`。
+  理由は [skills/setup-maintainings/README.md](skills/setup-maintainings/README.md))
 - 入れる先のエージェントを聞かれたら Claude Code を選びます。ほかのエージェントでは動きません (下記)
 
 ## 動作環境
