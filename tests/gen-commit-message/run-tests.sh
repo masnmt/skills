@@ -16,6 +16,7 @@
 #
 # 対象は references/ の実行物 3 本 (read-status.sh・commit.sh・simplify-range.sh) と、
 # commit-amend.md の「hunk の束」の手順。
+# 最後に、文書と frontmatter の静的検査 (隣の static-checks.sh) も流す。
 #
 # **ネットワークには出ない。** simplify-range.sh が見るリモートは、使い捨ての bare
 # リポジトリを相対パスで参照する。
@@ -579,6 +580,18 @@ run_sr after-reviewed "$SRV"
 git -C "$SRV" push -q origin main
 run_sr reviewed-nothing-unpushed "$SRV" --reviewed
 run_sr no-remote-reviewed "$SR0" --reviewed
+
+# --- 静的検査 ------------------------------------------------------------------
+# 文書と frontmatter の規約は static-checks.sh が見る。期待値は持たないので、
+# 指摘なしを 1 件の一致、指摘ありを 1 件の不一致として数える (--update では流さない)
+if [ "$update" -eq 0 ]; then
+  echo "static-checks.sh"
+  if "$BASE/static-checks.sh" > "$tmp/static" 2>&1; then
+    pass=$((pass+1))
+  else
+    printf '  NG static-checks.sh\n'; sed 's/^/       /' "$tmp/static"; fail=$((fail+1))
+  fi
+fi
 
 # ---------------------------------------------------------------------------
 printf '\n'
