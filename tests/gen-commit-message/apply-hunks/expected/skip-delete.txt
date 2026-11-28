@@ -1,0 +1,9 @@
+f.txt: hunk 1 件を index に当てた
+  @@ -4,1 +3,0 @@
+exit=0
+--- index の f.txt
+     1	a
+     2	}
+     3	b
+     4	c
+     5	}

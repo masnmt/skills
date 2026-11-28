@@ -1,0 +1,28 @@
+f.txt: hunk 2 件を index に当てた
+  @@ -2,0 +3,2 @@
+  @@ -15,0 +18,1 @@
+exit=0
+--- index の f.txt
+     1	line 1
+     2	line 2
+     3	P1
+     4	P2
+     5	line 3
+     6	line 4
+     7	line 5
+     8	line 6
+     9	line 7
+    10	line 8
+    11	line 9
+    12	line 10
+    13	line 11
+    14	line 12
+    15	line 13
+    16	line 14
+    17	line 15
+    18	Q1
+    19	line 16
+    20	line 17
+    21	line 18
+    22	line 19
+    23	line 20

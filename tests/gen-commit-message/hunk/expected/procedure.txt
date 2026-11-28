@@ -1,6 +1,8 @@
 --- 束1: -U0 でも hunk は 1 つ
 @@ -4,2 +4,2 @@ line 3
---- 束1: 行単位に割った patch を index に当てる
+--- 束1: index を空にし、行単位に割った hunk を当てる
+f.txt: hunk 1 件を index に当てた
+  @@ -4,1 +4,1 @@
 apply exit=0
 --- 束1: 確認 (--index)
 このコミットに入る 1 件
@@ -11,7 +13,9 @@ apply exit=0
  1 file changed, 1 insertion(+), 1 deletion(-)
 --- 束1 の後、作業ツリーに残ったもの
 @@ -5 +5 @@ line 4 束1
---- 束2: patch を取り直して当てる (HEAD が動いた後)
+--- 束2: hunk を取り直して当てる (HEAD が動いた後)
+f.txt: hunk 1 件を index に当てた
+  @@ -5,1 +5,1 @@
 apply exit=0
  README.md | 2 +-
  f.txt     | 2 +-
@@ -20,9 +24,9 @@ apply exit=0
 束2
 束1
 最初のコミット
---- 当たらない patch は落ちる
-apply exit=1
 --- パスを渡すと index を捨てて作業ツリーが入る (手順が避けている罠)
+--- (途中で) 当たらない hunk は落ち、index は HEAD のまま
+apply exit=65
 apply exit=0
 -line 7
 -line 8

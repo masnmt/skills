@@ -1,0 +1,11 @@
+apply-hunks.sh: f.txt: index が HEAD と違う。手順の 0 (git reset -q) を流してから当てる
+exit=65
+--- index の f.txt
+     1	line 1
+     2	line 2
+     3	line 3
+     4	line 4 束1
+     5	line 5 束2
+     6	line 6
+     7	line 7
+     8	line 8

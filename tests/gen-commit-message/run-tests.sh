@@ -216,15 +216,14 @@ MSG
 
 
 # --- hunk の束 ---------------------------------------------------------------
-# commit-amend.md の「hunk の束」の手順をそのまま流す。**検査の対象は git の挙動**で、
-# references/ のスクリプトではない。手順は「index に当てて、パスを渡さずにコミットする」
-# ことだけに頼っているので、そこが変わると手順が黙って壊れる (パス指定は終了コード 0 の
-# まま作業ツリーの中身を入れてしまう)。通しで流せば、次の 4 つが同時に守られる。
+# commit-amend.md の「hunk の束」の手順をそのまま流す。手順は「index に当てて、パスを
+# 渡さずにコミットする」ことに頼っているので、そこが変わると手順が黙って壊れる (パス指定は
+# 終了コード 0 のまま作業ツリーの中身を入れてしまう)。通しで流せば、次の 4 つが同時に守られる。
 #
-#   - 行単位に割った patch が --unidiff-zero で index に当たる
+#   - 行単位に割った hunk が apply-hunks.sh で index に当たる
 #   - パスを渡さない commit は index の内容だけを入れ、作業ツリーに残りを残す
 #   - パスを渡す commit は index を捨てて作業ツリーを入れる (手順が避けている罠)
-#   - 当たらない patch は終了コードが 0 にならない
+#   - 当たらない hunk は終了コードが 0 にならず、index も動かない
 echo "hunk の束"
 HK=$tmp/hunk
 mkdir -p "$HK" && git -C "$HK" init -q -b main 2>/dev/null
@@ -239,9 +238,14 @@ printf 'doc 束2\n' > "$HK/README.md"
 {
   echo "--- 束1: -U0 でも hunk は 1 つ"
   LC_ALL=C git -C "$HK" diff HEAD -U0 -- f.txt | grep '^@@'
-  echo "--- 束1: 行単位に割った patch を index に当てる"
-  printf '%s\n' '--- a/f.txt' '+++ b/f.txt' '@@ -4 +4 @@' '-line 4' '+line 4 束1' > "$tmp/b1.patch"
-  LC_ALL=C git -C "$HK" apply --cached --unidiff-zero "$tmp/b1.patch" && echo "apply exit=0"
+  echo "--- 束1: index を空にし、行単位に割った hunk を当てる"
+  git -C "$HK" reset -q
+  (cd "$HK" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" f.txt) <<'HUNKS'
+@@ -4 +4 @@
+-line 4
++line 4 束1
+HUNKS
+  printf 'apply exit=%d\n' "$?"
   echo "--- 束1: 確認 (--index)"
   (cd "$HK" && LC_ALL=C "$BASE/$REF/read-status.sh" --index) | sed -n '1,3p'
   echo "--- 束1: パスを渡さずコミット"
@@ -251,9 +255,11 @@ MSG
   LC_ALL=C git -C "$HK" show --format= --stat HEAD
   echo "--- 束1 の後、作業ツリーに残ったもの"
   LC_ALL=C git -C "$HK" diff HEAD -U0 -- f.txt | grep '^@@'
-  echo "--- 束2: patch を取り直して当てる (HEAD が動いた後)"
-  LC_ALL=C git -C "$HK" diff HEAD -U0 -- f.txt > "$tmp/b2.patch"
-  LC_ALL=C git -C "$HK" apply --cached --unidiff-zero "$tmp/b2.patch" && echo "apply exit=0"
+  echo "--- 束2: hunk を取り直して当てる (HEAD が動いた後)"
+  git -C "$HK" reset -q
+  LC_ALL=C git -C "$HK" diff HEAD -U0 -- f.txt | sed -n '/^@@ /,$p' > "$tmp/b2.hunks"
+  (cd "$HK" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" f.txt) < "$tmp/b2.hunks"
+  printf 'apply exit=%d\n' "$?"
   LC_ALL=C git -C "$HK" add README.md
   LC_ALL=C git -C "$HK" commit -q -F - <<'MSG'
 束2
@@ -262,14 +268,18 @@ MSG
   echo "--- 分かれた結果 (残差分は無し)"
   LC_ALL=C git -C "$HK" log --format='%s'
   LC_ALL=C git -C "$HK" status --porcelain=v1 -uall
-  echo "--- 当たらない patch は落ちる"
-  printf '%s\n' '--- a/f.txt' '+++ b/f.txt' '@@ -4 +4 @@' '-line 4 別物' '+line 4 X' > "$tmp/bad.patch"
-  LC_ALL=C git -C "$HK" apply --cached --unidiff-zero "$tmp/bad.patch" 2>/dev/null
-  printf 'apply exit=%d\n' "$?"
   echo "--- パスを渡すと index を捨てて作業ツリーが入る (手順が避けている罠)"
   sed -i -e '7s/.*/line 7 一部/' "$HK/f.txt"
   printf '%s\n' '--- a/f.txt' '+++ b/f.txt' '@@ -7 +7 @@' '-line 7' '+line 7 一部' > "$tmp/b3.patch"
   sed -i -e '8s/.*/line 8 残り/' "$HK/f.txt"
+  echo "--- (途中で) 当たらない hunk は落ち、index は HEAD のまま"
+  (cd "$HK" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" f.txt) <<'HUNKS' 2>/dev/null
+@@ -7 +7 @@
+-line 7 別物
++line 7 X
+HUNKS
+  printf 'apply exit=%d\n' "$?"
+  LC_ALL=C git -C "$HK" diff --cached --stat
   LC_ALL=C git -C "$HK" apply --cached --unidiff-zero "$tmp/b3.patch" && echo "apply exit=0"
   LC_ALL=C git -C "$HK" commit -q -F - -- f.txt <<'MSG'
 パス指定
@@ -279,6 +289,160 @@ MSG
   LC_ALL=C git -C "$HK" status --porcelain=v1 -uall
 } > "$tmp/out" 2>&1
 compare "hunk/procedure" "hunk/expected/procedure.txt" "$tmp/out"
+
+# --- apply-hunks.sh --------------------------------------------------------
+# 同じ diff から一部の hunk だけを抜いても、狙った位置に入ること。`+` 側は git diff が
+# 出したまま (飛ばした hunk の増減が残ったまま) 渡す。止まるケースは index が HEAD のまま
+# であることを見る。期待値には出力・終了コード・index の中身 (行番号付き) を入れる。
+# 4 (突き合わせ) で食い違う経路は無い。付け直しが正しいと git apply は食い違わないため
+echo "apply-hunks.sh"
+
+new_ah_repo() { # $1: 名前, stdin: 最初のコミットの f.txt → $tmp/<名前>
+  local r="$tmp/$1"
+  mkdir -p "$r" && git -C "$r" init -q -b main 2>/dev/null
+  git -C "$r" config user.email t@example.com
+  git -C "$r" config user.name テスト
+  cat > "$r/f.txt"
+  git -C "$r" add -A; git -C "$r" commit -qm '最初のコミット'
+}
+
+run_ah() { # $1: ケース名, $2: リポジトリ名, $3...: apply-hunks.sh の引数。stdin が hunk
+  local case=$1 repo=$2
+  shift 2
+  (cd "$tmp/$repo" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" "$@") > "$tmp/out" 2>&1
+  printf 'exit=%d\n' "$?" >> "$tmp/out"
+  {
+    echo "--- index の f.txt"
+    git -C "$tmp/$repo" cat-file blob :f.txt | cat -n
+  } >> "$tmp/out" 2>&1
+  git -C "$tmp/$repo" reset -q
+  compare "apply-hunks/$case" "apply-hunks/expected/$case.txt" "$tmp/out"
+}
+
+# 挿入だけの hunk。前の 3 行の挿入を飛ばすと、git diff の + 側は 3 つずれている
+seq 1 20 | sed 's/^/line /' | new_ah_repo ah-insert
+sed -i -e '2a A1\nA2\nA3' -e '10a B1' "$tmp/ah-insert/f.txt"
+run_ah skip-insert ah-insert f.txt <<'HUNKS'
+@@ -10,0 +14 @@ line 10
++B1
+HUNKS
+
+# 同じ中身の行 (}) の置き換え。ずれた位置から探すと別の } に当たる
+printf '%s\n' a '}' b '}' c '}' d '}' | new_ah_repo ah-brace
+sed -i -e '1i X1\nX2' -e '4s/^}$/}; 束1/' "$tmp/ah-brace/f.txt"
+run_ah skip-brace ah-brace f.txt <<'HUNKS'
+@@ -4 +6 @@ b
+-}
++}; 束1
+HUNKS
+
+# 同じ中身の行の削除
+printf '%s\n' a '}' b '}' c '}' | new_ah_repo ah-delete
+sed -i -e '1i X1' -e '4d' "$tmp/ah-delete/f.txt"
+run_ah skip-delete ah-delete f.txt <<'HUNKS'
+@@ -4 +4,0 @@ b
+-}
+HUNKS
+
+# 3 つのうち 1 つ目と 3 つ目。間の削除を飛ばしても、1 つ目の増減だけで付け直す
+seq 1 20 | sed 's/^/line /' | new_ah_repo ah-pick
+sed -i -e '2a P1\nP2' -e '8d' -e '15a Q1' "$tmp/ah-pick/f.txt"
+run_ah pick-1-3 ah-pick f.txt <<'HUNKS'
+@@ -2,0 +3,2 @@ line 2
++P1
++P2
+@@ -15,0 +17 @@ line 15
++Q1
+HUNKS
+
+# 隣接して 1 つになった hunk を割り、後ろ側だけを当てる
+seq 1 8 | sed 's/^/line /' | new_ah_repo ah-split
+sed -i -e '4s/.*/line 4 束1/' -e '5s/.*/line 5 束2/' "$tmp/ah-split/f.txt"
+run_ah split-second ah-split f.txt <<'HUNKS'
+@@ -5 +5 @@
+-line 5
++line 5 束2
+HUNKS
+
+# ここから止まるケース。どれも index は HEAD のまま
+run_ah wrong-minus ah-split f.txt <<'HUNKS'
+@@ -5 +5 @@
+-line 4
++line 5 束2
+HUNKS
+
+run_ah unordered ah-pick f.txt <<'HUNKS'
+@@ -15,0 +17 @@ line 15
++Q1
+@@ -2,0 +3,2 @@ line 2
++P1
++P2
+HUNKS
+
+run_ah count-mismatch ah-split f.txt <<'HUNKS'
+@@ -4,2 +4,2 @@
+-line 4
++line 4 束1
+HUNKS
+
+run_ah context-line ah-split f.txt <<'HUNKS'
+@@ -4 +4 @@
+ line 3
+-line 4
++line 4 束1
+HUNKS
+
+run_ah preamble ah-split f.txt <<'HUNKS'
+--- a/f.txt
++++ b/f.txt
+@@ -4 +4 @@
+-line 4
++line 4 束1
+HUNKS
+
+run_ah no-hunk ah-split f.txt < /dev/null
+
+# 手順の 0 を飛ばして index が HEAD と違う
+git -C "$tmp/ah-split" add f.txt
+run_ah index-dirty ah-split f.txt <<'HUNKS'
+@@ -4 +4 @@
+-line 4
++line 4 束1
+HUNKS
+
+run_ah untracked ah-split nosuch.txt <<'HUNKS'
+@@ -1 +1 @@
+-x
++y
+HUNKS
+
+run_ah no-args ah-split < /dev/null
+
+# サブディレクトリから相対パスで呼ぶ。空白と非 ASCII を含む名前は git diff の見出しで
+# クォートされるが、見出しは git に作らせているのでそのまま当たる
+new_ah_repo ah-sub < /dev/null
+mkdir -p "$tmp/ah-sub/sub"; seq 1 3 | sed 's/^/g /' > "$tmp/ah-sub/sub/空白 入り.txt"
+git -C "$tmp/ah-sub" add -A; git -C "$tmp/ah-sub" commit -qm g
+sed -i '2s/.*/g 2 束1/' "$tmp/ah-sub/sub/空白 入り.txt"
+(cd "$tmp/ah-sub/sub" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" '空白 入り.txt') > "$tmp/out" 2>&1 <<'HUNKS'
+@@ -2 +2 @@
+-g 2
++g 2 束1
+HUNKS
+printf 'exit=%d\n' "$?" >> "$tmp/out"
+git -C "$tmp/ah-sub" cat-file blob ':sub/空白 入り.txt' >> "$tmp/out"
+compare "apply-hunks/subdir-space" "apply-hunks/expected/subdir-space.txt" "$tmp/out"
+
+# apply-hunks.sh が避けている罠: + 側をそのままにして git apply に渡すと、挿入が 3 行ずれる
+{
+  LC_ALL=C git -C "$tmp/ah-insert" diff HEAD -U0 -- f.txt | sed -n '1,4p'
+  printf '%s\n' '@@ -10,0 +14 @@ line 10' '+B1'
+} > "$tmp/trap.patch"
+LC_ALL=C git -C "$tmp/ah-insert" apply --cached --unidiff-zero "$tmp/trap.patch" > "$tmp/out" 2>&1
+printf 'exit=%d\n' "$?" >> "$tmp/out"
+git -C "$tmp/ah-insert" cat-file blob :f.txt | grep -n '^B1$' >> "$tmp/out"
+git -C "$tmp/ah-insert" reset -q
+compare "apply-hunks/git-trap" "apply-hunks/expected/git-trap.txt" "$tmp/out"
 
 # 使い捨ての remote つきリポジトリを作る。$1: 名前 → $tmp/<名前>/work が作業ツリー。
 # 日付と author を固定して、出力が実行のたびに変わらないようにする

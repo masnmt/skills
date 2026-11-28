@@ -1,0 +1,11 @@
+apply-hunks.sh: 1 行目の hunk: HEAD の 5 行目が - 行と違う (HEAD: line 5)
+exit=65
+--- index の f.txt
+     1	line 1
+     2	line 2
+     3	line 3
+     4	line 4
+     5	line 5
+     6	line 6
+     7	line 7
+     8	line 8
