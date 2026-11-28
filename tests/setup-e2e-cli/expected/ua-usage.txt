@@ -1,0 +1,2 @@
+usage: <tmp>/skill/references/update-assets.sh [--force] <生成先の lib ディレクトリ | リポジトリのルート>
+exit=64

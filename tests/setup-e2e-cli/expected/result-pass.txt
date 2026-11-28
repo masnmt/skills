@@ -1,0 +1,3 @@
+pass <sha7>
+ログ: <tmp>/chk-pass/.git/e2e-cli/alpha/results/<sha40>/log
+exit=0

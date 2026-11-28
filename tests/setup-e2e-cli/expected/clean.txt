@@ -1,0 +1,5 @@
+  [36m→[0m 使い捨てコンテナを削除しました。
+exit=0
+--- docker の呼び出し
+docker ps -aq --filter label=e2e-cli.id=alpha
+docker rm -f c1 c2

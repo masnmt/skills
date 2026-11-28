@@ -1,0 +1,6 @@
+  [36m→[0m check <sha7> を始めます (build モード)
+  [36m→[0m dist をビルドして preview を起動しています...
+  [36m→[0m テストを実行しています...
+結果: pass <sha7>
+ログ: <tmp>/chk-pass/.git/e2e-cli/alpha/results/<sha40>/log
+exit=0

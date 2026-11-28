@@ -1,0 +1,18 @@
+--- check
+  [36m→[0m check <sha7> を始めます (build モード)
+  [36m→[0m dist をビルドして preview を起動しています...
+  [36m→[0m テストを実行しています...
+結果: cancelled <sha7>
+run / ui に譲って中断しました。それが終わったら check をもう一度起動してください。
+check exit=4
+--- run
+  [36m→[0m 実行中の check (<sha7>) を中断します
+  [36m→[0m viewer を起動しました (t-e2e-viewer, ポート 9323)
+
+  [32m➜[0m  [1mReport:  [0m [36mhttp://alpha.e2e.localhost:9323/      [0m [2m(直近の実行結果と trace を読む · ./e2e-cli.sh report で開く)[0m
+  [32m➜[0m  [1mUI mode: [0m [36mhttp://alpha.ui.e2e.localhost:9323/   [0m [2m(spec を選んで対話実行する · ./e2e-cli.sh ui で開く)[0m
+
+run exit=0
+--- result
+pass <sha7>
+result exit=0

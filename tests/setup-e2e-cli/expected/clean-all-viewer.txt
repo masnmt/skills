@@ -1,0 +1,7 @@
+  [36m→[0m 使い捨てコンテナを削除しました。
+  [36m→[0m viewer を削除しました (t-e2e-viewer)。
+exit=0
+--- docker の呼び出し
+docker ps -aq --filter label=e2e-cli.ephemeral=true
+docker rm -f c1
+docker rm -f t-e2e-viewer

@@ -1,0 +1,5 @@
+  [36m→[0m check <sha7> を始めます (build モード)
+  [31m✗[0m E2E_CHECK_COPY はリポジトリのルートからの相対パスで書いてください: ../outside
+結果: fail <sha7>
+ログ: <tmp>/main/.git/e2e-cli/alpha/results/<sha40>/log
+exit=1

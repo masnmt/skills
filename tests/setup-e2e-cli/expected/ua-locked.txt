@@ -1,0 +1,2 @@
+  ✗ 実行中の run / ui / check があります (ID: alpha)。終わってから来ること
+exit=1

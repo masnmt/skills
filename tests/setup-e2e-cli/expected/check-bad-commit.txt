@@ -1,0 +1,2 @@
+  [31m✗[0m コミットが見つかりません: no-such-commit
+exit=1

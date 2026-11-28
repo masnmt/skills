@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# e2e-cli-assets.sh 用の docker のスタブ。実 daemon には一切触れない。
+#
+# 呼ばれ方を E2E_STUB_LOG に記録し、挙動は E2E_STUB_* で操る:
+#   E2E_STUB_VIEWER_PORT   空でなければ viewer が「動いている」(docker port が返す番号)
+#   E2E_STUB_IMAGE_ABSENT  1 なら image inspect が「無い」を返す
+#   E2E_STUB_APP_DOWN      1 なら疎通待ちの curl が失敗する
+#   E2E_STUB_PS            docker ps の出力 (空白区切り → 1 行ずつ)
+#   E2E_STUB_TEST_RC       playwright を回すコンテナの終了コード
+#   E2E_STUB_TEST_HOLD     指されていれば、テスト実行が <値>.running を置いて
+#                          <値> が現れるまで待つ (cancelled の同期用)
+set -u
+if [ -n "${E2E_STUB_LOG:-}" ]; then
+  printf 'docker %s\n' "$*" >>"$E2E_STUB_LOG"
+fi
+
+case "${1:-}" in
+  port) # viewer_port: 空文字が「居ない」の合図なので、無ければ何も出さず失敗する
+    if [ -n "${E2E_STUB_VIEWER_PORT:-}" ]; then
+      printf '0.0.0.0:%s\n' "$E2E_STUB_VIEWER_PORT"; exit 0
+    fi
+    exit 1 ;;
+  inspect) # viewer-conf のラベル。実ファイルのハッシュを返し「最新の設定で動いている」ことにする。
+           # 固定値を返すと、資産の Caddyfile.viewer を直すたびに偽の警告が期待値に入る
+    sha256sum "${E2E_ASSETS:?}/Caddyfile.viewer" | cut -c1-12; exit 0 ;;
+  image)   exit "${E2E_STUB_IMAGE_ABSENT:-0}" ;; # image inspect
+  network) exit 0 ;;                             # network inspect
+  volume)  exit 0 ;;                             # volume inspect
+  build)   exit 0 ;;
+  images)  exit 0 ;;                             # --format の一覧 → 空
+  rm|rmi)  exit 0 ;;
+  ps)
+    if [ -n "${E2E_STUB_PS:-}" ]; then
+      printf '%s\n' "$E2E_STUB_PS" | tr ' ' '\n'
+    fi
+    exit 0 ;;
+  run) # 2 系統ある: wait_http の使い捨て curl と、ensure_viewer の起動
+    case "$*" in
+      *curlimages/curl*) exit "${E2E_STUB_APP_DOWN:-0}" ;;
+      *" -d --name "*)   printf 'cid\n'; exit 0 ;;
+      *)                 exit 0 ;;
+    esac ;;
+  compose)
+    case "$*" in
+      *"run --rm app-build"*) exit 0 ;;
+      *"up -d preview"*)      exit 0 ;;
+      *"npx playwright"*)
+        # テスト本体。HOLD の同期は sleep の秒数ではなくマーカーで取る
+        # (遅いマシンで揺れないため)。TERM で殺されるのが cancelled の経路。
+        if [ -n "${E2E_STUB_TEST_HOLD:-}" ]; then
+          touch "${E2E_STUB_TEST_HOLD}.running"
+          while [ ! -e "$E2E_STUB_TEST_HOLD" ]; do sleep 0.2; done
+        fi
+        exit "${E2E_STUB_TEST_RC:-0}" ;;
+      *) exit 0 ;;
+    esac ;;
+  *) exit 0 ;;
+esac

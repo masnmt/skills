@@ -1,0 +1,9 @@
+  → 更新した: 1.0.0 → 1.1.0 (<tmp>/ua-mv/e2e/lib)
+  ! 資産に無いファイルが残っています (上流で消えたもの。利用者に確かめてから消すこと):
+      dropme.txt
+  ! <tmp>/ua-mv/e2e/lib/../e2e-cli.sh に必須の export が足りません (無いと compose の読み込みで落ちる):
+      export E2E_NEWVAR=...
+     意味は <tmp>/ua-mv/e2e/lib/CONTRACT.md の「必須」の表。
+  ! viewer が動いていれば古い設定のまま。次の起動の警告に従って clean --viewer で起こし直すこと
+  検証と報告は update-assets.md の「スクリプトの後にやること」に従うこと
+exit=2

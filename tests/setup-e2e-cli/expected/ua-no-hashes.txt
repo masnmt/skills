@@ -1,0 +1,5 @@
+  ! 版 1.0.0 の資産のハッシュが <tmp>/skill-nohash/references/asset-hashes.txt に無く、手入れの有無を突き合わせられない
+     生成先の履歴を目で確かめること (資産を作った/更新したコミット以外が混じっていないか):
+       git -C <tmp>/ua-nh log --oneline -- <tmp>/ua-nh/e2e/lib
+     混じっていなければ --force で進める。混じっていたら利用者に報告する
+exit=2

@@ -1,0 +1,3 @@
+  ✗ 生成済みの資産 (lib/VERSION) が見つかりません: <tmp>/ua-empty
+     未生成なら更新ではなく生成。setup-e2e-cli スキルの Step 1 から入ること
+exit=1

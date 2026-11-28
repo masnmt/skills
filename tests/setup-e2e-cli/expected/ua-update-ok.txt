@@ -1,0 +1,14 @@
+  → 更新した: 1.0.0 → 1.1.0 (<tmp>/ua-ok/e2e/lib)
+  ! 資産に無いファイルが残っています (上流で消えたもの。利用者に確かめてから消すこと):
+      dropme.txt
+  ! viewer が動いていれば古い設定のまま。次の起動の警告に従って clean --viewer で起こし直すこと
+  検証と報告は update-assets.md の「スクリプトの後にやること」に従うこと
+exit=0
+--- 置換後の lib
+CONTRACT.md
+Caddyfile.viewer
+VERSION
+common.sh
+dropme.txt
+newfile.js
+1.1.0

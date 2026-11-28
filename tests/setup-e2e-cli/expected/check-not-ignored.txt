@@ -1,0 +1,2 @@
+  [31m✗[0m .worktrees/e2e-alpha が git に無視されていません。.worktrees/.gitignore に '*' と '!.gitignore' を書いてください
+exit=1

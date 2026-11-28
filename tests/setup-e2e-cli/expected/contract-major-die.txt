@@ -1,0 +1,6 @@
+  [33m![0m 資産の契約バージョンが違います (資産=9.0.0 / スクリプト想定=<ver>)
+  [33m![0m <tmp>/assets-major/CONTRACT.md を確認してください。
+  [31m✗[0m e2e-cli.sh が資産の契約に追いついていません (e2e-cli.sh=1 / 資産=9)。
+     資産のコピーでは済みません。e2e-cli.sh の作り直しが要ります。
+     手順は <tmp>/assets-major/CONTRACT.md の「作り直しが要るとき」。
+exit=1

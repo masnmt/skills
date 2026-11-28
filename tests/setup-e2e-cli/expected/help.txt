@@ -1,0 +1,41 @@
+使い方: common.sh <コマンド> [オプション] [-- playwright の引数...]
+
+コマンド:
+  init      E2E イメージを作成する(冪等。内容が変わっていなければ何もしない)
+  run       テストを headless で実行する(既定: dev モード)
+  ui        Playwright UI mode を起動する(http://alpha.ui.e2e.localhost:<viewer>/)
+            --vnc を付けると、実行中の headed のブラウザを noVNC で見られる
+            (http://alpha.vnc.e2e.localhost:<viewer>/)
+  report    直近の HTML レポート / Trace を表示する(http://alpha.e2e.localhost:<viewer>/)
+  check     コミットのスナップショットを build モードで全件テストする(既定 HEAD)
+            コミットの後に裏で回す。run / ui が来ると中断する
+  result    コミットの check の結果を表示する(既定 HEAD。pass のときだけ終了コード 0)
+            check / result / --build は E2E_BUILD_MODE=0 のとき使えない
+  clean     使い捨てコンテナを削除する(既定はこの CLI の分だけ。viewer は残る)
+  status    前提の状態を表示する(agent の自己診断用)
+  help      このヘルプ
+
+オプション:
+  --build          build+preview 版(HTTPS)で実行する
+  --dev            dev 版で実行する(既定)
+  --no-deps        build 版で依存の再ビルド・起動を省略する
+  --port <n>       viewer が Host に公開する起点のポート(既定 9323。
+                   埋まっていたら次の番号へ上げる)
+  --all            clean: この CLI 以外の E2E コンテナも削除する
+  --viewer         clean: 共有 viewer も削除する(リポジトリ全体に効く)
+  --images         clean: 古い image も削除する
+  --vnc            ui: テストを headed で動かし、その画面を noVNC で見せる(閲覧専用)。
+                   headed かどうかは起動時に決まり、途中で切り替えられない
+
+viewer:
+  report / ui の画面は、リポジトリに 1 つの共有 Caddy(t-e2e-viewer)が
+  Host の 1 ポートに集約する。行き先はホスト名で分かれるので、複数の e2e-cli.sh の
+  report を同時に開ける。*.localhost は DNS も /etc/hosts も要らない。
+  **落ちないので、要らなくなったら clean --viewer で消すこと。**
+
+例:
+  ./e2e-cli.sh run member-payment --reporter=list
+  ./e2e-cli.sh run --build -- -g '決済開始APIの入力に'
+  ./e2e-cli.sh ui --vnc
+  ./e2e-cli.sh check HEAD
+exit=0

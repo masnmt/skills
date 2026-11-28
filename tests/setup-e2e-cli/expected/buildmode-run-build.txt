@@ -1,0 +1,2 @@
+  [31m✗[0m この構成では build モード (--build) と check / result は使えません (E2E_BUILD_MODE=0)。
+exit=2

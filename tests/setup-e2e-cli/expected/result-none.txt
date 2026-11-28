@@ -1,0 +1,2 @@
+none <sha7>
+exit=1

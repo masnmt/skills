@@ -1,0 +1,6 @@
+  [36m→[0m viewer を起動しました (t-e2e-viewer, ポート 9323)
+
+  [32m➜[0m  [1mReport:  [0m [36mhttp://alpha.e2e.localhost:9323/      [0m [2m(直近の実行結果と trace を読む · ./e2e-cli.sh report で開く)[0m
+  [32m➜[0m  [1mUI mode: [0m [36mhttp://alpha.ui.e2e.localhost:9323/   [0m [2m(spec を選んで対話実行する · ./e2e-cli.sh ui で開く)[0m
+
+exit=7

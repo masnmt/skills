@@ -1,0 +1,3 @@
+fail <sha7>
+ログ: <tmp>/chk-fail/.git/e2e-cli/alpha/results/<sha40>/log
+exit=1

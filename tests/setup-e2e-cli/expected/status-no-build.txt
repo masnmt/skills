@@ -1,0 +1,9 @@
+  資産:        <assets> (契約 <ver>)
+  ID:          alpha
+  プロジェクト: t-alpha
+  ネットワーク: t_default (あり)
+  image:       e2e-runner:<hash> (最新)
+  対象アプリ:  http://app.test:5173/ (応答あり)
+  viewer:      t-e2e-viewer (あり)  http://alpha.e2e.localhost:9323/  [2m(直近の実行結果と trace を読む)[0m
+  残存コンテナ:
+exit=0

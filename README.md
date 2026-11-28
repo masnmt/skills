@@ -10,6 +10,7 @@ Reusable skills for AI agents in software development workflows.
 |---|---|
 | [gen-commit-message](#gen-commit-message) | 作業ツリーの変更から日本語のコミットメッセージを書き、確認を取ってからコミットする |
 | [setup-maintainings](skills/setup-maintainings/README.md) | コードの「なぜ」を書き残す覚書の仕組みを、リポジトリに用意する |
+| [setup-e2e-cli](#setup-e2e-cli) | Playwright の E2E を Docker で動かす環境と、それを回す `e2e-cli.sh` をリポジトリに用意する |
 
 ## インストール
 
@@ -29,7 +30,7 @@ npx skills add masnmt/skills --skill gen-commit-message
 - **Claude Code v2.1.69 以降。** 同梱のスクリプトを `${CLAUDE_SKILL_DIR}` で探すため、
   この変数を置き換えないエージェントではスクリプトの場所が分からず動きません
 - git
-- **bash 4 以降。** macOS 標準の bash 3.2 では `simplify-range.sh` が動きません
+- **bash 4 以降。** macOS 標準の bash 3.2 では `simplify-range.sh` と setup-e2e-cli の `update-assets.sh` が動きません
 
 ## gen-commit-message
 
@@ -59,3 +60,27 @@ npx skills add masnmt/skills --skill gen-commit-message
   `/simplify` の結果をコミットしたときは `refs/simplify/last` に印を置き、
   続けて `/code-review` を促します。`/code-review` の結果をコミットしたときも印を置き、
   その修正の行数では `/simplify` を促しません
+
+## setup-e2e-cli
+
+```sh
+npx skills add masnmt/skills --skill setup-e2e-cli -g
+```
+
+E2E を回したいリポジトリで `/setup-e2e-cli` を呼びます。呼んだときだけ動きます。
+引数を付けると、その回の指示になります (対象のリポジトリ・endpoint 名・資産の置き場所など)。
+
+- 対象のリポジトリの既存の構成 (compose・ネットワーク名・volume 名など) を実測してから、次のものを置きます
+  - 資産 (`compose.yml`・`Dockerfile`・`common.sh` など)。どのリポジトリでも同じもので、違いは環境変数で受けます
+  - `e2e-cli.sh`。そのリポジトリの値を export して資産を読み込むだけの薄いファイルです
+  - `e2e-cli.sh` の隣の README と、ルートの CLAUDE.md に足す E2E の回し方の節
+- `./e2e-cli.sh run` / `ui` / `report` で E2E を回します。
+  Vite の SPA なら、本番のバンドルで回す `--build` と、コミットの後に裏で回す `check` も使えます
+- 既に資産を置いたリポジトリで呼ぶと、資産を新しい版に置き換えます。
+  資産に手を入れていれば止まり、捨ててよいかを聞きます
+
+動作環境 (上に加えて):
+
+- Docker (Compose v2)
+- git 2.31 以降
+- `check` には flock (util-linux) が要ります。無ければ `check` だけが動きません
