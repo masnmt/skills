@@ -29,6 +29,9 @@ npx skills add masnmt/skills --skill setup-maintainings -g
   変更記録に従って取り込みます。リポジトリでの手入れは上書きしません
 - **覚書を重ねる** — レイヤー構成のリポジトリで、まだ覚書が無い clone や worktree に、覚書 repo から覚書を重ねます
 
+このスキルと、展開した edit-maintainings は、実行で詰まったところがあると報告の最後に「スキル自身への指摘」を出し、作者のフォームでの報告を促します。
+報告先を変えたいリポジトリでは、展開した `.claude/skills/edit-maintainings/references/self-feedback.md` の最後の 1 行を書き換えます。
+
 雛形の新しい版を受け取るには、先にこのスキルを更新します。
 
 ```sh

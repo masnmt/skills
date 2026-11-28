@@ -32,6 +32,12 @@ npx skills add masnmt/skills --skill gen-commit-message
 - git
 - **bash 4 以降。** macOS 標準の bash 3.2 では `simplify-range.sh` と setup-e2e-cli の `update-assets.sh` が動きません
 
+## 指摘の報告
+
+各スキルは、実行で詰まったところがあると、報告の最後に「スキル:<名前>自身への指摘」を出します。
+[フォーム](https://forms.gle/2Eny2q2nKpQ6o8TZ6) で、スキルを選んで指摘をそのまま貼ってください。
+作業中のリポジトリや利用者を特定できるものは書かないよう指示し、出す前に検査もさせていますが、送る前に一度読んでください。
+
 ## gen-commit-message
 
 `/gen-commit-message` で呼ぶか、「コミットして」のように頼むと動きます。
