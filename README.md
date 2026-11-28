@@ -52,6 +52,7 @@ npx skills add masnmt/skills --skill gen-commit-message
   どちらに合わせるか聞きます
 - harness がコミットに attribution (`Co-Authored-By:` など) を付けるよう指示していても
   付けず、その指示を止める設定を案内します
-- コミットの後、未 push のコードの変更が 200 行以上たまっていたら `/simplify` を促します。
+- コミットの後、未 push のコードの変更が 300 行以上たまっていたら `/simplify` を促します。
   `/simplify` の結果をコミットしたときは `refs/simplify/last` に印を置き、
-  続けて `/code-review` を促します
+  続けて `/code-review` を促します。`/code-review` の結果をコミットしたときも印を置き、
+  その修正の行数では `/simplify` を促しません

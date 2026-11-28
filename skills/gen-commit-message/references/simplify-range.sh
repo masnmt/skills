@@ -4,11 +4,12 @@
 # 最後のコミットの後に呼ぶ。
 #
 # 使い方:
-#   simplify-range.sh           # 数える。閾値未満なら何も出さない
-#   simplify-range.sh --mark    # /simplify の結果をコミットした直後。HEAD に印を置く
+#   simplify-range.sh             # 数える。閾値未満なら何も出さない
+#   simplify-range.sh --mark      # /simplify の結果をコミットした直後。HEAD に印を置く
+#   simplify-range.sh --reviewed  # /code-review の結果をコミットした直後。HEAD に印を置く
 #
 # stdout (既定。コードの変更が閾値以上のときだけ、1 行):
-#   未 push 6 コミット（simplify 後 4）: コード 248 行 / 文書 40 行 → /simplify a1b2c3d..HEAD
+#   未 push 6 コミット（simplify 後 4）: コード 348 行 / 文書 40 行 → /simplify a1b2c3d..HEAD
 #   「（simplify 後 n）」は印が有効なときだけ付く。
 #
 # stdout (--mark。範囲が空でなければ、閾値によらず 1 行):
@@ -17,8 +18,13 @@
 #   simplify は品質の整理だけでバグを探さず、整理がバグを持ち込むこともあるので、
 #   整理し終えた状態に code-review をかける。閾値は /simplify を促した時点で通っている。
 #
+# stdout (--reviewed。何も出さない):
+#   code-review の修正は /simplify で整理した範囲への直しなので、数える範囲から外す。
+#   数えると code-review の後に /simplify が促され、その整理がまた code-review を要する。
+#
 # 範囲:
 #   起点は印 (refs/simplify/last) が有効なら印、無ければ未 push のコミットの手前。
+#   印は /simplify か /code-review の結果をコミットした HEAD に置く。
 #   未 push は「どのリモート追跡 ref にも無い」で見る (git rev-list HEAD --not --remotes)。
 #   upstream の有無では見ない。commit-amend.md の push 済み判定と同じ考え方。
 #
@@ -35,18 +41,19 @@
 #
 # 終了ステータス:
 #   0         数えた (出力が無いことも含む)。リモートが 1 つも無い repo では何も出さず、
-#             --mark でも印を置かない (未 push が無いときも同じ)
+#             --mark・--reviewed でも印を置かない (未 push が無いときも同じ)
 #   2         使い方の誤り
 #   それ以外  git の失敗 (リポジトリの外など)
 set -eu
 
-readonly THRESHOLD=200
+readonly THRESHOLD=300
 readonly MARK=refs/simplify/last
 
 mode=count
 case "${1:-}" in
   "") ;;
   --mark) mode=mark ;;
+  --reviewed) mode=reviewed ;;
   *)
     echo "simplify-range.sh: 不明な引数: $1" >&2
     exit 2
@@ -72,6 +79,11 @@ fi
 
 # 未 push が無いなら印も要らない (置いてもすぐ無効になる)
 ((${#unpushed[@]} > 0)) || exit 0
+
+if [[ "$mode" == reviewed ]]; then
+  git update-ref "$MARK" HEAD
+  exit 0
+fi
 
 if [[ -n "$mark" ]]; then
   base=$mark

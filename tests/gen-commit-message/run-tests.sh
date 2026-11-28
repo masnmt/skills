@@ -507,8 +507,8 @@ make_remote_repo sr
 SR="$tmp/sr/work"
 run_sr bad-arg "$SR" --nosuch
 
-# 閾値の前後。199 行では黙り、200 行で出る
-lines "$SR/a.sh" 199; git -C "$SR" add -A; git -C "$SR" commit -qm 'code 199'
+# 閾値の前後。299 行では黙り、300 行で出る
+lines "$SR/a.sh" 299; git -C "$SR" add -A; git -C "$SR" commit -qm 'code 299'
 run_sr below-threshold "$SR"
 printf 'x\n' >> "$SR/a.sh"; git -C "$SR" commit -qam 'code +1'
 run_sr at-threshold "$SR"
@@ -526,8 +526,8 @@ run_sr doc-lock-binary "$SR"
 run_sr mark "$SR" --mark
 run_sr after-mark "$SR"
 
-# 印の後に 200 行。起点が印になり「simplify 後」が付く
-lines "$SR/b.sh" 200; git -C "$SR" add -A; git -C "$SR" commit -qm 'code after mark'
+# 印の後に 300 行。起点が印になり「simplify 後」が付く
+lines "$SR/b.sh" 300; git -C "$SR" add -A; git -C "$SR" commit -qm 'code after mark'
 run_sr marked "$SR"
 
 # 印の後が閾値未満なら、未 push 全体が閾値以上でも黙る
@@ -560,9 +560,25 @@ SRN="$tmp/sr-neverpushed"
 mkdir -p "$SRN" && git -C "$SRN" init -q -b main
 git -C "$SRN" config user.email t@example.com; git -C "$SRN" config user.name テスト
 git -C "$SRN" remote add origin ../nowhere.git
-lines "$SRN/a.sh" 120; git -C "$SRN" add -A; git -C "$SRN" commit -qm 'a'
-lines "$SRN/b.sh" 80; git -C "$SRN" add -A; git -C "$SRN" commit -qm 'b'
+lines "$SRN/a.sh" 180; git -C "$SRN" add -A; git -C "$SRN" commit -qm 'a'
+lines "$SRN/b.sh" 120; git -C "$SRN" add -A; git -C "$SRN" commit -qm 'b'
 run_sr never-pushed "$SRN"
+
+# --reviewed は /code-review の結果をコミットした直後。HEAD に印を置き、何も出さない。
+# code-review の修正が閾値以上でも、その後の数えには入らない
+make_remote_repo sr-rv
+SRV="$tmp/sr-rv/work"
+lines "$SRV/a.sh" 10; git -C "$SRV" add -A; git -C "$SRV" commit -qm 'simplify'
+(cd "$SRV" && "$BASE/$REF/simplify-range.sh" --mark) >/dev/null
+lines "$SRV/b.sh" 300; git -C "$SRV" add -A; git -C "$SRV" commit -qm 'code-review の修正'
+run_sr before-reviewed "$SRV"
+run_sr reviewed "$SRV" --reviewed
+run_sr after-reviewed "$SRV"
+
+# 未 push が無いとき・リモートが無いときは、--mark と同じく印を置かない
+git -C "$SRV" push -q origin main
+run_sr reviewed-nothing-unpushed "$SRV" --reviewed
+run_sr no-remote-reviewed "$SR0" --reviewed
 
 # ---------------------------------------------------------------------------
 printf '\n'

@@ -275,13 +275,19 @@ MSG
 ```bash
 # このセッションで /simplify を走らせ、その結果を今回コミットしたときだけ
 "${CLAUDE_SKILL_DIR}/references/simplify-range.sh" --mark
+# このセッションで /code-review を走らせ、その結果を今回コミットしたときだけ
+"${CLAUDE_SKILL_DIR}/references/simplify-range.sh" --reviewed
 # 毎回
 "${CLAUDE_SKILL_DIR}/references/simplify-range.sh"
 ```
 
-前に `--mark` を流したコミットを amend しただけでは、`--mark` を流さない。印は amend で
+`--reviewed` は何も出さない。code-review の修正は /simplify で整理した範囲への直しなので、
+数える範囲から外す。/simplify と /code-review の両方の結果を今回コミットしたときは、
+`--reviewed` だけを流す (code-review まで済んでいる)。
+
+前に印を置いたコミットを amend しただけでは、`--mark` も `--reviewed` も流さない。印は amend で
 祖先から外れ、次の実行で消えて未 push 全体が数え直される。置き直すと、amend で足した
-変更は /simplify を通っていないのに simplify 済みとして扱われる。
+変更はどちらも通っていないのに済んだものとして扱われる。
 
 どちらかが 1 行を出したら (`/code-review` か `/simplify` を促す行)、返答の末尾にそのまま
 書き写す。何も出なければ何も書かない。

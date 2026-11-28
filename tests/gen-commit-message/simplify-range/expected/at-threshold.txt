@@ -1,3 +1,3 @@
-未 push 2 コミット: コード 200 行 / 文書 0 行 → /simplify <origin/main>..HEAD
+未 push 2 コミット: コード 300 行 / 文書 0 行 → /simplify <origin/main>..HEAD
 exit=0
 印なし
