@@ -1,0 +1,8 @@
+exit=0
+--- HEAD
+タイトルだけ
+
+--- HEAD のファイル
+M	a
+M	b
+--- status

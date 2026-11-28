@@ -1,0 +1,9 @@
+exit=0
+--- HEAD
+`date` と "$HOME" と 'x' を直した
+- 本文
+
+--- HEAD のファイル
+M	a
+M	b
+--- status

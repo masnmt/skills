@@ -1,0 +1,17 @@
+このコミットに入る 1 件
+  M c
+
+競合 (解決するまでコミットできない) 1 件
+  UU b
+
+=== status ===
+On branch main
+You have unmerged paths.
+
+Changes to be committed:
+	modified:   c
+
+Unmerged paths:
+	both modified:   b
+
+exit=0

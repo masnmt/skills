@@ -1,0 +1,26 @@
+このコミットに入る 1 件
+  ? newdir/sub/u1 (未追跡。git add が要る)
+
+今回は入らない 5 件
+  M a
+  M b
+  M c
+  R old -> new
+  ? 空白 入り.txt
+
+=== status ===
+On branch main
+Changes to be committed:
+	modified:   a
+	modified:   c
+	renamed:    old -> new
+
+Changes not staged for commit:
+	modified:   b
+	modified:   c
+
+Untracked files:
+	newdir/sub/u1
+	空白 入り.txt
+
+exit=0

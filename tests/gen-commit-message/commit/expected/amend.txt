@@ -1,0 +1,11 @@
+exit=0
+--- HEAD
+最初のコミットに足した
+- a と b
+
+--- HEAD のファイル
+A	a
+A	b
+A	c
+A	old
+--- status

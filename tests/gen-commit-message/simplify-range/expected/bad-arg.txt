@@ -1,0 +1,3 @@
+simplify-range.sh: 不明な引数: --nosuch
+exit=2
+印なし

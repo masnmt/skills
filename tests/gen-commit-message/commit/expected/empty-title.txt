@@ -1,0 +1,13 @@
+commit.sh: 1 行目 (タイトル) が空
+exit=65
+--- HEAD
+最初のコミット
+
+--- HEAD のファイル
+A	a
+A	b
+A	c
+A	old
+--- status
+ M a
+ M b

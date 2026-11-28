@@ -1,0 +1,14 @@
+このコミットに入るものがありません
+
+今回は入らない 2 件
+  ? newdir/sub/u1
+  ? newdir/u2
+
+=== status ===
+On branch main
+Untracked files:
+	newdir/sub/u1
+	newdir/u2
+
+nothing added to commit but untracked files present
+exit=0
