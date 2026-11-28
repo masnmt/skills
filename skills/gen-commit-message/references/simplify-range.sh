@@ -9,7 +9,7 @@
 #   simplify-range.sh --reviewed  # /code-review の結果をコミットした直後。HEAD に印を置く
 #
 # stdout (既定。コードの変更が閾値以上のときだけ、1 行):
-#   未 push 6 コミット（simplify 後 4）: コード 348 行 / 文書 40 行 → /simplify a1b2c3d..HEAD
+#   未 push 6 コミット（simplify 後 4）: コード +348 行 / 文書 +40 行 → /simplify a1b2c3d..HEAD
 #   「（simplify 後 n）」は印が有効なときだけ付く。
 #
 # stdout (--mark。範囲が空でなければ、閾値によらず 1 行):
@@ -33,8 +33,10 @@
 #   HEAD の祖先から外れた場合の両方がこれに当たる。副作用はこれだけ。
 #
 # 数え方:
-#   git diff --numstat の追加 + 削除。文書 (.md .org .txt .rst .adoc) は別に数え、
-#   バイナリとロックファイルは数えない。残りは全部コード。
+#   git diff --numstat の追加の行だけ。削除は数えない — 消したコードは見直す対象にならず、
+#   削除だけのコミットで /simplify を促すことになる。書き換えた行は追加として数える。
+#   文書 (.md .org .txt .rst .adoc) は別に数え、バイナリとロックファイルは数えない。
+#   残りは全部コード。
 #
 # 範囲に未 push のマージがあると、first-parent の起点からの diff になるため、
 # マージで取り込んだ他人の変更まで数える。
@@ -120,12 +122,12 @@ code=0
 doc=0
 # -z で読むこと。既定は空白や非 ASCII を含むパスをクォートし、末尾が " になって
 # 拡張子で振り分けられなくなる
-while IFS=$'\t' read -r -d '' added deleted path; do
+while IFS=$'\t' read -r -d '' added _deleted path; do
   [[ "$added" == - ]] && continue # バイナリ
   is_lockfile "$path" && continue
   case "${path,,}" in
-    *.md | *.org | *.txt | *.rst | *.adoc) doc=$((doc + added + deleted)) ;;
-    *) code=$((code + added + deleted)) ;;
+    *.md | *.org | *.txt | *.rst | *.adoc) doc=$((doc + added)) ;;
+    *) code=$((code + added)) ;;
   esac
 done < <(git diff --numstat -z --no-renames "$base" HEAD)
 
@@ -133,5 +135,5 @@ done < <(git diff --numstat -z --no-renames "$base" HEAD)
 
 count="未 push ${#unpushed[@]} コミット"
 [[ -n "$mark" ]] && count+="（simplify 後 $after）"
-printf '%s: コード %d 行 / 文書 %d 行 → /simplify %s..HEAD\n' \
+printf '%s: コード +%d 行 / 文書 +%d 行 → /simplify %s..HEAD\n' \
   "$count" "$code" "$doc" "$(git rev-parse --short "$base")"

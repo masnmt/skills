@@ -565,6 +565,17 @@ lines "$SRN/a.sh" 180; git -C "$SRN" add -A; git -C "$SRN" commit -qm 'a'
 lines "$SRN/b.sh" 120; git -C "$SRN" add -A; git -C "$SRN" commit -qm 'b'
 run_sr never-pushed "$SRN"
 
+# 数えるのは追加の行だけ。削除だけなら何行でも黙り、書き換えは追加の行数で出る
+make_remote_repo sr-del
+SRD="$tmp/sr-del/work"
+lines "$SRD/old.sh" 400; git -C "$SRD" add -A; git -C "$SRD" commit -qm 'old'
+git -C "$SRD" push -q origin main
+git -C "$SRD" rm -q old.sh; git -C "$SRD" commit -qm 'delete 400'
+run_sr deletion-only "$SRD"
+git -C "$SRD" reset -q --hard origin/main
+seq 300 | sed 's/^/rewritten /' > "$SRD/old.sh"; git -C "$SRD" commit -qam 'rewrite 300 of 400'
+run_sr rewrite "$SRD"
+
 # --reviewed は /code-review の結果をコミットした直後。HEAD に印を置き、何も出さない。
 # code-review の修正が閾値以上でも、その後の数えには入らない
 make_remote_repo sr-rv
