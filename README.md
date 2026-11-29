@@ -36,7 +36,8 @@ npx skills add masnmt/skills --skill gen-commit-message
 
 各スキルは、実行で詰まったところがあると、報告の最後に「スキル:<名前>自身への指摘」を出します。
 [フォーム](https://forms.gle/2Eny2q2nKpQ6o8TZ6) で、スキルを選んで指摘をそのまま貼ってください。
-作業中のリポジトリや利用者を特定できるものは書かないよう指示し、出す前に検査もさせていますが、送る前に一度読んでください。
+作業中のリポジトリや利用者を特定できるものは書かないよう指示し、出す前に検査もさせています。
+送る前に一度読んでください。
 
 ## gen-commit-message
 
@@ -66,6 +67,31 @@ npx skills add masnmt/skills --skill gen-commit-message
   `/simplify` の結果をコミットしたときは `refs/simplify/last` に印を置き、
   続けて `/code-review` を促します。`/code-review` の結果をコミットしたときも印を置き、
   その修正の行数では `/simplify` を促しません
+
+## setup-maintainings
+
+```sh
+npx skills add masnmt/skills --skill setup-maintainings -g
+```
+
+コードの覚書を書くスキルを、リポジトリに展開します。
+覚書に書くのは、実装や経緯の事情としての「なぜ」・消さないことの注意・見送った案・まだ決まっていないことです。
+主な読み手は AI agent です。
+展開したスキルはリポジトリごとに手を入れて使うので、利用者のホームには入れず、このスキルで各リポジトリに置きます。
+
+展開したいリポジトリで `/setup-maintainings` を呼びます。呼んだときだけ動きます。
+
+- **初回の展開** — リポジトリの公開範囲と、覚書の持ち方 (構成) を聞いてから置きます
+  - 公開しているリポジトリでは、覚書にも固有用語を書かない決まりにします
+  - 構成は 2 つから選びます。覚書をコードと同じリポジトリに入れる通常構成と、
+    覚書だけを別の private repo に持ち、同じ作業ツリーに重ねるレイヤー構成です
+- **更新** — 展開済みなら雛形の新しい版を置き、変更記録に従って取り込みます。
+  リポジトリでの手入れは上書きしません
+- **覚書を重ねる** — レイヤー構成のリポジトリで、まだ覚書の無い clone や worktree に、
+  覚書の repo から重ねます
+
+`-g` で入れる理由と、公開範囲・構成の詳しい説明は
+[skills/setup-maintainings/README.md](skills/setup-maintainings/README.md) にあります。
 
 ## setup-e2e-cli
 
