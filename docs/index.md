@@ -1,0 +1,35 @@
+---
+layout: home
+
+hero:
+  name: masnmt/skills
+  text: <span class="nowrap">Claude Code 向けの</span><wbr><span class="nowrap">スキル集</span>
+  tagline: <span class="nowrap">agent に長く任せても、</span><wbr><span class="nowrap">「なぜ」と「壊れていない」が</span><wbr><span class="nowrap">残るように</span>
+
+features:
+  - title: コミットスキル (gen-commit-message)
+    details: Claude Code にコミットまでは任せたいけれど、「何をしたか」しか書かれないメッセージでは、後から理由を辿れなくて困っている人向けのスキルです。
+    link: /gen-commit-message/
+    linkText: 概要はこちら
+  - title: 覚書スキル (setup-maintainings)
+    details: agent に長期の保守を任せていて、「なぜこうなっているか」が失われて困った経験がある人向けのスキルです。
+    link: /setup-maintainings/
+    linkText: 概要はこちら
+  - title: E2E スキル (setup-e2e-cli)
+    details: Playwright の E2E を、Claude Code に毎回同じ手順で、確実に回させたい人向けのスキルです。
+    link: /setup-e2e-cli/
+    linkText: 概要はこちら
+---
+
+## 呼び方
+
+名前が言いにくいので、このドキュメントでは次のように呼んでいます。
+
+- **コミットスキル** — gen-commit-message
+- **覚書スキル** — setup-maintainings と、それがリポジトリに展開して覚書を書くスキルをまとめて
+- **E2E スキル** — setup-e2e-cli と、それが生成する E2E の仕組み (`e2e-cli.sh` と資産) をまとめて
+
+## 組み合わせ
+
+覚書スキルと E2E スキルを両方入れると、E2E が落ちて見つけた罠が覚書に残り、覚書が次の修正を速く、正しくします。
+時間が経つほど、効き目は掛け算で大きくなります ([組み合わせて使う](/guide/combine))。

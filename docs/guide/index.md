@@ -1,0 +1,38 @@
+# はじめに
+
+masnmt/skills は、ソフトウェア開発の作業で使う [Claude Code](https://code.claude.com/) 向けのスキル集です。
+スキルは、Claude Code が読む指示 (`SKILL.md`) と、指示から呼ぶスクリプトの組です。
+[skills](https://github.com/vercel-labs/skills) CLI で、使いたいスキルだけを名前で選んで入れます。
+
+## スキルの一覧
+
+| スキル | すること | 呼び方 |
+|---|---|---|
+| [コミットスキル (gen-commit-message)](/gen-commit-message/) | 作業ツリーの変更から日本語のコミットメッセージを書き、確認を取ってからコミットする | `/gen-commit-message`、または「コミットして」と頼む |
+| [覚書スキル (setup-maintainings)](/setup-maintainings/) | コードの「なぜ」を書き残す覚書の仕組みを、リポジトリに用意する | `/setup-maintainings` (呼んだときだけ動く) |
+| [E2E スキル (setup-e2e-cli)](/setup-e2e-cli/) | Playwright の E2E を Docker で動かす環境と、それを回す `e2e-cli.sh` をリポジトリに用意する | `/setup-e2e-cli` (呼んだときだけ動く) |
+
+名前の付け方に決まりがあります。
+
+- **`gen-*`** は、使うたびに文章を作るスキルです (コミットメッセージなど)
+- **`setup-*`** は、リポジトリに仕組みを置き、後から同じスキルで更新するスキルです
+
+名前が言いにくいので、このドキュメントでは、gen-commit-message を「**コミットスキル**」、setup-maintainings と、それがリポジトリに展開して覚書を書くスキルをまとめて「**覚書スキル**」、setup-e2e-cli と、それが生成する E2E の仕組みをまとめて「**E2E スキル**」と呼んでいます。
+
+どのスキルも、引数を付けて呼ぶとその回の指示になります (`/gen-commit-message 英語で書いて` など)。
+
+**覚書スキルと E2E スキルは、両方入れると効き目が掛け算になります** ([組み合わせて使う](./combine))。
+
+## 前提
+
+- **Claude Code 専用です。** 同梱のスクリプトを `${CLAUDE_SKILL_DIR}` で探すので、この変数を置き換えないエージェントでは動きません
+- 出力 (メッセージ・報告) は日本語です
+- push はしません。コミットまでで止まります
+
+## 次に読むもの
+
+- [組み合わせて使う](./combine)
+- [導入方法](./install)
+- [動作環境](./requirements)
+- [指摘の報告](./feedback) — スキルが実行の最後に出す「スキル自身への指摘」の送り方
+- [用語](./glossary) — このドキュメントに出てくる言葉

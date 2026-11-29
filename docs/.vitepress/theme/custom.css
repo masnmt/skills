@@ -1,0 +1,14 @@
+h1.heading .text {
+  max-width: max-content;
+}
+/* h1 の上に添える、どのスキルの文書かの表示。config.mts の markdown.config が差し込む */
+.vp-doc h1 > .page-label {
+  display: block;
+  line-height: 1;
+  font-size: 14px;
+  font-weight: normal;
+}
+/* 日本語は文字ごとに折り返せるので、切りたくない語をこの class で包む (表の 1 列目・トップの見出しなど) */
+.nowrap {
+  white-space: nowrap;
+}

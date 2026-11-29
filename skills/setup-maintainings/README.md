@@ -29,8 +29,10 @@ npx skills add masnmt/skills --skill setup-maintainings -g
   変更記録に従って取り込みます。リポジトリでの手入れは上書きしません
 - **覚書を重ねる** — レイヤー構成のリポジトリで、まだ覚書が無い clone や worktree に、覚書 repo から覚書を重ねます
 
-このスキルと、展開した edit-maintainings は、実行で詰まったところがあると報告の最後に「スキル自身への指摘」を出し、作者のフォームでの報告を促します。
-報告先を変えたいリポジトリでは、展開した `.claude/skills/edit-maintainings/references/self-feedback.md` の最後の 1 行を書き換えます。
+このスキルと、展開した edit-maintainings は、実行で詰まったところがあると、
+報告の最後に「スキル自身への指摘」を出し、作者のフォームでの報告を促します。
+報告先を変えたいリポジトリでは、展開した
+`.claude/skills/edit-maintainings/references/self-feedback.md` の最後の 1 行を書き換えます。
 
 雛形の新しい版を受け取るには、先にこのスキルを更新します。
 
@@ -38,34 +40,21 @@ npx skills add masnmt/skills --skill setup-maintainings -g
 npx skills update setup-maintainings -g
 ```
 
-## 公開範囲
+## 詳しい説明
 
-初回の展開で、リポジトリを公開しているか (公開する予定があるか) を聞きます。
-答えによって、覚書に書いてよいものが変わります。
+[ドキュメントの setup-maintainings の節][docs] にあります。
 
-- **公開している** — 覚書にも固有用語 (顧客・取引先・社内のプロジェクトやホストの名前・人名など) を書かず、一般用語に置き換えます。
-  覚書を別の private repo に持つレイヤー構成でも同じです
-- **公開していない** — 固有用語をそのまま書いてよいことにします。公開することになったら、その前に覚書の扱いを決めます
+- [公開範囲][disclosure] — 覚書に固有用語を書いてよいか
+- [構成][layouts] — 通常構成とレイヤー構成 (`git mt`・フック・壊さないための注意)
+- [初回の展開][deploy]・[更新の取り込み][update]・[チームメンバーと worktree][team]
+- [覚書の書き方][writing] — 展開した edit-maintainings の決まりと機械検査
+- [動作環境][requirements]
 
-どちらでも、パスワードやトークンなどの秘密は書きません。
-答えは展開したスキルの `references/step2-write.md` の「書かないもの」に入るので、公開範囲が変わったらそこを直します。
-
-## 構成
-
-初回の展開で選び、後からは変えられません。
-
-| | 通常構成 | レイヤー構成 |
-|---|---|---|
-| 覚書の置き場 | コードと同じリポジトリ | 別の private repo。同じ作業ツリーに重ねる |
-| 向くリポジトリ | 覚書が読まれてよいもの (private や社内) | 公開するが、覚書はチームの中だけで共有したいもの |
-| 覚書のコミット | コードと同じコミット・PR に入れられる | `git mt` (覚書の repo を指す alias) で別にコミットする |
-| 参照規律 | 覚書を指してよいのは CLAUDE.md だけ | 公開側の追跡ファイルに覚書の存在が一切現れない (pre-commit フックで止める) |
-
-レイヤー構成では、覚書の repo の git dir を `.git/layers/` の下に作り、公開側の `.git/info/exclude`・
-`.git/config` (alias)・pre-commit フックを書き換えます。公開側で追跡されるものには何も書きません。
-
-## 動作環境
-
-- **Claude Code v2.1.69 以降。** 同梱のスクリプトを `${CLAUDE_SKILL_DIR}` で探します
-- git 2.13 以降
-- bash
+[docs]: https://masnmt.github.io/skills/setup-maintainings/
+[disclosure]: https://masnmt.github.io/skills/setup-maintainings/disclosure
+[layouts]: https://masnmt.github.io/skills/setup-maintainings/layouts
+[deploy]: https://masnmt.github.io/skills/setup-maintainings/deploy
+[update]: https://masnmt.github.io/skills/setup-maintainings/update
+[team]: https://masnmt.github.io/skills/setup-maintainings/team
+[writing]: https://masnmt.github.io/skills/setup-maintainings/writing
+[requirements]: https://masnmt.github.io/skills/guide/requirements
