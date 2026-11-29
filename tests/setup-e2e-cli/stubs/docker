@@ -3,6 +3,7 @@
 #
 # 呼ばれ方を E2E_STUB_LOG に記録し、挙動は E2E_STUB_* で操る:
 #   E2E_STUB_VIEWER_PORT   空でなければ viewer が「動いている」(docker port が返す番号)
+#   E2E_STUB_VIEWER_ADDR   docker port が返す公開先 (既定 127.0.0.1。0.0.0.0 なら古い資産の viewer)
 #   E2E_STUB_IMAGE_ABSENT  1 なら image inspect が「無い」を返す
 #   E2E_STUB_APP_DOWN      1 なら疎通待ちの curl が失敗する
 #   E2E_STUB_PS            docker ps の出力 (空白区切り → 1 行ずつ)
@@ -17,7 +18,7 @@ fi
 case "${1:-}" in
   port) # viewer_port: 空文字が「居ない」の合図なので、無ければ何も出さず失敗する
     if [ -n "${E2E_STUB_VIEWER_PORT:-}" ]; then
-      printf '0.0.0.0:%s\n' "$E2E_STUB_VIEWER_PORT"; exit 0
+      printf '%s:%s\n' "${E2E_STUB_VIEWER_ADDR:-127.0.0.1}" "$E2E_STUB_VIEWER_PORT"; exit 0
     fi
     exit 1 ;;
   inspect) # viewer-conf のラベル。実ファイルのハッシュを返し「最新の設定で動いている」ことにする。

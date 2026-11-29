@@ -151,6 +151,11 @@ http://<E2E_ID>.vnc.e2e.localhost:<port>/ noVNC（ui --vnc。1.5.0 で追加）
 - **`/etc/hosts` も DNS も要らない。** curl も Chromium も RFC 6761 で `*.localhost` を
   DNS を引かずにループバックへ解決する（実測）。ブラウザは `*.localhost` を secure context
   として扱うので、TLS 無しでも証明書の警告が出ない
+- **Host のループバック（127.0.0.1）にだけ公開する（1.5.3 で変更）。** 以前は IP を付けずに
+  公開していて、LAN から届いた。viewer は Host ヘッダーで行き先を選ぶだけで認証が無いので、
+  届けば UI mode を操作でき、trace も読める。`*.localhost` はループバックに解決されるので、
+  開き方は変わらない。1.5.2 以前の資産で起こした viewer は落とすまで前の公開のままで、
+  `run` / `ui` / `report` が警告を出す。`clean --viewer` で落とせば、次の起動で 127.0.0.1 に出る
 - **upstream はコンテナ名で引く。** `docker compose run` のコンテナには**サービス名の
   alias が付かない**ので（実測。`up` で立てた側には付く）、呼び出し側が
   `run --name <E2E_VIEWER_PREFIX>-<E2E_ID>.report` を付け、その名前が alias になる

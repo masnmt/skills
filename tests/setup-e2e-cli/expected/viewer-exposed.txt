@@ -1,0 +1,6 @@
+  [33m![0m viewer が 127.0.0.1 の外にも公開されています (1.5.2 以前の資産で起動したもの)。使っている人がいなければ clean --viewer で落としてください
+
+  [32m➜[0m  [1mReport:  [0m [36mhttp://alpha.e2e.localhost:9323/      [0m [2m(直近の実行結果と trace を読む · ./e2e-cli.sh report で開く)[0m
+  [32m➜[0m  [1mUI mode: [0m [36mhttp://alpha.ui.e2e.localhost:9323/   [0m [2m(spec を選んで対話実行する · ./e2e-cli.sh ui で開く)[0m
+
+exit=0

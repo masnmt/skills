@@ -154,6 +154,11 @@ ensure_viewer() {
     if [ "$have" != "$conf" ]; then
       warn "viewer が古い Caddyfile.viewer で動いています。使っている人がいなければ clean --viewer で落としてください"
     fi
+    # 1.5.2 以前の資産で起こした viewer は、IP を付けずに公開したまま動いている (下の -p)。
+    # 資産を入れ替えても、clean --all でも落ちないので、ここで知らせる
+    if docker port "$E2E_VIEWER_NAME" 80/tcp 2>/dev/null 9>&- | grep -qv '^127\.0\.0\.1:'; then
+      warn "viewer が 127.0.0.1 の外にも公開されています (1.5.2 以前の資産で起動したもの)。使っている人がいなければ clean --viewer で落としてください"
+    fi
     printf '%s' "$p"; return 0
   fi
   # **資産の取りこぼしをここで止める。** 無いパスを -v の src に渡すと docker は
@@ -166,8 +171,12 @@ ensure_viewer() {
   for (( i = 0; i < 20; i++ )); do
     p=$(( E2E_VIEWER_PORT + i ))
     # 2>&1 >/dev/null の順序に意味がある(stderr だけを拾い、コンテナ ID は捨てる)。
+    # **127.0.0.1 にだけ公開すること。** IP を付けない -p は 0.0.0.0 と [::] に出て LAN から
+    # 届く。viewer は Host ヘッダーだけで行き先を選び認証も無いので、届けば UI mode を
+    # 操作でき、trace (通信の中身・cookie) も読める。*.localhost はループバックに解決される
+    # ので、閉じても開き方は変わらない (WSL の NAT モードでも Windows のブラウザから届く。実測)
     if err="$(docker run -d --name "$E2E_VIEWER_NAME" --network "$E2E_NETWORK" \
-                -p "$p:80" \
+                -p "127.0.0.1:$p:80" \
                 -e "E2E_VIEWER_PREFIX=$E2E_VIEWER_PREFIX" \
                 -e "E2E_VIEWER_UPSTREAM_PORT=$E2E_PORT" \
                 -l "e2e-cli.viewer=$E2E_VIEWER_PREFIX" \

@@ -183,6 +183,16 @@ run_cli status main status
 CASE_ENV=(E2E_STUB_VIEWER_PORT=9323 E2E_BUILD_MODE=0)
 run_cli status-no-build main status
 
+# --- viewer の公開先 (IP を付けない -p は LAN から届く。認証の無い UI mode まで開く) ----
+# 起動するときは 127.0.0.1 にだけ出す
+SHOW_LOG=1
+run_cli viewer-publish main run
+# 動いている viewer が 127.0.0.1 の外にも出ていたら (1.5.2 以前の資産で起動したもの) 知らせる
+CASE_ENV=(E2E_STUB_VIEWER_PORT=9323 E2E_STUB_VIEWER_ADDR=0.0.0.0)
+run_cli viewer-exposed main run
+CASE_ENV=(E2E_STUB_VIEWER_PORT=9323)
+run_cli viewer-loopback main run
+
 # --- run: playwright の終了コードの素通し (agent の判定が乗る最重要の約束) -----
 run_cli run-pass main run
 CASE_ENV=(E2E_STUB_TEST_RC=7)

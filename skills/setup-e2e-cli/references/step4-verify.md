@@ -114,6 +114,7 @@ docker ps -a --filter 'label=<ラベル>.id=<E2E_ID>' --format '{{.Names}}'   # 
 <cli> status                         # viewer の行に (未起動) が出ること
 <cli> run                            # 終了時に Report:/UI mode: の 2 行が出ること
 <cli> status                         # viewer が (あり) になり、URL が出ること
+docker port <viewer の名前> 80/tcp     # 127.0.0.1:<port> の 1 行だけであること (0.0.0.0 や [::] が出たら LAN から届く)
 
 # ホスト名で行き先が分かれること（2 本目の CLI があるなら両方同時に開く）
 <cli> report &                       # <E2E_ID>.e2e.localhost が 200
@@ -140,7 +141,10 @@ curl -sS -i --http1.1 --max-time 5 \
   `trace/uiMode.html?ws=<guid>` へ飛び、WebSocket は `/<guid>` に張る。Caddy は upgrade を
   素通しし、`101 Switching Protocols` を返す。通らなくなったら `Caddyfile.viewer` の
   `*.ui.e2e.localhost` の route を疑う
-- **Windows 側のブラウザからは未検証。** WSL の localhost forwarding 経由になる
+- **Windows 側のブラウザからは、WSL の localhost forwarding 経由で届く。** WSL の NAT モードで、
+  WSL の中の Docker Engine が 127.0.0.1 に公開したポートに、Windows から `localhost` と
+  `*.e2e.localhost` で届いた（使い捨てのコンテナで実測）。UI mode と noVNC を Windows の
+  ブラウザで通したことはまだ無い
 - `run` の終了時に出る URL は、**その時点ではまだ 502**（`report` を起動して初めて
   upstream が居る）。コマンドと組にして出しているのはそのため
 - **`report` を起動した後も、しばらく 502 のまま。** upstream のコンテナが立ち上がるまでの
