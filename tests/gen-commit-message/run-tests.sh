@@ -576,6 +576,18 @@ git -C "$SRD" reset -q --hard origin/main
 seq 300 | sed 's/^/rewritten /' > "$SRD/old.sh"; git -C "$SRD" commit -qam 'rewrite 300 of 400'
 run_sr rewrite "$SRD"
 
+# 履歴を作り直して force push する前。作り直したコミットも未 push だが、remote にある中身は
+# 数えない (作り直す前の remote の tree から数える)。--mark の範囲も同じ起点から
+make_remote_repo sr-rw
+SRW="$tmp/sr-rw/work"
+lines "$SRW/a.sh" 300; git -C "$SRW" add -A; git -C "$SRW" commit -qm 'a'
+git -C "$SRW" push -q origin main
+printf 'x\n' >> "$SRW/a.sh"; git -C "$SRW" commit -q --amend -am 'a (作り直し)'
+run_sr rewritten "$SRW"
+lines "$SRW/b.sh" 300; git -C "$SRW" add -A; git -C "$SRW" commit -qm 'b'
+run_sr rewritten-more "$SRW"
+run_sr rewritten-mark "$SRW" --mark
+
 # --reviewed は /code-review の結果をコミットした直後。HEAD に印を置き、何も出さない。
 # code-review の修正が閾値以上でも、その後の数えには入らない
 make_remote_repo sr-rv

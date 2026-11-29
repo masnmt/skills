@@ -24,6 +24,9 @@
 #
 # 範囲:
 #   起点は印 (refs/simplify/last) が有効なら印、無ければ未 push のコミットの手前。
+#   印が無く、その手前から分かれたリモート追跡 ref があるとき (履歴を作り直して force push
+#   する前) は、その ref の tree からも数え、コードの追加が少ない方を起点にする。作り直した
+#   コミットも未 push に入るので、手前から数えると remote にある中身まで数え直す。
 #   印は /simplify か /code-review の結果をコミットした HEAD に置く。
 #   未 push は「どのリモート追跡 ref にも無い」で見る (git rev-list HEAD --not --remotes)。
 #   upstream の有無では見ない。commit-amend.md の push 済み判定と同じ考え方。
@@ -87,6 +90,30 @@ if [[ "$mode" == reviewed ]]; then
   exit 0
 fi
 
+is_lockfile() {
+  case "${1##*/}" in
+    package-lock.json | yarn.lock | pnpm-lock.yaml | bun.lockb | composer.lock | \
+      Gemfile.lock | Cargo.lock | poetry.lock | uv.lock | go.sum) return 0 ;;
+  esac
+  return 1
+}
+
+count_lines() { # $1: 起点 (コミットか tree)。HEAD までの追加の行を code と doc に入れる
+  local added _deleted path
+  code=0
+  doc=0
+  # -z で読むこと。既定は空白や非 ASCII を含むパスをクォートし、末尾が " になって
+  # 拡張子で振り分けられなくなる
+  while IFS=$'\t' read -r -d '' added _deleted path; do
+    [[ "$added" == - ]] && continue # バイナリ
+    is_lockfile "$path" && continue
+    case "${path,,}" in
+      *.md | *.org | *.txt | *.rst | *.adoc) doc=$((doc + added)) ;;
+      *) code=$((code + added)) ;;
+    esac
+  done < <(git diff --numstat -z --no-renames "$1" HEAD)
+}
+
 if [[ -n "$mark" ]]; then
   base=$mark
   after=$(git rev-list --count "$mark..HEAD")
@@ -96,6 +123,31 @@ else
     # 全履歴が未 push (一度も push していないブランチ)。空の tree と比べる
     base=$(git hash-object -t tree /dev/null)
   fi
+fi
+
+# 起点から分かれたリモート追跡 ref (作り直す前の履歴)。起点を含み、HEAD の祖先ではなく、
+# HEAD との分岐点が起点そのものであるもの。別の時点から分かれた他人のブランチは入れない
+diverged=()
+if [[ -z "$mark" ]] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+  while read -r r; do
+    [[ "$(git merge-base "$r" HEAD)" == "$base" ]] && diverged+=("$r")
+  done < <(git for-each-ref --format='%(objectname)' --contains "$base" --no-merged HEAD refs/remotes | sort -u)
+fi
+counted=0
+if ((${#diverged[@]} > 0)); then
+  count_lines "$base"
+  counted=1
+  for r in "${diverged[@]}"; do
+    best_code=$code
+    best_doc=$doc
+    count_lines "$r"
+    if ((code < best_code)); then
+      base=$r
+    else
+      code=$best_code
+      doc=$best_doc
+    fi
+  done
 fi
 
 if [[ "$mode" == mark ]]; then
@@ -110,26 +162,7 @@ fi
 
 [[ -z "$mark" ]] || ((after > 0)) || exit 0
 
-is_lockfile() {
-  case "${1##*/}" in
-    package-lock.json | yarn.lock | pnpm-lock.yaml | bun.lockb | composer.lock | \
-      Gemfile.lock | Cargo.lock | poetry.lock | uv.lock | go.sum) return 0 ;;
-  esac
-  return 1
-}
-
-code=0
-doc=0
-# -z で読むこと。既定は空白や非 ASCII を含むパスをクォートし、末尾が " になって
-# 拡張子で振り分けられなくなる
-while IFS=$'\t' read -r -d '' added _deleted path; do
-  [[ "$added" == - ]] && continue # バイナリ
-  is_lockfile "$path" && continue
-  case "${path,,}" in
-    *.md | *.org | *.txt | *.rst | *.adoc) doc=$((doc + added)) ;;
-    *) code=$((code + added)) ;;
-  esac
-done < <(git diff --numstat -z --no-renames "$base" HEAD)
+((counted)) || count_lines "$base"
 
 ((code >= THRESHOLD)) || exit 0
 
