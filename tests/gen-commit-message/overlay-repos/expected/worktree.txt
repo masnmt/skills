@@ -1,0 +1,2 @@
+	<tmp>/ov/.git/layers/worktrees/ov-wt.git
+exit=0

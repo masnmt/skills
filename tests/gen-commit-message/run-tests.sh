@@ -14,7 +14,8 @@
 # **--update は差分を確認してから使うこと。** 検査の劣化をそのまま期待値に
 # 焼き付けてしまう。
 #
-# 対象は references/ の実行物 3 本 (read-status.sh・commit.sh・simplify-range.sh) と、
+# 対象は references/ の実行物 (read-status.sh・commit.sh・apply-hunks.sh・simplify-range.sh・
+# overlay-repos.sh) と、
 # commit-amend.md の「hunk の束」の手順。
 # 最後に、文書と frontmatter の静的検査 (隣の static-checks.sh) も流す。
 #
@@ -445,6 +446,64 @@ git -C "$tmp/ah-insert" cat-file blob :f.txt | grep -n '^B1$' >> "$tmp/out"
 git -C "$tmp/ah-insert" reset -q
 compare "apply-hunks/git-trap" "apply-hunks/expected/git-trap.txt" "$tmp/out"
 
+# --- overlay-repos.sh ------------------------------------------------------
+# 同じ作業ツリーに重なった別の git リポジトリを見つけること。出力は <操作>\t<git dir>。
+# 使い捨てのパスは <tmp> に置き換えて比べる (tab は \t のまま残す)
+echo "overlay-repos.sh"
+
+run_ov() { # $1: ケース名, $2: 流す場所, 残り: 足す PATH の前置き (空でよい)
+  local case=$1 dir=$2 pre=${3:-}
+  (cd "$dir" && PATH="${pre:+$pre:}$PATH" bash "$BASE/$REF/overlay-repos.sh") > "$tmp/out" 2>&1
+  printf 'exit=%d\n' "$?" >> "$tmp/out"
+  sed -i "s#$(cd "$tmp" && pwd -P)#<tmp>#g" "$tmp/out"
+  compare "overlay-repos/$case" "overlay-repos/expected/$case.txt" "$tmp/out"
+}
+
+overlay_dir() { # $1: git dir, $2: core.worktree (空なら付けない) → 作業ツリーを持つ git dir を作る
+  git init -q --bare "$1"
+  git --git-dir="$1" config core.bare false
+  [ -n "${2:-}" ] && git --git-dir="$1" config core.worktree "$2"
+  return 0
+}
+
+OV="$tmp/ov"
+mkdir -p "$OV" && git -C "$OV" init -q -b main
+git -C "$OV" config user.email t@example.com; git -C "$OV" config user.name テスト
+printf 'a\n' > "$OV/a"; git -C "$OV" add -A; git -C "$OV" commit -qm 'a'
+run_ov none "$OV"
+
+# 覚書だけを別に持つレイヤーと同じ形: 共通の git dir の下に置き、core.worktree で同じ作業ツリーを指す
+overlay_dir "$OV/.git/layers/notes.git" ../../..
+run_ov layer-no-alias "$OV"
+# alias の中身は、呼ばれたときに git が展開する (ここで展開させない)
+# shellcheck disable=SC2016
+git -C "$OV" config alias.nt '!git --git-dir="$(git rev-parse --git-common-dir)/layers/notes.git"'
+# submodule の git dir は、作業ツリーが同じに見えても数えない
+overlay_dir "$OV/.git/modules/sub" ../../..
+run_ov layer-alias "$OV"
+
+# git-dupe と同じ形: 今の作業ツリーの git dir の直下の dupe/。core.worktree を持たない
+OVD="$tmp/ovd"
+mkdir -p "$OVD" && git -C "$OVD" init -q -b main
+overlay_dir "$OVD/.git/dupe" ''
+run_ov dupe-not-installed "$OVD"
+mkdir -p "$tmp/ovbin" && printf '#!/bin/sh\nexit 0\n' > "$tmp/ovbin/git-dupe" && chmod +x "$tmp/ovbin/git-dupe"
+run_ov dupe "$OVD" "$tmp/ovbin"
+
+# linked worktree: 自分の作業ツリーを指す repo だけを出す。main の repo は出さない
+git -C "$OV" worktree add -q -b wt "$tmp/ov-wt" 2>/dev/null
+overlay_dir "$OV/.git/layers/worktrees/ov-wt.git" "$tmp/ov-wt"
+run_ov worktree "$tmp/ov-wt"
+run_ov main-with-worktree "$OV"
+
+# git の外では何も出さない
+mkdir -p "$tmp/ov-outside"
+run_ov outside "$tmp/ov-outside"
+
+# --- simplify-range.sh -----------------------------------------------------
+# 出力に加えて印の有無も期待値に入れる。**印の掃除はこのスクリプト唯一の副作用**で、
+# 出力だけ見ていると消えなかったことに気付けない。
+
 # 使い捨ての remote つきリポジトリを作る。$1: 名前 → $tmp/<名前>/work が作業ツリー。
 # 日付と author を固定して、出力が実行のたびに変わらないようにする
 make_remote_repo() {
@@ -464,9 +523,6 @@ make_remote_repo() {
   git -C "$r/work" remote set-head origin --auto >/dev/null
 }
 
-# --- simplify-range.sh -----------------------------------------------------
-# 出力に加えて印の有無も期待値に入れる。**印の掃除はこのスクリプト唯一の副作用**で、
-# 出力だけ見ていると消えなかったことに気付けない。
 # 起点の短縮ハッシュは、どの commit かが分かる名前に置き換える (伏せると起点の取り違えが
 # 素通りする)
 echo "simplify-range.sh"

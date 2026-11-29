@@ -1,0 +1,2 @@
+git nt	<tmp>/ov/.git/layers/notes.git
+exit=0

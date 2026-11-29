@@ -39,9 +39,14 @@ allowed-tools: ["Bash", "Read"]
 ```bash
 git status -uall
 git diff HEAD --stat
+"${CLAUDE_SKILL_DIR}/references/overlay-repos.sh"
 ```
 
 **`git diff` 単独は使わない。**
+
+`overlay-repos.sh` が 1 行でも出したら `references/overlay-repos.md` を読む。
+同じ作業ツリーに重なった別の git リポジトリ (覚書だけを別に持つレイヤーの `git mt`、
+git-dupe の `git dupe` など) の変更は、`git status` に出ない。
 
 `--stat` にロックファイルが出てきたら `references/excluded-files.md` を読む。
 出てこなければ、そのまま `git diff HEAD` を読む。**全文が大きすぎて読めないときは、

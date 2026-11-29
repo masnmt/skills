@@ -1,0 +1,2 @@
+git dupe	<tmp>/ovd/.git/dupe
+exit=0
