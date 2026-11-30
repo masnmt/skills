@@ -420,7 +420,8 @@ make_target ua-ok 'export E2E_ID=a
 export E2E_NEWVAR=b'
 "$SK/references/update-assets.sh" "$tmp/ua-ok" >"$tmp/out" 2>&1
 printf 'exit=%d\n' "$?" >>"$tmp/out"
-{ echo '--- 置換後の lib'; ls "$tmp/ua-ok/e2e/lib"; cat "$tmp/ua-ok/e2e/lib/VERSION"; } >>"$tmp/out"
+# ls の並びはロケールで変わる (macOS の en_US.UTF-8 では大文字小文字を区別しない)。C の並びに揃える
+{ echo '--- 置換後の lib'; LC_ALL=C ls "$tmp/ua-ok/e2e/lib"; cat "$tmp/ua-ok/e2e/lib/VERSION"; } >>"$tmp/out"
 mask "$tmp/out"
 compare "ua-update-ok" "expected/ua-update-ok.txt" "$tmp/out"
 
