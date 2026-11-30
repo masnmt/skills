@@ -56,6 +56,10 @@ Claude Code v2.1.69 以降・git・bash 4 以降。setup-e2e-cli には Docker (
 作業中のリポジトリや利用者を特定できるものは書かないよう指示し、出す前に検査もさせています。
 送る前に一度読んでください ([指摘の報告](https://masnmt.github.io/skills/guide/feedback))。
 
+## 開発
+
+スキルの直し方・版の付け方・テストの流し方は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
+
 ## ライセンス
 
 [MIT](LICENSE)

@@ -15,7 +15,7 @@
 #   4. `git commit -a` / `commit.sh -a` / `git add -A` が、想定の 2 ファイルの外に無いか
 #   5. shellcheck (references/ の実行物と tests/gen-commit-message/ のスクリプト)
 #   6. frontmatter の整合性
-#   7. VERSION が semver か
+#   7. frontmatter の metadata.version が semver か
 #   8. 地の文の強調の密度 (合否ではなく報告)
 #
 # 終了ステータス:
@@ -147,14 +147,17 @@ printf '%s\n' "$fm" | grep -q '^model: *inherit' && bad "model: inherit にな�
 
 [ "$fail" -eq "$fm_fail" ] && echo "  整合"
 
-# 7. VERSION -----------------------------------------------------------------
-note "VERSION"
-if [ ! -f VERSION ]; then
-  bad "VERSION が無い"
-elif ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' VERSION; then
-  bad "VERSION が semver でない ($(head -1 VERSION))"
+# 7. metadata.version -------------------------------------------------------
+# 版の正本は frontmatter の metadata.version (CONTRIBUTING.md の「版」)。リポジトリ全体の
+# 形と CHANGELOG.md・タグとの突き合わせは .github/scripts/skill-versions.sh が見る
+note "metadata.version"
+ver=$(printf '%s\n' "$fm" | awk '/^metadata:/{m=1; next} m && /^[^[:space:]#]/{m=0} m && /^[[:space:]]+version:/{sub(/^[[:space:]]+version:[[:space:]]*/, ""); print; exit}')
+if [ -z "$ver" ]; then
+  bad "frontmatter に metadata.version が無い"
+elif ! printf '%s\n' "$ver" | grep -Eq '^"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"$'; then
+  bad "metadata.version が引用符つきの X.Y.Z でない ($ver)"
 else
-  echo "  $(cat VERSION)"
+  echo "  $ver"
 fi
 
 # 8. 強調密度 ----------------------------------------------------------------

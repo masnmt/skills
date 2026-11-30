@@ -1,0 +1,47 @@
+# main に入ったら、まだタグの無いスキルの版ごとに、タグ <名前>-v<版> と GitHub Release を作る。
+# Release の本文は、そのスキルの CHANGELOG.md の今の版の節。打ったタグは動かさない (CONTRIBUTING.md の「版」)。
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'skills/**'
+  # push で動かなかったとき (最初の push など) に、Actions の画面から流す
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 打ってあるタグと比べるので、履歴とタグを全部取る
+          fetch-depth: 0
+      # PR で通っているはずだが、main で崩れていたらタグを打たない
+      - run: .github/scripts/skill-versions.sh check
+      - name: タグと Release を作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 先にファイルへ書く。プロセス置換だと、pending が落ちても止まらない
+          .github/scripts/skill-versions.sh pending > "$RUNNER_TEMP/pending"
+          mapfile -t pending < "$RUNNER_TEMP/pending"
+          if [ "${#pending[@]}" -eq 0 ]; then
+            echo "新しい版は無い"
+            exit 0
+          fi
+          for line in "${pending[@]}"; do
+            IFS=$'\t' read -r name version tag <<< "$line"
+            .github/scripts/skill-versions.sh notes "$name" > "$RUNNER_TEMP/notes.md"
+            # タグは Release と一緒に、この push の commit に作られる
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$name $version" \
+              --notes-file "$RUNNER_TEMP/notes.md" < /dev/null
+          done

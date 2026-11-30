@@ -9,6 +9,10 @@ allowed-tools: ["Bash", "Read", "Write", "Edit"]
 # **model と effort を書かないこと。** 公開するスキルで、入れた人全員のモデルと effort を
 # 固定することになる。生成物を見せて確認するゲートが複数あるので、弱い出力は素通りしない。
 disable-model-invocation: true
+# 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
+# 資産の版 (assets/VERSION。生成先が突き合わせる契約の版) とは別。
+metadata:
+  version: "1.2.0"
 ---
 
 # E2E 実行 CLI の生成

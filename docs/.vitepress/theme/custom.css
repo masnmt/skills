@@ -8,6 +8,10 @@ h1.heading .text {
   font-size: 14px;
   font-weight: normal;
 }
+/* スキルの版 (SKILL.md の metadata.version を config.mts が読む) */
+.vp-doc h1 > .page-label > .page-label-version {
+  color: var(--vp-c-text-2);
+}
 /* 日本語は文字ごとに折り返せるので、切りたくない語をこの class で包む (表の 1 列目・トップの見出しなど) */
 .nowrap {
   white-space: nowrap;

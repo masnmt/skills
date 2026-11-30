@@ -1,11 +1,28 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
+
+// スキルの版は skills/<名前>/SKILL.md の frontmatter の metadata.version だけにある (CONTRIBUTING.md の「版」)。
+// build のたびにそこから読む。読めなければ build を止める (古い版を出し続けないため)
+const versionOf = (skill: string) => {
+  const text = readFileSync(new URL(`../../skills/${skill}/SKILL.md`, import.meta.url), 'utf-8')
+  const fm = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? ''
+  let inMeta = false
+  for (const line of fm.split('\n')) {
+    if (/^metadata:\s*$/.test(line)) { inMeta = true; continue }
+    if (inMeta && /^[^\s#]/.test(line)) inMeta = false
+    const m = inMeta ? line.match(/^\s+version:\s*"([^"]+)"\s*$/) : null
+    if (m) return m[1]
+  }
+  throw new Error(`skills/${skill}/SKILL.md に metadata.version が無い`)
+}
 
 // ページの置き場所 (最初のディレクトリ) から、h1 の上に添える表示と、タブの名前に足す呼び方を決める。
 // ページの h1 には書かない。ここで自動で差し込むので、ページを足しても書き忘れない。
-const sections: Record<string, { label: string; nick?: string }> = {
-  'gen-commit-message': { label: 'gen-commit-message', nick: 'コミットスキル' },
-  'setup-maintainings': { label: 'setup-maintainings', nick: '覚書スキル' },
-  'setup-e2e-cli': { label: 'setup-e2e-cli', nick: 'E2E スキル' },
+// スキルの節には版も並べる
+const sections: Record<string, { label: string; nick?: string; version?: string }> = {
+  'gen-commit-message': { label: 'gen-commit-message', nick: 'コミットスキル', version: versionOf('gen-commit-message') },
+  'setup-maintainings': { label: 'setup-maintainings', nick: '覚書スキル', version: versionOf('setup-maintainings') },
+  'setup-e2e-cli': { label: 'setup-e2e-cli', nick: 'E2E スキル', version: versionOf('setup-e2e-cli') },
   guide: { label: '全体のガイド' },
 }
 const sectionOf = (relativePath?: string) =>
@@ -32,7 +49,9 @@ export default defineConfig({
         if (tokens[idx].tag !== 'h1' || env.pageLabelDone) return html
         env.pageLabelDone = true
         const section = sectionOf(env.relativePath)
-        return section ? `${html}<span class="page-label">${section.label}</span>` : html
+        if (!section) return html
+        const version = section.version ? ` <span class="page-label-version">v${section.version}</span>` : ''
+        return `${html}<span class="page-label">${section.label}${version}</span>`
       }
     },
   },

@@ -1,0 +1,93 @@
+# 開発の手引き
+
+このリポジトリのスキルを直す人向けの決まりです。
+スキルの使い方は [ドキュメント](https://masnmt.github.io/skills/) にあります。
+
+## 変更の出し方
+
+main へは PR でしか入れられません。
+
+1. ブランチを切り、スキルを直す
+2. 直したスキルの版を上げ、そのスキルの `CHANGELOG.md` に節を足す (下の「版」)
+3. テストを流す (下の「テスト」)
+4. PR を出す。CI (`ci.yml`) が、版・テスト・ドキュメントの build を見る
+5. main に入ると、上げた版のタグと GitHub Release が作られる
+
+## 版
+
+スキルごとに別の版を持ちます (Independent Versioning)。リポジトリ全体の版はありません。
+npm には出さず、GitHub から配ります。
+
+### 版の置き場所
+
+各スキルの `SKILL.md` の frontmatter の `metadata.version` だけに書きます。
+引用符で囲んだ `X.Y.Z` (Semantic Versioning) で、pre-release (`-rc.1` など) は使いません。
+
+```yaml
+---
+name: gen-commit-message
+description: …
+metadata:
+  version: "1.5.0"
+---
+```
+
+`metadata.version` はこのリポジトリの決まりで、skills CLI は読みません。
+CLI は版ではなくファイルの中身で更新を見分けるので、ref を付けずに入れた人には、main の先頭がそのまま届きます。
+
+スキルの中には、これとは別の版があります。スキルが置いた先のリポジトリが読む版で、配布の版とは別に上げます。
+
+| スキル | 中の版 | 読むもの |
+|---|---|---|
+| setup-e2e-cli | `assets/VERSION` (資産の契約の版) | 生成先の `e2e-cli.sh` が、起動のたびに突き合わせる |
+| setup-maintainings | 雛形の `VERSION` と `template/CHANGELOG.md` | 展開先のリポジトリが比べて、雛形の新しい版を取り込む |
+
+中の版を上げたら、スキルのディレクトリが変わるので、配布の版も上げます。
+配布の版だけを上げるのはかまいません。
+
+### 版の上げ方
+
+- `skills/<名前>/` の中を変えたら、その PR で版を 1 回だけ上げる。PR の中のコミットごとには上げない
+- 入れた人が合わせる必要のある変更 (呼び方・置いた先のリポジトリでの手作業) は MAJOR、できることを足したら MINOR、直しは PATCH
+- `CHANGELOG.md` の一番上に `## <版> (YYYY-MM-DD)` の節を足す。日付は main に入れる日。節の本文が、そのまま GitHub Release の本文になる
+- スキルの外 (`tests/`・`docs/`・`.github/`) だけの変更では上げない
+
+### タグと Release
+
+- タグは `<スキル名>-v<版>` (例: `gen-commit-message-v1.5.0`)。
+  タグはリポジトリ全体を指しますが、名前でスキルの版として扱います
+- main に入ると `release.yml` が、まだタグの無い版ごとにタグと Release を作る。1 つの PR で複数のスキルを上げてもよい
+- 打ったタグは動かさず、消さない。直すときは版を上げて出し直す
+
+版を固定して入れる方法は、ドキュメントの [導入方法](https://masnmt.github.io/skills/guide/install) にあります。
+
+### CI が見ること
+
+`ci.yml` が PR ごとに `.github/scripts/skill-versions.sh check` を流します。
+タグを読むので、手元で流すときは先に `git fetch --tags` します。
+
+- `SKILL.md` の frontmatter が読め、`name` がディレクトリ名と同じで、`description` があること
+- `metadata.version` が、引用符で囲んだ `X.Y.Z` であること
+- `CHANGELOG.md` の最初の節が、今の版であること
+- そのスキルの最新のタグから `skills/<名前>/` が変わっていれば、版が上がっていること。版が最新のタグより新しいこと
+
+比べる先は、直前のコミットではなく、そのスキルの最新のタグです。
+
+## テスト
+
+```sh
+for t in tests/*/run-tests.sh; do bash "$t" || echo "NG: $t"; done
+```
+
+- テストは `tests/<名前>/` に置く。スキルのディレクトリの中に置くと、`npx skills add` で入れた人にも配られる
+- 要るもの: bash 4 以降・git・shellcheck。setup-e2e-cli のテストは docker をスタブするので、Docker は要らない
+- `tests/gen-commit-message/run-tests.sh --update` は期待値を書き換える。差分を確かめてから使う
+
+## ドキュメント
+
+```sh
+cd docs && npm ci && npm run dev
+```
+
+`docs/` の VitePress です。main に入ると `docs.yml` が GitHub Pages に出します。
+各スキルの版は、build のたびに `SKILL.md` から読みます。ドキュメントの側には書きません。

@@ -1,0 +1,50 @@
+# PR で、版の突き合わせ・テスト一式・ドキュメントの build を流す。
+# 方針は CONTRIBUTING.md。main へは PR でしか入れないので、push では流さない。
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 版を、そのスキルの最新のタグと比べる。浅い clone ではタグが無く、比べずに通ってしまう
+          fetch-depth: 0
+      - run: .github/scripts/skill-versions.sh check
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # tests/<名前>/run-tests.sh を全部流す。足したテストも、ここを直さずに流れる
+      - run: |
+          fail=0
+          for t in tests/*/run-tests.sh; do
+            echo "::group::$t"
+            bash "$t" || fail=1
+            echo "::endgroup::"
+          done
+          exit "$fail"
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - run: npm ci
+        working-directory: docs
+      # main に入ってから docs.yml の build で落ちないよう、PR の時点で build だけ流す
+      - run: npm run build
+        working-directory: docs

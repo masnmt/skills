@@ -9,6 +9,8 @@ on:
       - 'docs/**'
       # docs/setup-e2e-cli/contract.md が取り込んでいる
       - 'skills/setup-e2e-cli/assets/CONTRACT.md'
+      # 各スキルの版 (metadata.version) を config.mts が読み、ページに出す
+      - 'skills/*/SKILL.md'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 

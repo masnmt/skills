@@ -14,6 +14,11 @@ allowed-tools: ["Bash", "Read", "Edit", "Write"]
 #
 # Bash は references/deploy.sh と git、Read は template/ と展開したスキルの文書を開くため。
 # Edit と Write は、展開後の適応 (ガードレールの文面・MAINTAININGS/ の立ち上げ) と更新の取り込みに要る。
+#
+# 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
+# 雛形の版 (template/edit-maintainings/VERSION。展開先が比べる版) とは別。
+metadata:
+  version: "1.0.0"
 ---
 
 # edit-maintainings の展開と更新
