@@ -6,6 +6,14 @@ setup-e2e-cli の版ごとの変更です。新しい版を上に足します。
 
 1.1.0 以前は公開前の版で、タグはありません。当時の履歴から 1 行にまとめたもので、細部は正確ではありません。
 
+## 1.2.1 (2026-11-30)
+
+macOS 標準の bash 3.2 と BSD のコマンドで動くようにした。資産の版は 1.5.4 (PATCH) です。生成済みのリポジトリへは、資産の更新で届きます。
+
+- 生成した `e2e-cli.sh` の `run`・`check`・`ui`・`report` が、bash 3.2 で `unbound variable` で落ちていたのを直した (資産の `common.sh`)
+- 資産の `common.sh` が、macOS に無い `sha256sum` と、GNU にしか無い `xargs -r` を使っていたのを直した
+- 資産を更新する `references/update-assets.sh` が、bash 3.2 で `mapfile: command not found` で落ちていたのを直した。macOS の古い版に無い `realpath` も使わないようにした
+
 ## 1.2.0 (2026-11-30)
 
 masnmt/skills で公開した最初の版です。資産の版は 1.5.3 です。
