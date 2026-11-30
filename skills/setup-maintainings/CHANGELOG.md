@@ -6,6 +6,12 @@ setup-maintainings の版ごとの変更です。新しい版を上に足しま�
 展開する edit-maintainings の雛形の版 (`template/edit-maintainings/VERSION`) は別に持ち、各版の節に書き添えます。
 雛形の変更は [`template/CHANGELOG.md`](template/CHANGELOG.md) にあります。展開先のリポジトリは、雛形の版を比べて取り込みます。
 
+## 1.0.2 (2026-11-30)
+
+雛形の版は 1.7.0 のままです。展開先に置かれるものは変わりません。
+
+- macOS 標準の bash 3.2 で、初回の展開が最後の報告の行で `unbound variable` で止まっていたのを直した (`references/deploy.sh`)。ファイルは置き終えていたが、終了コードが 0 でなく、次にやることも出ていなかった
+
 ## 1.0.1 (2026-11-30)
 
 雛形の版は 1.7.0 のままです。展開先に置かれるものは変わりません。
