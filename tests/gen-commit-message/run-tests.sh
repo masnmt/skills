@@ -25,6 +25,10 @@
 # **git はスタブしない。** 本物を使い捨てのリポジトリに向ける。スタブした git では
 # 「どんな引数で呼ばれたか」しか見られないが、本物なら ref がどう動いたかまで見える
 # (印の掃除、push 済みの判定)。
+#
+# **利用者の git の設定を読まない** (GIT_CONFIG_GLOBAL を使い捨ての設定に向け、GIT_CONFIG_NOSYSTEM=1)。
+# CI には利用者の設定が無い。期待値は core.quotepath=false (日本語のパスをそのまま出す) で作ってあるので、
+# それだけを使い捨ての設定に書く。user.name などは、各リポジトリに書いたものだけを使う。
 set -u
 
 cd "$(dirname "$0")" || exit 1
@@ -36,6 +40,8 @@ update=0
 pass=0; fail=0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$tmp/gitconfig"
+git config --file "$GIT_CONFIG_GLOBAL" core.quotepath false
 
 # $1: テスト名, $2: 期待値ファイル, $3: 実際の出力ファイル
 compare() {
