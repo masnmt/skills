@@ -1,0 +1,10 @@
+#!/bin/sh
+# macOS の CI (ci.yml の tests-macos) で、テストされるスクリプトを macOS 標準の bash 3.2 と
+# BSD のコマンドで動かすための bash の差し替え。PATH の先頭に置かれる。
+# テストはスクリプトを `bash <パス>` か shebang (/usr/bin/env bash) で呼ぶので、どちらもここに来る。
+#
+# テスト本体が使う GNU のコマンド (Homebrew の gnubin) を PATH から外してから /bin/bash を起動する。
+# このディレクトリは PATH に残す。スクリプトの中から呼ぶ bash も、ここを通って 3.2 になる。
+PATH=$(printf '%s\n' "$PATH" | tr ':' '\n' | grep -v '/gnubin$' | paste -s -d : -)
+export PATH
+exec /bin/bash "$@"

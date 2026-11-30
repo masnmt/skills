@@ -80,8 +80,21 @@ for t in tests/*/run-tests.sh; do bash "$t" || echo "NG: $t"; done
 ```
 
 - テストは `tests/<名前>/` に置く。スキルのディレクトリの中に置くと、`npx skills add` で入れた人にも配られる
-- 要るもの: bash 4 以降・git・shellcheck。setup-e2e-cli のテストは docker をスタブするので、Docker は要らない
+- 要るもの: bash 4 以降・git・shellcheck・GNU の coreutils と sed。setup-e2e-cli のテストは docker をスタブするので、Docker は要らない
 - `tests/gen-commit-message/run-tests.sh --update` は期待値を書き換える。差分を確かめてから使う
+
+### 配るスクリプトは macOS で動くように書く
+
+`skills/` の下のスクリプト (生成先や展開先に置くものを含む) は、macOS 標準の bash 3.2 と BSD のコマンドで動くように書きます。
+テストの側は bash 4 以降と GNU のコマンドを使ってかまいません。
+
+- `mapfile`・連想配列・`${var,,}` を使わない。小文字にして比べるなら `shopt -s nocasematch`
+- 空かもしれない配列は `${a[@]+"${a[@]}"}` で展開する。bash 3.2 は `set -u` の下で、空の配列の `"${a[@]}"` を `unbound variable` で止める
+- GNU にしか無いものを使わない (`sed -i`・`xargs -r`・`find -printf`・`readlink -f` など)。`sha256sum` と `timeout` は、無ければ `shasum -a 256`・`gtimeout` を使う
+
+CI の `tests-macos` が、テストされるスクリプトだけを macOS 標準の bash と BSD のコマンドで動かします (`tests/macos/bash`)。
+手元で bash 3.2 を試すなら、`bash:3.2` のイメージに `bash git coreutils findutils grep sed gawk diffutils util-linux procps shellcheck file` を足し、
+テスト本体を `/bin/bash` (5 系) で、テストされる側を PATH の `bash` (3.2) で流します。
 
 ## ドキュメント
 
