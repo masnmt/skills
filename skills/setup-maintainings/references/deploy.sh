@@ -284,7 +284,9 @@ else
   cp "$template/MAINTAINING/README.md" "$dest/MAINTAINING/"
 fi
 
-echo "展開した (版 $new_ver・構成 $layout_name・公開範囲 $disclosure_name): $skill"
+# 変数の直後に日本語が続くので ${} で囲む。macOS の bash 3.2 は `$new_ver・` の「・」の
+# 1 バイト目を変数名に含め、`new_ver<バイト>: unbound variable` で止まる
+echo "展開した (版 ${new_ver}・構成 ${layout_name}・公開範囲 ${disclosure_name}): $skill"
 echo
 echo "次にやること: .claude/skills/MAINTAINING/edit-maintainings.md の「展開後にこのリポジトリへ合わせるもの」のチェックリストを実施し、済んだ項目は消す。"
 if [ "$layer" = 1 ]; then

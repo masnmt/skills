@@ -7,12 +7,26 @@
 
 set -euo pipefail
 
-CONTRACT_VERSION_REQUIRED=1.5.3
+CONTRACT_VERSION_REQUIRED=1.5.4
 
 # --- 小物 --------------------------------------------------------------------
 msg()  { printf '  \033[36m%s\033[0m %s\n' "→" "$*" >&2; }
 warn() { printf '  \033[33m%s\033[0m %s\n' "!" "$*" >&2; }
 die()  { printf '  \033[31m%s\033[0m %s\n' "✗" "$*" >&2; exit 1; }
+
+# このファイルは利用者とチームメンバーの手元で動く。macOS 標準の bash 3.2 と BSD のコマンドで
+# 動くように書く: mapfile・連想配列・${var,,} を使わない。空かもしれない配列は
+# ${a[@]+"${a[@]}"} で展開する (3.2 は set -u の下で空の配列の展開を unbound variable で止める)。
+
+# sha256 の先頭 12 桁。引数のファイルか、無ければ標準入力を読む。
+# macOS には sha256sum が無い (shasum は標準で入っている)
+sha12() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$@"
+  else
+    shasum -a 256 "$@"
+  fi | cut -c1-12
+}
 
 banner() { # $1=ラベル $2=URL $3=その画面の説明 [$4 $5 $6 … 2 つ目の画面。同じ並び]
   printf '\n  \033[32m\033[1me2e ready\033[0m\n\n'
@@ -143,7 +157,7 @@ viewer_url() { # $1=report|ui|vnc $2=ポート
 # 可能性がある。落とすのは利用者か agent で、手段は `clean --viewer`(help と status に出す)。
 ensure_viewer() {
   local p err i conf have
-  conf="$(sha256sum "$E2E_ASSETS/Caddyfile.viewer" 2>/dev/null | cut -c1-12 || true)"
+  conf="$(sha12 "$E2E_ASSETS/Caddyfile.viewer" 2>/dev/null || true)"
   p="$(viewer_port)"
   if [ -n "$p" ]; then
     # **動いている viewer は起動時の Caddyfile.viewer のまま。** 資産を入れ替えても
@@ -207,7 +221,7 @@ image_tag() {
     die "資産が足りません: $E2E_ASSETS/vnc-panel.js (契約 1.5.1 で追加。資産を入れ替えてください)"
   h="$(cat "$E2E_ASSETS/Dockerfile" "$E2E_ASSETS/entrypoint.sh" "$E2E_ASSETS/vnc-panel.js" \
            "$E2E_DEPS_DIR/package.json" "$E2E_DEPS_DIR/package-lock.json" \
-       | sha256sum | cut -c1-12)"
+       | sha12)"
   printf '%s:%s' "${E2E_IMAGE_NAME:-e2e-runner}" "$h"
 }
 
@@ -259,7 +273,7 @@ wait_http() { # $1=URL $2=秒
   fi
   while [ "$i" -lt "$limit" ]; do
     if docker run --rm --network "$E2E_NETWORK" curlimages/curl:latest \
-         "${connect[@]}" -s -o /dev/null -k --max-time 3 "$url" 2>/dev/null 9>&-; then
+         ${connect[@]+"${connect[@]}"} -s -o /dev/null -k --max-time 3 "$url" 2>/dev/null 9>&-; then
       return 0
     fi
     i=$((i + 1)); sleep 1
@@ -540,7 +554,7 @@ do_check() { # $1=コミット
   git -C "$E2E_REPO_ROOT" worktree add --detach --quiet "$CHECK_SNAP" "$sha" >>"$CHECK_LOG" 2>&1 ||
     die "スナップショットを作れませんでした"
   read -r -a copy <<<"${E2E_CHECK_COPY:-}"
-  for p in "${copy[@]}"; do
+  for p in ${copy[@]+"${copy[@]}"}; do
     case "$p" in /*|..|../*|*/..|*/../*) die "E2E_CHECK_COPY はリポジトリのルートからの相対パスで書いてください: $p" ;; esac
     [ -e "$E2E_REPO_ROOT/$p" ] || die "E2E_CHECK_COPY のファイルがありません: $p"
     mkdir -p "$(dirname "$CHECK_SNAP/$p")"
@@ -614,9 +628,13 @@ do_clean() {
   fi
   if [ -n "${CLEAN_IMAGES:-}" ]; then
     local keep; keep="$(image_tag)"
-    docker images --format '{{.Repository}}:{{.Tag}}' \
-      | grep "^${E2E_IMAGE_NAME:-e2e-runner}:" | grep -v "^${keep}$" \
-      | xargs -r docker rmi >/dev/null 2>&1 || true
+    # xargs -r は GNU のもの。空なら呼ばないことを、xargs ではなくここで決める
+    local old
+    old="$(docker images --format '{{.Repository}}:{{.Tag}}' \
+      | grep "^${E2E_IMAGE_NAME:-e2e-runner}:" | grep -v "^${keep}$" || true)"
+    if [ -n "$old" ]; then
+      printf '%s\n' "$old" | xargs docker rmi >/dev/null 2>&1 || true
+    fi
     msg "古い image を削除しました。"
   fi
 }
@@ -721,7 +739,7 @@ main() {
       # **終了コードを playwright のものに保つ。** set -e で落とすと一覧が出ないので
       # 受け止めて、出してから返す(1=テスト失敗 / 130=Ctrl+C を agent が見ている)。
       local rc=0
-      compose --profile test run --rm test npx playwright test "${passthru[@]}" || rc=$?
+      compose --profile test run --rm test npx playwright test ${passthru[@]+"${passthru[@]}"} || rc=$?
       urls_after_run "$vport"
       return "$rc"
       ;;
@@ -739,7 +757,7 @@ main() {
         # 無い)。起動時の --headed が UI mode の各実行へ引き継がれる(実測)ので、ここで渡す。
         # headed のブラウザはディスプレイが無いと起動できないので、E2E_VNC とは必ず組にする。
         export E2E_VNC=1
-        passthru=(--headed "${passthru[@]}")
+        passthru=(--headed ${passthru[@]+"${passthru[@]}"})
         banner "UI mode:" "$(viewer_url ui "$vport")" "$(viewer_desc ui)。右下に noVNC のパネル。重なるので Single worker 推奨" \
                "noVNC:"   "$(viewer_url vnc "$vport")" "$(viewer_desc vnc)"
       else
@@ -749,7 +767,7 @@ main() {
       # ここは viewer から引ける名前が付いていればよい(--name がそのまま alias になる)。
       docker rm -f "${E2E_NAME_PREFIX}.ui" >/dev/null 2>&1 || true
       compose --profile ui run --rm --name "${E2E_NAME_PREFIX}.ui" ui \
-        npx playwright test --ui --ui-host=0.0.0.0 "--ui-port=$E2E_PORT" "${passthru[@]}"
+        npx playwright test --ui --ui-host=0.0.0.0 "--ui-port=$E2E_PORT" ${passthru[@]+"${passthru[@]}"}
       ;;
     report)
       ensure_image
@@ -758,7 +776,7 @@ main() {
       banner "Report:" "$(viewer_url report "$vport")" "$(viewer_desc report)"
       docker rm -f "${E2E_NAME_PREFIX}.report" >/dev/null 2>&1 || true
       compose --profile ui run --rm --name "${E2E_NAME_PREFIX}.report" ui \
-        npx playwright show-report --host 0.0.0.0 --port "$E2E_PORT" "${passthru[@]}"
+        npx playwright show-report --host 0.0.0.0 --port "$E2E_PORT" ${passthru[@]+"${passthru[@]}"}
       ;;
     check)
       # 結果はコミットに紐付けるので、絞り込みやモードの指定は受けない。

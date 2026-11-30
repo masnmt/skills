@@ -49,6 +49,9 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$tmp" || exit 1
 
 # $1: 項目名, 残り: 通れば 0 を返すコマンド
+# 通らなければ、直前に流したスクリプトの出力 (out) も 1 回だけ見せる。
+# 項目名だけだと、CI のログから止まった理由を追えない
+shown=''
 check() {
   local name=$1
   shift
@@ -57,6 +60,10 @@ check() {
   else
     printf '  NG %s\n' "$name"
     fail=$((fail+1))
+    if [ -f out ] && [ "$(cksum < out)" != "$shown" ]; then
+      shown=$(cksum < out)
+      sed 's/^/       | /' out | head -n 20
+    fi
   fi
 }
 
