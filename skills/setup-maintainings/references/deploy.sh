@@ -87,7 +87,7 @@ if [ ! -d "$target" ]; then
   echo "ディレクトリではない: $target" >&2
   exit 64
 fi
-for f in edit-maintainings/SKILL.md \
+for f in edit-maintainings/SKILL.md.template \
          edit-maintainings/VERSION \
          edit-maintainings/references/maintainings-checks.sh \
          edit-maintainings/references/layout.md \
@@ -150,6 +150,10 @@ fi
 install_skill() { # $1: スキル一式を置くディレクトリ, $2: 1 ならレイヤー構成の形にする
   local into="$1" skill_dir="$1/edit-maintainings"
   cp -R "$template/edit-maintainings" "$into/"
+  # 雛形では SKILL.md.template の名前で持つ。SKILL.md のままだと、skills CLI が配布元のリポジトリから
+  # このスキルを見つけ、`npx skills add … --skill edit-maintainings` で雛形のまま利用者のホームに入る
+  # (浅い階層の SKILL.md で隠れるのは一覧だけで、名前を指定すると入る。metadata.internal も効かない)
+  mv "$skill_dir/SKILL.md.template" "$skill_dir/SKILL.md"
   chmod +x "$skill_dir/references/maintainings-checks.sh"
   if [ "$2" = 1 ]; then
     cp "$template/layer/layout.md" "$skill_dir/references/layout.md"

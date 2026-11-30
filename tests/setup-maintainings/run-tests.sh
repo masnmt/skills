@@ -33,6 +33,12 @@ DEPLOY=$SKILL/references/deploy.sh
 ATTACH=$SKILL/template/layer/attach.sh
 VER=$(cat "$SKILL/template/edit-maintainings/VERSION")
 
+# 雛形は SKILL.md を持たない (skills CLI に単独のスキルとして見せないため。deploy.sh の install_skill)
+if [ -e "$SKILL/template/edit-maintainings/SKILL.md" ]; then
+  echo "  NG 雛形に SKILL.md がある (SKILL.md.template の名前で持つこと)"
+  exit 1
+fi
+
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=テスト GIT_AUTHOR_EMAIL=t@example.com
 export GIT_COMMITTER_NAME=テスト GIT_COMMITTER_EMAIL=t@example.com
@@ -81,6 +87,8 @@ check "normal/--public と --private の両方は 64" test "$rc" = 64
 "$DEPLOY" --private A > out 2>&1; rc=$?
 check "normal/初回は 0" test "$rc" = 0
 check "normal/VERSION は雛形の版" grep -qxF "$VER" "A/$SK/VERSION"
+check "normal/SKILL.md は雛形の SKILL.md.template と同じ" cmp -s "$SKILL/template/edit-maintainings/SKILL.md.template" "A/$SK/SKILL.md"
+check "normal/SKILL.md.template は残らない" test ! -e "A/$SK/SKILL.md.template"
 check "normal/layout.md は通常構成の版" grep -q '^# 構成: 通常' "A/$SK/references/layout.md"
 check "normal/layer/ は置かない" test ! -e "A/$SK/layer"
 check "normal/disclosure/ は置かない" test ! -e "A/$SK/disclosure"
@@ -108,6 +116,7 @@ IN=A/$SK/_version-$VER
 check "update/古い展開先には 0" test "$rc" = 0
 check "update/受け箱に UPDATE.md" test -f "$IN/UPDATE.md"
 check "update/受け箱に CHANGELOG.md" test -f "$IN/CHANGELOG.md"
+check "update/受け箱のスキルは SKILL.md の名前" test -f "$IN/edit-maintainings/SKILL.md" -a ! -e "$IN/edit-maintainings/SKILL.md.template"
 check "update/受け箱は通常構成の形" test ! -e "$IN/edit-maintainings/layer"
 check "update/受け箱に disclosure/" test -f "$IN/disclosure/public.md"
 check "update/受け箱の step2 は目印のまま" grep -qx '@DISCLOSURE@' "$IN/edit-maintainings/references/step2-write.md"
