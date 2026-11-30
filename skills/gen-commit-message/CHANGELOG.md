@@ -11,6 +11,7 @@ macOS 標準の bash 3.2 と BSD のコマンドで動くようにした。
 
 - `/simplify` を促す行数を数える `references/simplify-range.sh` が、bash 3.2 で `mapfile: command not found` で落ちていたのを直した
 - 重なった repo を探す `references/overlay-repos.sh` が、`timeout` の無い macOS で alias を読めず、`git mt` のような操作の名前を出せていなかったのを直した。`timeout` が無ければ Homebrew の `gtimeout` を使い、どちらも無ければ打ち切らずに流す
+- `simplify-range.sh` で、変数の直後に全角の文字が続く行を `${変数}` の形にした。macOS の bash 3.2 は、変数名の直後の日本語の 1 バイト目を変数名に含めることがある
 
 ## 1.5.0 (2026-11-30)
 

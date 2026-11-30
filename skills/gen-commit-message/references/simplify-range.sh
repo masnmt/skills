@@ -173,6 +173,7 @@ fi
 ((code >= THRESHOLD)) || exit 0
 
 count="未 push ${#unpushed[@]} コミット"
-[[ -n "$mark" ]] && count+="（simplify 後 $after）"
+# 変数の直後に全角の括弧が続くので ${} で囲む (macOS の bash 3.2 が変数名に含めることがある)
+[[ -n "$mark" ]] && count+="（simplify 後 ${after}）"
 printf '%s: コード +%d 行 / 文書 +%d 行 → /simplify %s..HEAD\n' \
   "$count" "$code" "$doc" "$(git rev-parse --short "$base")"
