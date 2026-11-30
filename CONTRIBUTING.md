@@ -91,8 +91,10 @@ for t in tests/*/run-tests.sh; do bash "$t" || echo "NG: $t"; done
 - `mapfile`・連想配列・`${var,,}` を使わない。小文字にして比べるなら `shopt -s nocasematch`
 - 空かもしれない配列は `${a[@]+"${a[@]}"}` で展開する。bash 3.2 は `set -u` の下で、空の配列の `"${a[@]}"` を `unbound variable` で止める
 - GNU にしか無いものを使わない (`sed -i`・`xargs -r`・`find -printf`・`readlink -f` など)。`sha256sum` と `timeout` は、無ければ `shasum -a 256`・`gtimeout` を使う
+- 変数の直後に日本語を続けるなら `${変数}` と書く。macOS の bash 3.2 は `$new_ver・` の「・」の 1 バイト目を変数名に含め、`unbound variable` で止まる。Linux の bash 3.2 では再現しない
 
 CI の `tests-macos` が、テストされるスクリプトだけを macOS 標準の bash と BSD のコマンドで動かします (`tests/macos/bash`)。
+上の決まりは `tests/portability/` が字面でも見ます。テストが通らない経路の行も、Linux の CI で拾えます。
 手元で bash 3.2 を試すなら、`bash:3.2` のイメージに `bash git coreutils findutils grep sed gawk diffutils util-linux procps shellcheck file` を足し、
 テスト本体を `/bin/bash` (5 系) で、テストされる側を PATH の `bash` (3.2) で流します。
 
