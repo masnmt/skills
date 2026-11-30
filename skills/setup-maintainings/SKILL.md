@@ -18,7 +18,7 @@ allowed-tools: ["Bash", "Read", "Edit", "Write"]
 # 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
 # 雛形の版 (template/edit-maintainings/VERSION。展開先が比べる版) とは別。
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # edit-maintainings の展開と更新
