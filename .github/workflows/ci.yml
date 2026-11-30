@@ -4,7 +4,9 @@ name: ci
 
 on:
   pull_request:
-    branches: [main]
+    # integration/** は、複数の PR を集めてから main へ 1 回で入れる統合ブランチ。
+    # そこへの PR でも同じ検査を流す (main への最後の PR で初めて落ちないように)
+    branches: [main, 'integration/**']
   workflow_dispatch:
 
 permissions:
