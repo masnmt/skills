@@ -28,11 +28,22 @@ top=$(cd "$top" && pwd -P)
 mine=$(cd "$(git rev-parse --absolute-git-dir)" && pwd -P)
 common=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
 
+# alias は `!` でシェルを流せるので、止まったときのために 5 秒で打ち切る。
+# timeout は GNU coreutils のもので macOS に無い (Homebrew の coreutils なら gtimeout)。
+# どちらも無ければ打ち切らずに流す。標準入力は /dev/null なので、入力待ちでは止まらない。
+# 無いまま `timeout 5 git ...` と書くと、終了 127 を下の `|| continue` が拾い、どの alias も黙って飛ばす
+limit=()
+if command -v timeout >/dev/null 2>&1; then
+  limit=(timeout 5)
+elif command -v gtimeout >/dev/null 2>&1; then
+  limit=(gtimeout 5)
+fi
+
 # `--git-dir` を含む alias と、それが指す git dir (名前=パス)
 aliases=()
 while read -r key _; do
   name=${key#alias.}
-  d=$(timeout 5 git "$name" rev-parse --absolute-git-dir 2>/dev/null </dev/null) || continue
+  d=$(${limit[@]+"${limit[@]}"} git "$name" rev-parse --absolute-git-dir 2>/dev/null </dev/null) || continue
   d=$(cd "$d" 2>/dev/null && pwd -P) || continue
   aliases+=("$name=$d")
 done < <(git config --get-regexp '^alias\.' 2>/dev/null | grep -e '--git-dir')

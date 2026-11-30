@@ -5,6 +5,13 @@ gen-commit-message の版ごとの変更です。新しい版を上に足しま�
 
 1.4.0 以前は公開前の版で、タグはありません。当時の履歴から 1 行にまとめたもので、細部は正確ではありません。
 
+## 1.5.1 (2026-11-30)
+
+macOS 標準の bash 3.2 と BSD のコマンドで動くようにした。
+
+- `/simplify` を促す行数を数える `references/simplify-range.sh` が、bash 3.2 で `mapfile: command not found` で落ちていたのを直した
+- 重なった repo を探す `references/overlay-repos.sh` が、`timeout` の無い macOS で alias を読めず、`git mt` のような操作の名前を出せていなかったのを直した。`timeout` が無ければ Homebrew の `gtimeout` を使い、どちらも無ければ打ち切らずに流す
+
 ## 1.5.0 (2026-11-30)
 
 masnmt/skills で公開した最初の版です。

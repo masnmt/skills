@@ -68,12 +68,15 @@ esac
 git rev-parse --verify -q HEAD >/dev/null || exit 0
 [[ -n "$(git remote)" ]] || exit 0
 
-mapfile -t unpushed < <(git rev-list HEAD --not --remotes)
+# bash 3.2 (macOS 標準) で動くように書く: mapfile と ${var,,} を使わず、空かもしれない配列は
+# ${a[@]+"${a[@]}"} で展開する (3.2 は set -u の下で空の配列の展開を unbound variable で止める)
+unpushed=()
+while IFS= read -r c; do unpushed+=("$c"); done < <(git rev-list HEAD --not --remotes)
 
 mark=$(git rev-parse --verify -q "$MARK^{commit}" || true)
 if [[ -n "$mark" ]]; then
   valid=0
-  for c in "${unpushed[@]}"; do
+  for c in ${unpushed[@]+"${unpushed[@]}"}; do
     [[ "$c" == "$mark" ]] && { valid=1; break; }
   done
   if ((valid == 0)); then
@@ -102,16 +105,19 @@ count_lines() { # $1: 起点 (コミットか tree)。HEAD までの追加の行
   local added _deleted path
   code=0
   doc=0
+  # 拡張子は大文字小文字を問わない (README.MD も文書)。${path,,} は bash 4 からなので nocasematch
+  shopt -s nocasematch
   # -z で読むこと。既定は空白や非 ASCII を含むパスをクォートし、末尾が " になって
   # 拡張子で振り分けられなくなる
   while IFS=$'\t' read -r -d '' added _deleted path; do
     [[ "$added" == - ]] && continue # バイナリ
     is_lockfile "$path" && continue
-    case "${path,,}" in
+    case "$path" in
       *.md | *.org | *.txt | *.rst | *.adoc) doc=$((doc + added)) ;;
       *) code=$((code + added)) ;;
     esac
   done < <(git diff --numstat -z --no-renames "$1" HEAD)
+  shopt -u nocasematch
 }
 
 if [[ -n "$mark" ]]; then
