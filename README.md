@@ -46,7 +46,8 @@ npx skills add masnmt/skills --skill setup-e2e-cli -g
 
 ## 動作環境
 
-Claude Code v2.1.69 以降・git・bash 4 以降。setup-e2e-cli には Docker (Compose v2) も要ります。
+Claude Code v2.1.69 以降・git・bash 3.2 以降 (macOS 標準の bash で動きます)。setup-e2e-cli には Docker (Compose v2) も要ります。
+Linux と macOS で使えます。Windows では WSL2 の中で使います。
 詳しくは [動作環境](https://masnmt.github.io/skills/guide/requirements) にあります。
 
 ## 指摘の報告
