@@ -1,33 +1,33 @@
-# amend か新しいコミットか、とコミットの仕方
+# Amend or a new commit, and how to commit
 
-## 束ごとの行き先
+## Destination per bundle
 
-束ごとに、直前のコミットと主題が同じかを見る。
+For each bundle, check whether its subject is the same as the previous commit's.
 
-| | 行き先 |
+| | Destination |
 |---|---|
-| 主題が同じ | 直前のコミットが書いた内容の続き・推敲・その場で見つかった不具合の修正。amend |
-| 主題が違う | 別領域の変更、別の理由で始めた作業。新しいコミット |
+| Same subject | Continues what the previous commit wrote, polishes it, or fixes a bug found on the spot. Amend |
+| Different subject | A change in another area, work started for another reason. New commit |
 
-**amend の束は 1 つまで。** 直前のコミットと主題が同じ束が 2 つ以上あるなら、その束同士も
-主題が同じなので 1 つにまとめる。分けた判断のほうが誤っている。
+**At most one amend bundle.** If two or more bundles share the previous commit's subject, they share
+a subject with each other too, so merge them into one. The decision to split them was the mistake.
 
-束が 2 つ以上なら、決めた行き先を `references/split-proposal.md` の提案文に添える。
+With two or more bundles, add the chosen destination to the proposal in `references/split-proposal.md`.
 
-amend の束が無ければ、「push 済みか」と「メッセージの見直し」は飛ばして「実行」へ進む。
+If there is no amend bundle, skip "Already pushed?" and "Reviewing the message" and go to "Committing".
 
-## push 済みか
+## Already pushed?
 
 ```bash
 git branch -r --contains HEAD
 ```
 
-**`@{u}` や upstream の有無で判定しないこと。** 見たいのは「このコミットがリモートに
-届いているか」で、upstream が設定してあるかとは無関係。設定を足したり外したりするだけで
-判定が変わり、コミットは動いていないのに結論が反転する (実測)。
+**Do not decide by `@{u}` or by whether an upstream is set.** What matters is whether this commit has
+reached a remote, which has nothing to do with whether an upstream is configured. Just adding or removing
+that setting would flip the answer while the commit stays put (measured).
 
-- **出力が空**: どのリモート追跡ブランチにも無い。そのまま amend を提案する
-- **出力がある**: push 済み。**事実を伝えて選ばせる**
+- **No output**: not on any remote-tracking branch. Propose amend as is
+- **Output**: already pushed. **State the fact and let the user choose**
 
 ```text
 直前のコミットは origin/skills に push 済みです。
@@ -37,216 +37,231 @@ amend すると履歴が分岐し、force push が要ります。
   2. amend する
 ```
 
-**黙って新しいコミットに倒さないこと。** force push してよいかは利用者にしか決められない。
-新しいコミットが選ばれたら、その束の行き先を新しいコミットに変える。
+In English:
 
-**リモート追跡 ref は古いことがあり、外れる向きは両方ある。** どちらの場合も
-`git fetch --prune` で合うが、ネットワークに出るのでここでは実行しない。
-**利用者が心当たりを述べたらそちらを優先する。**
+```text
+The previous commit is already pushed to origin/skills.
+Amending forks the history and needs a force push.
 
-| 実際 | ローカルの ref | 判定 |
+  1. Make a new commit
+  2. Amend
+```
+
+**Do not silently fall back to a new commit.** Only the user can decide whether a force push is acceptable.
+If a new commit is chosen, change that bundle's destination to a new commit.
+
+**Remote-tracking refs can be stale, in either direction.** `git fetch --prune` fixes both, but it goes
+to the network, so do not run it here.
+**If the user mentions something relevant, trust that instead.**
+
+| Actually | Local ref | Result |
 |---|---|---|
-| 別のマシンから push した | まだ知らない | 空 → 未 push と誤る |
-| リモートのブランチを消した | ref が残っている | 出力あり → push 済みと誤る |
+| Pushed from another machine | Not known yet | No output → wrongly treated as unpushed |
+| Remote branch deleted | Ref still there | Output → wrongly treated as pushed |
 
-## メッセージの見直し
+## Reviewing the message
 
-**amend するときはメッセージも見直す。** 追加した変更が題名や変更詳細から辿れないなら
-書き足す。辿れないまま amend すると、そのコミットで何をしたのかが後から分からなくなる。
+**When amending, review the message too.** If the added changes cannot be traced from the title or the
+change details, add them. Amending without that leaves no way to tell later what the commit did.
 
-## 実行
+## Committing
 
-`commit.sh` に渡すこと・区切り子をクォートすること・止まったときの読み方は、
-SKILL.md の「メッセージの渡し方」と同じ。
+Passing it to `commit.sh`, keeping the delimiter quoted, and reading a stop are the same as in SKILL.md,
+"Passing the message".
 
-**どの束のコミットにも、確認のときに取ったその束の指紋を `--expect` で渡す。**
-最初の束は `read-status.sh` の `指紋:` の行、2 番目以降は確認の前に取ったもの
-(`references/split-proposal.md` の「束が 2 つ以上のときの確認」)。
+**Pass each bundle's fingerprint, taken at the confirmation, with `--expect`.**
+The first bundle's is the `fingerprint:` line of `read-status.sh`; the second and later were taken
+before the confirmation (`references/split-proposal.md`, "Confirmation with two or more bundles").
 
-**amend の束を最初にコミットすること。** 他の束を先にコミットすると HEAD が動き、
-amend 先がその束に変わる。
+**Commit the amend bundle first.** If another bundle is committed first, HEAD moves and the amend target
+becomes that bundle.
 
-**メッセージは必ず渡すこと。** `--amend` だけだと元のメッセージのままエディタが開き、
-非対話実行で止まる。
+**Always pass a message.** `--amend` alone opens an editor with the old message and stops in a
+non-interactive run.
 
-### 束が 1 つで、全部を amend する
+### One bundle, amending everything
 
 ```bash
-"<スキルのディレクトリ>/references/commit.sh" --expect <指紋> --amend -a <<'MSG'
-（タイトル）
+"<skill directory>/references/commit.sh" --expect <fingerprint> --amend -a <<'MSG'
+(title)
 
-（変更詳細と特記事項）
+(change details and notes)
 MSG
 ```
 
-**ここで `-a` を省かないこと。** 省いても**終了コード 0 で成功したように見え**、
-メッセージだけが書き換わって変更は作業ツリーに残る (実測)。新しいコミットは
-`no changes added to commit` で落ちるが、amend は失敗が表に出ない。
+**Do not omit `-a` here.** Without it, **it exits 0 and looks successful**, but only the message is
+rewritten and the changes stay in the working tree (measured). A new commit fails with
+`no changes added to commit`, but amend does not show the failure.
 
-### 束が 2 つ以上のとき・一部を除外するとき
+### Two or more bundles, or excluding some files
 
-束ごとに、**その束のパスを `git commit` 自体に渡す。** 削除したファイルも含め、
-改名したファイルは元と先の両方を渡す。
+For each bundle, **pass that bundle's paths to `git commit` itself.** Include deleted files, and for a
+rename pass both the old and the new path.
 
-新しいコミットの束:
+A new-commit bundle:
 
 ```bash
-"<スキルのディレクトリ>/references/commit.sh" --expect <その束の指紋> -- <束のパス> <<'MSG'
-（その束のタイトル）
+"<skill directory>/references/commit.sh" --expect <bundle fingerprint> -- <bundle paths> <<'MSG'
+(bundle title)
 
-（その束の変更詳細と特記事項）
+(bundle change details and notes)
 MSG
 ```
 
-amend の束:
+An amend bundle:
 
 ```bash
-"<スキルのディレクトリ>/references/commit.sh" --expect <その束の指紋> --amend -- <束のパス> <<'MSG'
-（その束のタイトル）
+"<skill directory>/references/commit.sh" --expect <bundle fingerprint> --amend -- <bundle paths> <<'MSG'
+(bundle title)
 
-（その束の変更詳細と特記事項）
+(bundle change details and notes)
 MSG
 ```
 
-この形に `git add` は要らない。追跡済みのファイルは、未 stage の変更・削除・改名・stage 済みの
-どれでも `-- <束のパス>` だけで作業ツリーの中身が入る。要るのは未追跡ファイルだけで、
-SKILL.md の「未追跡ファイル」で確認の前に足してある (hunk の束があるときは、その束を
-コミットする直前に足す)。漏れていれば
-`pathspec ... did not match any file(s) known to git` で exit 1 になる。
+This form needs no `git add`. For tracked files, whether unstaged, deleted, renamed, or staged,
+`-- <bundle paths>` alone puts the working tree version in. Only untracked files need adding, and they
+were added before the confirmation per SKILL.md, "Untracked files" (with a hunk bundle, right before
+committing that bundle). If one is missing, it exits 1 with
+`pathspec ... did not match any file(s) known to git`.
 
-削除済みや stage 済みのパスを `git add` に渡さないこと。index にも作業ツリーにも無いパス
-(stage 済みの削除・改名元) が 1 つでもあると `fatal: pathspec ... did not match` の exit 128 で
-全体が止まり、同じ行に並べた他のパスも載らない。
+Do not pass deleted or staged paths to `git add`. A single path that is in neither the index nor the
+working tree (a staged deletion, a rename source) stops everything with `fatal: pathspec ... did not match`
+(exit 128), and the other paths on the same line are not added either.
 
-パスはコマンドに直接並べること。変数に入れて `$paths` のように渡さない。Bash ツールの
-シェルが zsh だと、未クォートの変数は分割されず全体で 1 つのパス (`'a b'`) になる。
-`path` という名前は zsh では `PATH` と連動していて、代入すると `git` 自体が見つからなくなる。
+Put paths directly on the command line. Do not put them in a variable and pass `$paths`. If the Bash
+tool's shell is zsh, an unquoted variable is not split and becomes one path (`'a b'`).
+In zsh the name `path` is tied to `PATH`; assigning to it makes `git` itself unfindable.
 
-**`-- <束のパス>` を省かないこと。** パスを渡さない `git commit` は index 全体を
-コミットする。**`git add` は「今 index に載せるもの」を足すだけで、既に載っているものを
-外さない** ため、開始時点で他の束が stage 済みだと、その束まで同じコミットに入る (実測)。
+**Do not omit `-- <bundle paths>`.** `git commit` without paths commits the whole index.
+**`git add` only adds what to put in the index now and does not remove what is already there**, so if
+another bundle was staged at the start, it goes into the same commit (measured).
 
-**`-a` も `git add -A` も使わないこと。** どちらも束の外の変更まで拾う。
+**Do not use `-a` or `git add -A`.** Both pick up changes outside the bundle.
 
-どの取り違えも**終了コードは 0 で、分けたとおりに入らなかったことが表に出ない。**
-`git status` を最初に見た時点で `M ` (左桁) や `A ` の行があれば index は既に汚れている。
+**Each of these mistakes exits 0, and nothing shows that the split did not happen.**
+If the first `git status` already has `M ` (left column) or `A ` lines, the index is already dirty.
 
-**1 つのファイルが複数の束にまたがるなら、この形では分けられない。** 下の「hunk の束」に従う。
+**If one file spans several bundles, this form cannot split it.** Follow "Hunk bundles" below.
 
-### hunk の束 (1 つのファイルが複数の束にまたがるとき)
+### Hunk bundles (one file spans several bundles)
 
-パスを渡す上の形では分けられない。**パスを渡した `git commit` は、そのファイルを index では
-なく作業ツリーの中身でコミットする** (既定の `--only`) ため、index に一部だけ載せても全部入る。
-そこで、束ごとに hunk を index に当て、**パスを渡さずに**コミットする。
+The path form above cannot split it. **`git commit` with paths commits those files from the working tree,
+not the index** (the default `--only`), so even partially staged, the whole file goes in.
+So for each bundle, apply its hunks to the index and commit **without paths**.
 
-束ごとに次を繰り返す。作業ツリーには最後まで全部の変更が残るので、途中で止めても失わない。
+Repeat the following per bundle. The working tree keeps all the changes until the end, so stopping
+midway loses nothing.
 
 ```bash
-git reset -q                             # 0. index を空にする (作業ツリーは変わらない)
-git diff HEAD -U0 -- <ファイル>          # 1. 常に現在の HEAD 基準で取り直す
+git reset -q                             # 0. empty the index (the working tree does not change)
+git diff HEAD -U0 -- <file>              # 1. always take it again against the current HEAD
 ```
 
-2 で、その束の hunk だけを 1 の出力から写し、ファイルごとに `apply-hunks.sh` へ渡す。
-`@@` の行から写せばよく、ファイルの見出し (`diff --git` `---` `+++`) は要らない。
-1 つのファイルの hunk は 1 回で渡す。
+In step 2, copy only this bundle's hunks from step 1's output and pass them to `apply-hunks.sh`, per file.
+Copying from the `@@` lines is enough; the file headers (`diff --git` `---` `+++`) are not needed.
+Pass one file's hunks in a single call.
 
 ```bash
-"<スキルのディレクトリ>/references/apply-hunks.sh" <ファイル> <<'HUNKS'
+"<skill directory>/references/apply-hunks.sh" <file> <<'HUNKS'
 @@ -4 +4 @@ line 3
 -line 4
-+line 4 束1
++line 4 bundle 1
 HUNKS
 ```
 
-0 以外で終わったら、index は当てる前のまま。出た理由を見て hunk を直し、2 を流し直す。
+If it ends with non-zero, the index is as it was before applying. Read the reason, fix the hunks, and
+run step 2 again.
 
 ```bash
-git add <束の他のファイル>                 # 3. 丸ごと入るファイル (その束の未追跡ファイルも)
-git diff --cached                        # 4. 束の想定と違えば、ここで止める
+git add <other files of the bundle>      # 3. files that go in whole (including the bundle's untracked files)
+git diff --cached                        # 4. stop here if it differs from what the bundle should be
 ```
 
-5 で**パスを渡さずに**コミットする (index をそのまま使う)。`commit.sh` は単独で流す。
-`--expect` には、その束の指紋を渡す。パスを渡さないときは index に載せたファイルで比べる。
+In step 5, commit **without paths** (using the index as is). Run `commit.sh` on its own.
+Pass the bundle's fingerprint to `--expect`. Without paths, it compares the files in the index.
 
 ```bash
-"<スキルのディレクトリ>/references/commit.sh" --expect <その束の指紋> <<'MSG'
-（その束のタイトル）
+"<skill directory>/references/commit.sh" --expect <bundle fingerprint> <<'MSG'
+(bundle title)
 
-（その束の変更詳細と特記事項）
+(bundle change details and notes)
 MSG
 ```
 
-6 で、`commit.sh` が 0 で終わったときだけ `git show --stat --oneline HEAD | tail -1` を流し、
-入った件数を見る。0 でなければ何もコミットされていない (SKILL.md の「メッセージの渡し方」)。
+In step 6, only if `commit.sh` exited 0, run `git show --stat --oneline HEAD | tail -1` and check the
+file count. If not 0, nothing was committed (SKILL.md, "Passing the message").
 
-- **0 を飛ばさないこと。** パスを渡さずにコミットするので、index にある他の束の変更
-  (最初から stage 済みのもの、確認の前に add した未追跡ファイル) まで入る。他の束の
-  未追跡ファイルは、その束をコミットする直前に add する。0 で stage 済みだった新規ファイルは
-  未追跡に戻るので、その束の 3 で add し直す
-- **hunk を `git apply` に直接渡さないこと。** git apply は `+` 側の行番号から当てる位置を
-  探す。同じ diff から一部の hunk だけを抜くと、飛ばした hunk の増減が `+` 側に残り、挿入は
-  ずれた位置に、同じ中身の行 (`}` など) の置き換えは近くの別の行に当たる。どちらも終了コード 0
-  (実測)。`apply-hunks.sh` は残した hunk だけで `+` 側を付け直し、当てた後の index を確かめる
-- **`apply-hunks.sh` に渡したファイルを `git add` しないこと。** index に載せた一部が、
-  作業ツリーの全部で上書きされる。終了コードは 0 で、分かれなかったことがどこにも出ない。
-  `git add` してよいのは丸ごと入るファイルだけ (上の 3)
-- **3 では削除も改名も `git add` で載る。** 0 で index を HEAD に戻してあるので、
-  削除したパスもまだ index にある。改名は元と先の両方を渡す
-- **`git diff HEAD` は束ごとに取り直すこと。** `apply-hunks.sh` は `-` 側を HEAD の行番号として
-  読む。前の束をコミットすると HEAD の行番号が動くので、前に取った hunk を使い回すと `-` 側が
-  ずれる。`-` 行が HEAD と違えば止まるが、同じ中身の行が並ぶ場所では見分けられない
-- **隣接する行が別の束のときだけ、`@@` を行単位に割る。** `-U0` でも連続した変更行は
-  1 つの hunk になる。割るときは `-` 側の開始行と行数だけを合わせる。`+` 側は
-  `apply-hunks.sh` が付け直すので、合わせなくてよい
-- **確認 (`read-status.sh`) は `--index` で呼ぶこと。** 既定のモードは「作業ツリーの全部が
-  入る」前提で一覧を組むので、この経路では嘘になる
-- amend の束なら 5 を `commit.sh --amend` にする。**ここでもパスを渡さない**
-- **1 つの hunk の中で主題が混ざるなら、patch では分けられない** (下記)
-- 検査をコミットの内容に対して流したいときだけ、`git stash push --keep-index` で作業ツリーを
-  index に揃え、コミットの後に `git stash pop` で戻す。**既定では使わない。** pop は 3 方向
-  マージなので、隣接する変更があると衝突する
+- **Do not skip step 0.** Committing without paths takes other bundles' changes in the index too
+  (things staged from the start, untracked files added before the confirmation). Add other bundles'
+  untracked files right before committing those bundles. New files that were staged become untracked
+  again in step 0, so add them again in that bundle's step 3
+- **Do not pass hunks to `git apply` directly.** git apply locates where to apply from the `+` side line
+  numbers. If you take only some hunks from one diff, the skipped hunks' line shifts remain on the `+`
+  side; insertions land in the wrong place, and replacing a line with common content (`}` etc.) hits a
+  nearby different line. Both exit 0 (measured). `apply-hunks.sh` renumbers the `+` side for the kept
+  hunks only and checks the index after applying
+- **Do not `git add` a file you passed to `apply-hunks.sh`.** The part put in the index is overwritten
+  by the whole working tree version. It exits 0, and nothing shows the split failed.
+  Only files that go in whole may be `git add`ed (step 3)
+- **In step 3, deletions and renames are staged by `git add` too.** Step 0 reset the index to HEAD, so
+  deleted paths are still in the index. For a rename pass both the old and the new path
+- **Take `git diff HEAD` again for each bundle.** `apply-hunks.sh` reads the `-` side as HEAD's line
+  numbers. Committing the previous bundle moves HEAD's line numbers, so reusing hunks taken earlier
+  shifts the `-` side. It stops if a `-` line differs from HEAD, but where identical lines are lined up
+  it cannot tell
+- **Split an `@@` into single lines only when adjacent lines belong to different bundles.** Even with
+  `-U0`, consecutive changed lines form one hunk. When splitting, adjust only the `-` side start line and
+  count. The `+` side is renumbered by `apply-hunks.sh`, so it need not match
+- **Call the confirmation (`read-status.sh`) with `--index`.** The default mode builds the list assuming
+  "the whole working tree goes in", which is false on this path
+- For an amend bundle, make step 5 `commit.sh --amend`. **No paths here either**
+- **If subjects mix inside one hunk, a patch cannot split it** (below)
+- Only when you want checks to run against the commit's contents, align the working tree to the index with
+  `git stash push --keep-index`, and restore with `git stash pop` after committing. **Not by default.**
+  pop is a three-way merge and conflicts with adjacent changes
 
-### 1 つの hunk の中で主題が混ざるとき
+### When subjects mix inside one hunk
 
-段落を丸ごと書き換えた hunk のように、新しい行そのものが 2 つの束の内容を含むことが
-ある。行単位に割っても分けられない (割る先が無い)。
+Like a hunk that rewrites a whole paragraph, the new lines themselves can contain two bundles' content.
+Splitting into single lines does not help (there is nothing to split into).
 
-patch ではなく、**その束の時点でのファイルの中身を書いて `git add` する。**
+Instead of a patch, **write the file's content as of that bundle and `git add` it.**
 
-1. 最終の中身を控える (`cp <ファイル> <控え>`)
-2. その束までの姿に書き換える → `git add <ファイル>` → 他の束のファイルと一緒にコミット
-3. 控えから戻す。次の束はそこから続ける
+1. Keep the final content (`cp <file> <backup>`)
+2. Rewrite it to how it was up to that bundle → `git add <file>` → commit with the bundle's other files
+3. Restore from the backup. The next bundle continues from there
 
-**1 を飛ばさないこと。** 作業ツリーの中身が唯一の原本なので、書き換えた時点で最終形が
-消える。全部の束を終えたら、戻した中身と控えが一致することを確かめる (`diff`)。
+**Do not skip step 1.** The working tree content is the only original; rewriting it erases the final
+version. After all bundles, check that the restored content matches the backup (`diff`).
 
-この束のコミットには `--expect` を付けない。自分で書き換えた中身で指紋が変わり、必ず止まる。
-代わりに 1 の前に、確認の後に変わっていないかを見る。下の出力が、その束の指紋と同じでなければ止める。
+On this path `git add` is correct (no hunks are applied). Do not mix it up with "Do not `git add` a file
+you passed to `apply-hunks.sh`" above.
+
+Do not add `--expect` to this bundle's commit. Your own rewrite changes the fingerprint, so it would always stop.
+Instead, before step 1, check that nothing changed after the confirmation: stop if the output below differs
+from the bundle's fingerprint.
 
 ```bash
-"<スキルのディレクトリ>/references/fingerprint.sh" --base <指紋の : より前> <その束のファイル>
+"<skill directory>/references/fingerprint.sh" --base <the fingerprint before ":"> <the bundle's files>
 ```
 
-この経路では `git add` が正しい (hunk を当てていないため)。上の「`apply-hunks.sh` に
-渡したファイルを `git add` しないこと」と混ぜないこと。
+## Checking that it went in as split
 
-## 分けたとおりに入ったか確かめる
-
-束を 2 つ以上に分けたときと、一部を除外したときは、**各コミットの直後にファイル数を見る。**
-`commit.sh` が 0 で終わったのを見てから、別の呼び出しで流すこと (SKILL.md の「メッセージの渡し方」)。
+When split into two or more bundles, or when some files were excluded, **check the file count right
+after each commit.** Run it in a separate call, after seeing `commit.sh` exit 0 (SKILL.md, "Passing the message").
 
 ```bash
 git show --stat --oneline HEAD | tail -1
 ```
 
-新しいコミットならその束のファイル数、amend なら直前のコミットのファイルと合わせた数に
-なる。合わなければ他の束を巻き込んでいるので戻す。index と作業ツリーはそのままなので、
-パスを渡し直してコミットし直せる。
+For a new commit it is the bundle's file count; for amend, the count including the previous commit's
+files. If it does not match, it swallowed another bundle, so undo it. The index and working tree are
+unchanged, so you can pass the paths again and recommit.
 
-| 直前にしたこと | 戻し方 |
+| What you just did | How to undo |
 |---|---|
-| 新しいコミット | `git reset --soft HEAD^` |
-| amend | `git reset --soft 'HEAD@{1}'` |
+| New commit | `git reset --soft HEAD^` |
+| Amend | `git reset --soft 'HEAD@{1}'` |
 
-**amend の後に `HEAD^` で戻さないこと。** amend 先のコミットまで取り消され、その変更も
-index に混ざる (実測)。まだ push していなければ、どちらの戻しでも失うものは無い。
+**Do not undo an amend with `HEAD^`.** It also undoes the commit that was amended, and its changes mix
+into the index (measured). If nothing is pushed yet, neither undo loses anything.

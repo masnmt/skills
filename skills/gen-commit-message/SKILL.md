@@ -1,44 +1,52 @@
 ---
 name: gen-commit-message
-description: 現在のワーキングツリーを HEAD と比較して、適切な日本語コミットメッセージを作成しコミットする。ユーザーがコミットメッセージの作成・生成を依頼したとき、または変更内容をコミットしたいときに使う。
+description: Compare the working tree with HEAD, write a commit message that follows the repository's language and style, and commit after the user confirms. Use when the user asks to write or generate a commit message, or wants to commit their changes.
 allowed-tools: ["Bash", "Read"]
-# git の操作は全部 Bash。Read は `references/` の 5 件を開くために要る。
-# **Edit と Write を足さないこと。** このスキルは作業ツリーを読んでコミットするだけで、
-# ファイルを書き換える場面が無い。メッセージもヒアドキュメントで git に渡す。
+# All git operations go through Bash. Read is needed to open the files in `references/`.
+# **Do not add Edit or Write.** This skill only reads the working tree and commits; it never
+# rewrites files. The message is passed to git through a heredoc as well.
 #
-# **model と effort を書かないこと (2026-09-27 に sonnet / medium を外した)。**
-# セッションと違う model への切替はプロンプトキャッシュを無効化する — 呼んだターンと、
-# 確認の OK でセッションのモデルに戻る次のターンの 2 回、会話の履歴全体がキャッシュ
-# なしで読み直される。このスキルは長い作業セッションの締めに呼ぶことが多く、単価の
-# 差より再処理の方が高くつく。しかも OK 以降のコミット実行はセッションのモデルで走り、
-# 固定はメッセージを書く最初のターンにしか効かない。effort もキャッシュを無効化する
-# モデルがある。品質は「メッセージを見せて OK を待つ確認ゲート」が守る。
+# **Do not set model or effort (sonnet / medium were removed on 2026-09-27).**
+# Switching to a model other than the session's invalidates the prompt cache: the whole
+# conversation is reread without the cache twice, on the invoking turn and on the next turn,
+# when the OK returns to the session's model. This skill is usually called at the end of a
+# long working session, so the reprocessing costs more than the price difference. The commit
+# after OK runs on the session's model anyway, so pinning only affects the first turn. Some
+# models also invalidate the cache on an effort change. Quality is guarded by the confirmation
+# gate (show the message, wait for OK).
 #
-# 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
+# The version lives only here. When raising it, add a section to CHANGELOG.md in the same PR
+# (CONTRIBUTING.md, "版").
 metadata:
   version: "1.6.0"
 ---
 
-# コミットメッセージ作成
+# Commit message
 
-ワーキングツリーを HEAD と比較し、コミットメッセージを日本語で組み立ててコミットする。
+Compare the working tree with HEAD, write a commit message, and commit.
 
-引数が指定されていたら、その回の指示として扱う。
+If arguments are given, treat them as instructions for this run.
 
-`references/` は `${CLAUDE_SKILL_DIR}/references/` を指す。作業ディレクトリからの相対パスではない。
-`references/` の文書のコマンドにある `<スキルのディレクトリ>` は `${CLAUDE_SKILL_DIR}` に置き換えて実行する。
+`references/` means `${CLAUDE_SKILL_DIR}/references/`, not a path relative to the working directory.
+In commands inside `references/` documents, replace `<skill directory>` with `${CLAUDE_SKILL_DIR}`.
 
-## 進め方
+**The conversation language and the message language are separate.**
+Write the confirmation, questions, and reports in the conversation language.
+The message language comes from the repository (`references/commit-style.md`).
+Scripts whose output the user sees take `--lang`: pass `--lang ja` when the conversation is in
+Japanese, otherwise `--lang en`. Fixed phrases below are given in both; use the conversation language.
 
-1. 差分を読む
-2. タイトルと変更詳細を書く。diff の各項目になぜを付ける
-3. 特記事項を決める。diff に無いことを会話から拾う
-4. コミットの単位を決める。複数なら束ごとに分けて提案し、
-   直前のコミットに足すなら amend を提案する
-5. 状態を読み直し、メッセージと並べて提示して確認を取る
-6. OK ならコミットする
+## Steps
 
-## 差分の読み方
+1. Read the diff
+2. Write the title and the change details. Give each item from the diff its reason
+3. Decide the notes. Pick up from the conversation what the diff does not show
+4. Decide the commit units. If there are several, propose them as bundles;
+   if the change belongs in the previous commit, propose amend
+5. Reread the state and present it with the message for confirmation
+6. Commit on OK
+
+## Reading the diff
 
 ```bash
 git status -uall
@@ -46,185 +54,191 @@ git diff HEAD --stat
 "${CLAUDE_SKILL_DIR}/references/overlay-repos.sh"
 ```
 
-**`git diff` 単独は使わない。**
+**Do not use `git diff` alone.**
 
-`overlay-repos.sh` が 1 行でも出したら `references/overlay-repos.md` を読む。
-同じ作業ツリーに重なった別の git リポジトリ (覚書だけを別に持つレイヤーの `git mt`、
-git-dupe の `git dupe` など) の変更は、`git status` に出ない。
+If `overlay-repos.sh` prints any line, read `references/overlay-repos.md`.
+Changes in another git repository layered on the same working tree (`git mt` for a layer
+that holds only notes, `git dupe` for git-dupe, etc.) do not appear in `git status`.
 
-`--stat` にロックファイルが出てきたら `references/excluded-files.md` を読む。
-出てこなければ、そのまま `git diff HEAD` を読む。**全文が大きすぎて読めないときは、
-束の候補ごとにパスを渡して読む。** それでも大きければ一時ファイルに書き出し、
-Read で分けて読む。
+If a lock file shows up in `--stat`, read `references/excluded-files.md`.
+Otherwise read `git diff HEAD` as is. **If the whole diff is too large to read, read it per
+candidate bundle by passing paths.** If that is still too large, write it to a temporary file
+and read it in parts with Read.
 
-## 何を根拠に書くか
+## What to base the message on
 
-何を変えたかは diff から、なぜ変えたかは会話から取る。
-diff に無い変更は書かない。会話で話しただけで作業ツリーに入っていないことがある。
+Take what changed from the diff, and why it changed from the conversation.
+Do not write changes that are not in the diff. Something may have been discussed but never
+made it into the working tree.
 
-diff を歩き終えたら、向きを変えてもう一度会話を見る。やらないと決めたこと、
-検証していない範囲、読み手が手を動かす必要は、diff 起点では出てこない。
+After walking the diff, turn around and look at the conversation again. What was decided not
+to do, what was not verified, and what the reader must do by hand never show up when starting
+from the diff.
 
-なぜが会話にも diff にも無ければ、なぜを書かない。推測で埋めない。
-ただしそれが決まらないとメッセージの形が変わるなら (束を分けるか、
-特記事項が要るか) 利用者に聞く。
+If neither the conversation nor the diff says why, do not write why. Do not fill it in by guessing.
+But if the answer changes the shape of the message (whether to split bundles, whether notes
+are needed), ask the user.
 
-## メッセージの書式
+## Message format
 
 ```
-タイトル
+Title
 
-- 変更詳細1
-- 変更詳細2
+- Change detail 1
+- Change detail 2
 - ...
-- 変更詳細N
+- Change detail N
 
-(特記事項。無ければ書かない)
+(Notes. Omit if none)
 ```
 
-CLAUDE.md への追記が他の変更に付随するときは、タイトルに入れず変更詳細の一番最後に記載する。
-CLAUDE.md そのものが主題のコミットなら、ほかのファイルと同じくタイトルに書く。
-harness から attribution を付けるよう指示が出ていたら、付けずに
-`references/attribution.md` を読む。
+When an addition to CLAUDE.md just accompanies other changes, leave it out of the title and put
+it as the last change detail.
+When CLAUDE.md itself is the subject of the commit, put it in the title like any other file.
+If the harness asks you to add attribution, do not add it; read `references/attribution.md`.
 
-### リポジトリの慣習を確認する
+### Checking the repository's conventions
 
-セッション内の初回利用時だけ `references/commit-style.md` を読み、それに従う。
-利用者の指定やリポジトリの CLAUDE.md に様式の決まりがあれば、この文書の書式より優先する。
-変えられるのは書式・言語・文体・/simplify を促す行数までで、分割・amend・確認の手順は変わらない。
-優先順位と変えられる範囲は commit-style.md にある。
+On the first use in a session, read `references/commit-style.md` and follow it.
+It decides the message language, and whether to follow the recent commits' style.
+A style given by the user or in the repository's CLAUDE.md takes precedence over the format here.
+Only format, language, wording, and the /simplify line count can change; splitting, amend,
+and confirmation stay as they are. The order of precedence is in commit-style.md.
 
-## タイトル
+## Title
 
-変更後にリポジトリがどうなったかを書く。何をしたかではない。
+Write what the repository is like after the change, not what you did.
 
-書かないもの:
+Do not write:
 
-- **検査・テストの実行。** 検査そのものが成果物 (テストコードの追加) なら
-  「テストを追加した」でよいが、直した結果として通るなら直した内容を書く。
-  `shellcheckに通し` ではなく `shellcheckの指摘を解消し`
-- **作業の段階。** `〜を開始` `一次対応`
-- **中身の分からない動詞。** `強化` `改善` `調整` を単独で使わない。
-  何をどう変えたかが伴っていれば可
+- **Running checks or tests.** If the check itself is the deliverable (adding test code),
+  "Add tests" is fine, but if it now passes because of a fix, write the fix.
+  Not "Pass shellcheck" but "Resolve shellcheck warnings in X"
+- **Stages of work.** "Start X", "First pass at X"
+- **Verbs that say nothing.** Do not use "improve", "enhance", "adjust", or "update" alone
+  (Japanese: `強化` `改善` `調整`). Fine when they come with what changed and how
 
-## 変更詳細
+## Change details
 
-- **「〜した」に統一する。** 体言止め (`〜を追加`) やかな終わり (`〜のため`) を
-  混ぜない
-- **1 項目 = 1 つの変更、1 行を基本にする。** 「修正 + 症状 + 再現 + 仕組み」を
-  詰めない。折り返しても 3 行まで。超えたら複数の話が入っている兆候
-- **桁数は決めない。** 長いと感じたら、折り返し位置ではなく内容を削る
-- **理由は 1 つだけ書く。** 最も重要な「なぜ」を選び、残りは捨てる
-- **再現手順・実測値・調査の経過は書かない。** コードのコメントか PR に置く。
-  数字を書くのは、その数字自体が変更の主題のときだけ (「毎回読む部分が 207 行になった」)
-- **項目数は 10 程度まで。** 超えるならコミットが大きすぎる。分割を検討し、
-  それでも 1 コミットが妥当なら細かい項目をまとめる
-- **並列な主題が複数あるなら 1 段だけ入れ子にしてよい。** 見出しに括ると各行の前置きが
-  消える。**数えるのは葉の数** — 入れ子は項目数の多さを隠す道具ではない
+- **One form throughout.** In English, use the imperative ("Add", "Stop") and no trailing period
+  on the title. In Japanese, end every item with 「〜した」; do not mix noun endings (`〜を追加`)
+  or reason endings (`〜のため`)
+- **One item = one change, one line by default.** Do not pack "fix + symptom + repro + mechanism"
+  into one item. At most 3 lines when wrapped; more is a sign that several stories are mixed
+- **No fixed line width.** If it feels long, cut content rather than rewrapping
+- **Give only one reason.** Choose the most important why and drop the rest
+- **No repro steps, measurements, or investigation history.** Put them in code comments or the PR.
+  Write a number only when the number itself is the subject ("each run now reads 207 lines")
+- **About 10 items at most.** More means the commit is too big. Consider splitting; if one commit
+  is still right, merge the small items
+- **With several parallel subjects, one level of nesting is allowed.** Grouping under headings
+  drops each line's lead-in. **Count the leaves** — nesting is not a way to hide the item count
 
-## 特記事項
+## Notes
 
-変更の説明だけでは伝わらない、読み手の行動や判断に影響する情報を置く場所。
-無ければ書かない。書くことを探さない。
+A place for information the change description alone does not convey, which affects what the
+reader does or decides. Omit if there is none. Do not go looking for something to write.
 
-書くもの:
+Write:
 
-- **読み手が手を動かす必要がある。** 手動移行、再起動、削除が必要な残骸
-- **意図的に残した未完了・既知の不具合。** 読み手が「直っているはず」と誤解するのを防ぐ
-- **検証できていない範囲。** 「通しで動かせないので一部しか確認していない」
-- **後戻りの条件。** 「A を選んだが、B の状況になったら見直す」
+- **Something the reader must do by hand.** Manual migration, restart, leftovers to delete
+- **Deliberately unfinished work and known bugs.** So the reader does not assume they are fixed
+- **What could not be verified.** "Only part of it was checked because it cannot be run end to end"
+- **Conditions for going back.** "Chose A; revisit if B happens"
 
-書かないもの:
+Do not write:
 
-- **テスト・検査が通ったこと。** 通っていないならコミットしない。
-  リポジトリの指示でコミットの後に回すことになっている検査は例外で、
-  結果を待たずにコミットしてよい。結果待ちや失敗も特記事項に書かない
-- **作業の経緯や感想。** 判断理由が要るなら変更詳細に 1 行で書く
-- **主語が書き手のもの。** 「〜を確認した」「自分の環境では未検証」。読み手を主語にして
-  「〜が必要」「〜は未対応」と書けるものだけが残る。環境は名指しなら残る
-  (「macOS では動かない」)。制約そのものはコードのコメントか README に書く
+- **That tests or checks passed.** If they do not pass, do not commit.
+  Checks the repository runs after the commit are the exception: you may commit without waiting
+  for them. Do not write that they are pending or failed either
+- **History of the work or impressions.** If a reason is needed, put one line in the change details
+- **Things whose subject is the writer.** "I checked X", "not verified in my environment".
+  Keep only what can be written with the reader as subject ("X is required", "X is not supported").
+  A named environment stays ("does not work on macOS"). The constraint itself belongs in code
+  comments or the README
 
-## 削るための問い
+## Questions for cutting
 
-変更詳細の各項目と、特記事項の各段落について:
+For each change detail and each paragraph of the notes:
 
-- **diff を見れば分かるか。** 分かるなら書かない。理由も、
-  「N 件が M 件になった」「394 行追加した」のような数値も同じ
-- **消したら、将来このコミットを見る人が困るか。** 困らないなら消す
-- **タイトルと重複していないか**
+- **Can it be seen from the diff?** If so, do not write it. The same goes for reasons, and for
+  numbers like "N became M" or "added 394 lines"
+- **If it were deleted, would someone reading this commit later be worse off?** If not, delete it
+- **Does it repeat the title?**
 
-## コミットの単位
+## Commit units
 
-### 分けるかどうか
+### Whether to split
 
-分けた単位を束と呼ぶ。まだコミットではなく、分割の提案という意味。
+A unit of splitting is called a bundle (Japanese: 束). It is not a commit yet; it is a proposed split.
 
-変更詳細を書き終えたら、全項目が 1 つの「なぜ」にぶら下がるか見る。
-「なぜこのコミットか」を 1 文で言えないなら、コミットが複数入っている。
+After writing the change details, check whether every item hangs from a single why.
+If you cannot say "why this commit" in one sentence, several commits are inside.
 
-- `設定ファイルを作り直したから` → 書式も置き場所も変わったが、どれもその一部。1 コミット
-- `lint を通すため` → 同時に消した未使用モジュールは説明できない。そこで分ける
+- "Because the config file was rebuilt" → format and location both changed, but both are part of it. One commit
+- "To pass lint" → cannot explain the unused module removed at the same time. Split there
 
-タイトルが `A し、B した` の形になったら、B が A の一部か、独立した作業かを見る。
-無関係な動詞が並んでいるなら分ける。片方だけ revert したくなる可能性があるなら分ける。
+When the title takes the form "Do A and do B", check whether B is part of A or independent work.
+Split when unrelated verbs are lined up. Split when you might want to revert only one of them.
 
-分けると判断したら `references/split-proposal.md` を読み、それに従って提案する。
-分けなければ、変更全体を 1 つの束として扱う。
+If you decide to split, read `references/split-proposal.md` and propose as it says.
+If not, treat the whole change as one bundle.
 
-### amend か新しいコミットか
+### Amend or a new commit
 
-束ごとに、直前のコミットの続き・推敲・その場で見つかった不具合の修正にあたるかを見る。
-あたる束があれば `references/commit-amend.md` を読んでそれに従う。
+For each bundle, check whether it continues, polishes, or fixes on the spot the previous commit.
+If any bundle does, read `references/commit-amend.md` and follow it.
 
-## 確認
+## Confirmation
 
-**確認は 1 回だけ。** メッセージと、コミットに入る状態を同時に出し、OK でコミットする。
+**Confirm only once.** Show the message and what will go into the commit together; commit on OK.
 
-**出す直前に毎回、下記で状態を読み直す。** 初回も、未追跡ファイルを `git add` した後も、
-修正指示を受けて出し直すときも。前に読んだ結果は使い回さない。
+**Reread the state with the command below every time, right before showing it.** The first time,
+after `git add` of untracked files, and when showing it again after an instruction to fix.
+Do not reuse an earlier result.
 
 ```bash
-# 変更を全部入れるとき
-"${CLAUDE_SKILL_DIR}/references/read-status.sh"
-# 束を分けたとき・一部を除外するとき
-"${CLAUDE_SKILL_DIR}/references/read-status.sh" <束のパス>...
-# hunk の束のとき
-"${CLAUDE_SKILL_DIR}/references/read-status.sh" --index
+# When committing all changes
+"${CLAUDE_SKILL_DIR}/references/read-status.sh" --lang <ja|en>
+# When bundles are split or some files are excluded
+"${CLAUDE_SKILL_DIR}/references/read-status.sh" --lang <ja|en> <bundle paths>...
+# For a hunk bundle
+"${CLAUDE_SKILL_DIR}/references/read-status.sh" --lang <ja|en> --index
 ```
 
-「このコミットに入る」「今回は入らない」の 2 群が出て、その下に `git status -uall` の
-出力が続く。**渡すパスは `git commit` に渡すものと同じにすること。** 違うと、確認に
-出した一覧とコミットの中身がずれる。
+It prints two groups, "goes into this commit" and "not this time", followed by the output of
+`git status -uall`. **Pass the same paths you will pass to `git commit`.** Otherwise the list
+shown for confirmation and the commit's contents diverge.
 
-競合の群が出たらコミットできない。確認を出さず、解決を先に促す。
+If a conflict group appears, the commit cannot be made. Do not show the confirmation; ask for
+the conflict to be resolved first.
 
-### 未追跡ファイル
+### Untracked files
 
-未追跡ファイルのうち、このセッションの作業で作ったものは聞かずに含める。
-由来の分からないものだけ一覧を出して含めるか聞く (聞くのは `git add` の前。
-add すると未追跡だったことが状態から読めなくなる)。含めるなら先に `git add` する。
-全部入れるなら `git add -A`、束を分けたときと一部を除外するときは
-**その束の未追跡ファイルだけを `git add` すること。** `-A` は束の外の未追跡ファイルまで index に載せる。
+Of the untracked files, include without asking those created by this session's work.
+List only those of unknown origin and ask whether to include them (ask before `git add`;
+after adding, the state no longer shows they were untracked). If included, `git add` them first.
+To include everything use `git add -A`; when bundles are split or some files are excluded,
+**`git add` only that bundle's untracked files.** `-A` puts untracked files outside the bundle into the index too.
 
-**これは確認より前に片付ける。** 何が入るかが決まっていないと、次に出す状態が
-コミットの中身を表さない。
+**Settle this before the confirmation.** Until what goes in is decided, the state shown next
+does not represent the commit.
 
-**ただし hunk の束があるときは、他の束の未追跡ファイルを確認の前に add しないこと。**
-hunk の束はパスを渡さずに index 全体をコミットするので、add した時点でその束に入る。
-含めるかを聞くのは確認の前のまま、add だけをその束をコミットする直前に回す
-(`references/commit-amend.md` の「hunk の束」)。
+**But when there is a hunk bundle, do not add other bundles' untracked files before the confirmation.**
+A hunk bundle commits the whole index without paths, so anything added joins that bundle.
+Still ask before the confirmation, but move the add to right before committing that bundle
+(`references/commit-amend.md`, "Hunk bundles").
 
-### 出すもの
+### What to show
 
-メッセージを、**言語指定の無いコードフェンスに入れて全文を出す。** 地の文に
-混ぜない。フェンスの外に出すと、そのままコミットされる文字列が読めなくなる。
+Show the message in full **inside a code fence with no language tag.** Do not mix it into the
+prose. Outside a fence, the exact string that will be committed cannot be read.
 
-その後に、スクリプトが出した「このコミットに入る」と「今回は入らない」の 2 群を
-**そのまま書き写す。** 件数も記号もパスも数え直さず、組み立て直さない。
-ツール出力は長いと畳まれるので、一覧をそこに任せない。
+Then **copy the two groups the script printed as they are.** Do not recount the numbers, marks,
+or paths, and do not rebuild them. Long tool output gets folded, so do not leave the list to it.
 
-スクリプトの最後の `指紋:` の行は書き写さず、控えてコミットのときに `--expect` に渡す。
-確認の後に、コミットに入る中身が変わっていたら `commit.sh` が止める。
+Do not copy the script's last `fingerprint:` line; keep it and pass it to `--expect` when committing.
+If what goes into the commit changed after the confirmation, `commit.sh` stops.
 
 ```
 このコミットに入る 2 件
@@ -238,89 +252,95 @@ OKを入力するとこのメッセージでコミットします。
 修正箇所があるならその指示を入力してください。
 ```
 
-「今回は入らない」がスクリプトの出力に無ければ、その群は出さない。
-なぜ入らないのかが束の分割や指示で決まっているなら、パスの後ろに短く添える
-(`(束2)` `(指示により対象外)`)。
+In English, the last two lines are "Type OK to commit with this message." and
+"If anything needs fixing, tell me what to change." (the groups come from `--lang en`).
 
-amend を提案しているなら「OKを入力すると…」の行を
-「OKを入力すると前回のコミットをこのメッセージに修正します(amend)。」にする。
+If the script printed no "not this time" group, do not show that group.
+If why a file is left out was decided by the split or by an instruction, add it briefly after
+the path (`(束2)` `(指示により対象外)` / `(bundle 2)` `(excluded as instructed)`).
 
-指示が入力されたらメッセージを直し、もう一度この確認を出す。
+If you are proposing amend, replace the "OK" line with
+「OKを入力すると前回のコミットをこのメッセージに修正します(amend)。」 /
+"Type OK to amend the previous commit with this message."
 
-## コミットの実行
+When an instruction comes in, fix the message and show this confirmation again.
 
-OK が入力されたらコミットする。**ここで状態を出し直したり、聞き直したりしない。**
-最後のコミットの後は下の「コミットの後」に進む。
+## Committing
 
-### メッセージの渡し方
+On OK, commit. **Do not show the state again or ask again here.**
+After the last commit, go on to "After committing" below.
 
-`references/commit.sh` にヒアドキュメントで渡すこと。引数は `git commit` にそのまま渡る。
-**`git commit -m` を使わないこと。** バッククォートがコマンド置換として実行される。
-同じ理由で**区切り子のクォートを外さない** (`<<'MSG'`)。
+### Passing the message
 
-束が 1 つで、変更を全部新しいコミットにするときは下記コマンド。**`-a` を省かないこと。**
+Pass it to `references/commit.sh` through a heredoc. The arguments go to `git commit` as is.
+**Do not use `git commit -m`.** Backquotes run as command substitution.
+For the same reason, **keep the delimiter quoted** (`<<'MSG'`).
+
+With one bundle and all changes in a new commit, use the command below. **Do not omit `-a`.**
 
 ```bash
-"${CLAUDE_SKILL_DIR}/references/commit.sh" --expect <指紋> -a <<'MSG'
-（タイトル）
+"${CLAUDE_SKILL_DIR}/references/commit.sh" --expect <fingerprint> -a <<'MSG'
+(title)
 
-（変更詳細と特記事項）
+(change details and notes)
 MSG
 ```
 
-タイトルが 1 行でない・次の行が空行でないときは、理由を出して止まる (終了 65)。
-何もコミットされていないので、メッセージを直して流し直す。
+If the title is not one line or the next line is not blank, it stops with the reason (exit 65).
+Nothing was committed; fix the message and run it again.
 
-終了 66 は、確認の後に、コミットに入る中身が変わったということ (利用者の編集など)。
-何もコミットされていない。状態を読み直し、メッセージも見直して、確認を出し直す。
-残りの束にも進まない。
+Exit 66 means what goes into the commit changed after the confirmation (the user edited a file, etc.).
+Nothing was committed. Reread the state, review the message, and show the confirmation again.
+Do not go on to the remaining bundles.
 
-**`commit.sh` は単独で流し、終了コードを見てから次に進むこと。** 後ろに `git show` などを
-つなげて 1 回で流すと、全体の終了コードが後ろのコマンドのものになる。コミットに失敗しても、
-直前のコミットの件数が出て成功したように見える。
+**Run `commit.sh` on its own and check its exit code before moving on.** If you chain `git show`
+or anything else after it in one call, the overall exit code is the last command's. Even when the
+commit fails, the previous commit's file count appears and it looks like success.
 
-65・66 以外で 0 でないときも、何もコミットされていない。多くは pre-commit などのフックで
-止まったもの。出力をそのまま見せ、どうするかを利用者に聞く。残りの束にも進まない。
-**`--no-verify` を勝手に付けないこと。** フックを飛ばしてよいかは利用者にしか決められない。
+For any other non-zero exit besides 65 and 66, nothing was committed either. Usually a hook such
+as pre-commit stopped it. Show the output as is and ask the user what to do. Do not go on to the
+remaining bundles. **Do not add `--no-verify` on your own.** Only the user can decide to skip hooks.
 
-それ以外 (束が 2 つ以上、amend の束がある、一部のファイルを除外する。除外は入れるファイルを
-1 つの束として扱う) は `references/commit-amend.md` の「実行」に従う。**これらで上のコマンドを使わないこと。**
+Otherwise (two or more bundles, an amend bundle, or excluding some files — excluding is treated
+as one bundle of the files to include), follow "Committing" in `references/commit-amend.md`.
+**Do not use the command above for these.**
 
-## コミットの後
+## After committing
 
-最後のコミットを終えたら、下記を順に実行する。
+After the last commit, run these in order.
 
 ```bash
-# このセッションで /simplify を走らせ、その結果を今回コミットしたときだけ
-"${CLAUDE_SKILL_DIR}/references/simplify-range.sh" --mark
-# このセッションで /code-review を走らせ、その結果を今回コミットしたときだけ
-"${CLAUDE_SKILL_DIR}/references/simplify-range.sh" --reviewed
-# 毎回
-"${CLAUDE_SKILL_DIR}/references/simplify-range.sh"
+# Only if /simplify ran in this session and its result was committed now
+"${CLAUDE_SKILL_DIR}/references/simplify-range.sh" --lang <ja|en> --mark
+# Only if /code-review ran in this session and its result was committed now
+"${CLAUDE_SKILL_DIR}/references/simplify-range.sh" --lang <ja|en> --reviewed
+# Every time
+"${CLAUDE_SKILL_DIR}/references/simplify-range.sh" --lang <ja|en>
 ```
 
-リポジトリの指示 (commit-style.md の「優先順位」) に /simplify を促す行数の決まりがあれば、
-毎回の行に `--threshold <行数>` を付ける。0 なら促さない。
+If the repository's instructions (commit-style.md, "Precedence") set the line count for
+prompting /simplify, add `--threshold <lines>` to the every-time line. 0 means never prompt.
 
-`--reviewed` は何も出さない。code-review の修正は /simplify で整理した範囲への直しなので、
-数える範囲から外す。/simplify と /code-review の両方の結果を今回コミットしたときは、
-`--reviewed` だけを流す (code-review まで済んでいる)。
+`--reviewed` prints nothing. Fixes from code-review touch the range /simplify already tidied, so
+they are left out of the count. If both /simplify's and /code-review's results were committed now,
+run only `--reviewed` (code-review is already done).
 
-前に印を置いたコミットを amend しただけでは、`--mark` も `--reviewed` も流さない。印は amend で
-祖先から外れ、次の実行で消えて未 push 全体が数え直される。置き直すと、amend で足した
-変更はどちらも通っていないのに済んだものとして扱われる。
+If you only amended a commit that had a mark, run neither `--mark` nor `--reviewed`. Amend takes
+the mark off the ancestry; the next run removes it and recounts everything unpushed. Placing it
+again would treat the amended changes as done although neither tool saw them.
 
-どちらかが 1 行を出したら (`/code-review` か `/simplify` を促す行)、返答の末尾にそのまま
-書き写す。何も出なければ何も書かない。
+If either prints a line (prompting `/code-review` or `/simplify`), copy it as is at the end of the
+reply. If nothing is printed, write nothing.
 
-返答の末尾は、下の「スキル自身への指摘」→ この行 → attribution の案内 (出すときだけ) の順にする。
+End the reply in this order: "Feedback on the skill itself" below → this line → the attribution
+notice (only when shown).
 
-## スキル自身への指摘
+## Feedback on the skill itself
 
-**この実行で詰まったところがあれば、コミットの報告の最後に出す。** 摩擦は使った実行に
-しか見えず、その場で言わないと次の実行で同じところで詰まる。スキルのファイルは
-自分で直さない (直すかどうかは管理者が決める)。
+**If anything got stuck in this run, report it at the end of the commit report.** Friction is
+visible only to the run that hit it; unless it is said then, the next run gets stuck in the same
+place. Do not edit the skill's files yourself (the maintainer decides whether to fix them).
 
-- この実行で実際に起きたことだけ書く。「こうだったら不便そう」は書かない
-- 無ければ何も出さない。書くことを探さない
-- 出すときは `references/self-feedback.md` を読み、その書式で出す
+- Write only what actually happened in this run. Not "this might be inconvenient"
+- If there is nothing, print nothing. Do not go looking for something to write
+- When reporting, read `references/self-feedback.md` and use its format

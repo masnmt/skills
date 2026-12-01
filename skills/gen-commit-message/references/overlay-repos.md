@@ -1,81 +1,86 @@
-# 重なった repo もコミットする
+# Committing layered repositories too
 
-同じ作業ツリーに、別の git リポジトリが重なっていることがある。
-覚書だけを別に持つレイヤー (`git mt` のような alias で操作する) や、git-dupe (`git dupe`) などで、
-**その repo の変更は、元の repo の `git status` に出ない。** 見落とすと、その変更だけがコミットから漏れる。
+Another git repository may be layered on the same working tree.
+A layer that holds only notes (operated with an alias such as `git mt`), git-dupe (`git dupe`), and so on:
+**that repository's changes do not appear in the main repository's `git status`.** If you miss them,
+only those changes are left out of the commit.
 
-`overlay-repos.sh` が出した行 (`<操作>\t<git dir>`) ごとに、この文書に従う。
-`<操作>` は、その repo を操作するコマンドの頭 (`git mt`・`git dupe`)。
+Follow this document for each line `overlay-repos.sh` printed (`<op>\t<git dir>`).
+`<op>` is the head of the command that operates that repository (`git mt`, `git dupe`).
 
-**`<操作>` が空なら、先にリポジトリの指示 (CLAUDE.md・`.claude/rules/`) にその repo の扱いが無いか見る。**
-無ければ、その repo があることを利用者に伝え、コミットに含めるかと、どう操作するかを聞く。
-作業ツリーの外に git dir を置く道具 (git-side・vcsh など) は `overlay-repos.sh` に出ない。
-リポジトリの指示がそれを指していたら、同じように扱う。
+**If `<op>` is empty, first check whether the repository's instructions (CLAUDE.md, `.claude/rules/`)
+say how to handle it.** If not, tell the user that repository exists, and ask whether to include it
+in the commit and how to operate it.
+Tools that keep the git dir outside the working tree (git-side, vcsh, etc.) do not show up in
+`overlay-repos.sh`. If the repository's instructions point to one, handle it the same way.
 
-## 状態を読む
+## Reading the state
 
-**重なった repo の状態と差分は、その repo 自身の操作で読む。**
+**Read a layered repository's state and diff with its own operation.**
 
 ```bash
-<操作> status -uall
-<操作> diff HEAD --stat
-<操作> diff HEAD
+<op> status -uall
+<op> diff HEAD --stat
+<op> diff HEAD
 ```
 
-**`GIT_DIR` を向けた素の `git status` で読まないこと。**
-git-dupe のように、`status` を自分の持ち物に絞る道具では、素の git から作業ツリーの全部のファイルが未追跡に見える。
+**Do not read it with plain `git status` pointed at its `GIT_DIR`.**
+For tools like git-dupe that narrow `status` to their own files, plain git shows every file in the
+working tree as untracked.
 
-## 束とメッセージ
+## Bundles and messages
 
-- **1 つのコミットは 2 つの repo にまたがれない。** 重なった repo の変更は、その repo の束にする
-- 元の repo の束と同じ主題なら、同じ主題として並べる (コードの変更と、その「なぜ」を書き足した覚書など)。
-  分ける基準は元の repo と同じ
-- 様式の突き合わせ (`references/commit-style.md`) は repo ごとに見る。直近のコミットは `<操作> log` で読む
-- amend かどうかも repo ごとに見る。push 済みかは `<操作> branch -r --contains HEAD` で見る
-- 未追跡のファイルの扱いは元の repo と同じ。含めるなら `<操作> add <パス>` で足す
+- **One commit cannot span two repositories.** A layered repository's changes form that repository's bundles
+- If they share a subject with a bundle in the main repository, line them up as the same subject
+  (a code change and the notes that record its why, etc.).
+  The criteria for splitting are the same as in the main repository
+- Match the style (`references/commit-style.md`) per repository. Read its recent commits with `<op> log`
+- Decide amend per repository too. Check whether it is pushed with `<op> branch -r --contains HEAD`
+- Untracked files are handled as in the main repository. To include one, add it with `<op> add <path>`
 
-## 確認
+## Confirmation
 
-**確認は、全部の repo をまとめて 1 回にする。** repo ごとにメッセージと一覧を並べる。
+**Confirm all repositories together, once.** Show the message and the list per repository.
 
-重なった repo の一覧は、`read-status.sh` ではなく `<操作> status --short -uall` の出力を写し、その束に入るものを示す。
-`read-status.sh` は元の repo の状態しか読まない。
+For a layered repository's list, copy the output of `<op> status --short -uall` instead of
+`read-status.sh`, and show which entries go into that bundle.
+`read-status.sh` reads only the main repository's state.
 
-重なった repo の束の指紋も、確認を出す前にその repo に向けて取り、コミットのときに `--expect` に渡す。
-`D` と `W` は下の「実行」と同じ。
+Take the fingerprint of a layered repository's bundle against that repository before showing the
+confirmation, and pass it to `--expect` when committing. `D` and `W` are as in "Committing" below.
 
 ```bash
-GIT_DIR="$D" GIT_WORK_TREE="$W" "<スキルのディレクトリ>/references/fingerprint.sh" <束のパス>
+GIT_DIR="$D" GIT_WORK_TREE="$W" "<skill directory>/references/fingerprint.sh" <bundle paths>
 ```
 
-## 実行
+## Committing
 
-元の repo の束を先にコミットし、重なった repo の束を後にする。
+Commit the main repository's bundles first and the layered repository's bundles after.
 
-パスを渡すコミットは、`commit.sh` を重なった repo に向けて流す。
-`GIT_DIR` と `GIT_WORK_TREE` は、その repo の操作から取る。
+For a commit with paths, run `commit.sh` pointed at the layered repository.
+Take `GIT_DIR` and `GIT_WORK_TREE` from that repository's operation.
 
 ```bash
-D=$(<操作> rev-parse --absolute-git-dir)
-W=$(<操作> rev-parse --show-toplevel)
-GIT_DIR="$D" GIT_WORK_TREE="$W" "<スキルのディレクトリ>/references/commit.sh" --expect <その束の指紋> -- <束のパス> <<'MSG'
-（その束のタイトル）
+D=$(<op> rev-parse --absolute-git-dir)
+W=$(<op> rev-parse --show-toplevel)
+GIT_DIR="$D" GIT_WORK_TREE="$W" "<skill directory>/references/commit.sh" --expect <bundle fingerprint> -- <bundle paths> <<'MSG'
+(bundle title)
 
-（その束の変更詳細と特記事項）
+(bundle change details and notes)
 MSG
 ```
 
-- **パスを必ず渡すこと。** `-a` も `-A` も使わない。
-  重なった repo の素の git からは、元の repo のファイルまで変更や未追跡に見えることがある
-- 重なった repo の pre-commit フックは、そのまま走る (持ち物以外のパスを止めるフックなど)。
-  止まったら元の repo のときと同じく、出力を見せてどうするか聞く
-- **1 つのファイルの中で束が分かれるときは、`references/commit-amend.md` の「hunk の束」に従う。**
-  `apply-hunks.sh` と `commit.sh` に同じ `GIT_DIR` と `GIT_WORK_TREE` を付けて流す。
-  index を空にするのも、hunk を取り直すのも、その repo の操作で行う
-  (`<操作> reset -q`・`<操作> diff HEAD -U0 -- <ファイル>`)
-- 入った件数は `<操作> show --stat --oneline HEAD | tail -1` で見る
+- **Always pass paths.** Use neither `-a` nor `-A`.
+  From the layered repository's plain git, even the main repository's files can look changed or untracked
+- The layered repository's pre-commit hook runs as is (a hook that stops paths it does not own, etc.).
+  If it stops, show the output and ask what to do, as with the main repository
+- **If bundles split inside one file, follow "Hunk bundles" in `references/commit-amend.md`.**
+  Run `apply-hunks.sh` and `commit.sh` with the same `GIT_DIR` and `GIT_WORK_TREE`.
+  Empty the index and take the hunks again with that repository's operation
+  (`<op> reset -q`, `<op> diff HEAD -U0 -- <file>`)
+- Check the file count with `<op> show --stat --oneline HEAD | tail -1`
 
-## コミットの後
+## After committing
 
-- `simplify-range.sh` は元の repo でだけ流す
-- push はしない。重なった repo の push も利用者がする
+- Run `simplify-range.sh` only in the main repository
+- Do not push. The user pushes the layered repository too
