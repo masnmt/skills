@@ -1,0 +1,9 @@
+exit=0
+--- HEAD
+束2
+- a と u
+
+--- HEAD のファイル
+M	a
+A	u
+--- status

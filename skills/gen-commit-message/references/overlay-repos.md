@@ -41,6 +41,13 @@ git-dupe のように、`status` を自分の持ち物に絞る道具では、�
 重なった repo の一覧は、`read-status.sh` ではなく `<操作> status --short -uall` の出力を写し、その束に入るものを示す。
 `read-status.sh` は元の repo の状態しか読まない。
 
+重なった repo の束の指紋も、確認を出す前にその repo に向けて取り、コミットのときに `--expect` に渡す。
+`D` と `W` は下の「実行」と同じ。
+
+```bash
+GIT_DIR="$D" GIT_WORK_TREE="$W" "<スキルのディレクトリ>/references/fingerprint.sh" <束のパス>
+```
+
 ## 実行
 
 元の repo の束を先にコミットし、重なった repo の束を後にする。
@@ -51,7 +58,7 @@ git-dupe のように、`status` を自分の持ち物に絞る道具では、�
 ```bash
 D=$(<操作> rev-parse --absolute-git-dir)
 W=$(<操作> rev-parse --show-toplevel)
-GIT_DIR="$D" GIT_WORK_TREE="$W" "<スキルのディレクトリ>/references/commit.sh" -- <束のパス> <<'MSG'
+GIT_DIR="$D" GIT_WORK_TREE="$W" "<スキルのディレクトリ>/references/commit.sh" --expect <その束の指紋> -- <束のパス> <<'MSG'
 （その束のタイトル）
 
 （その束の変更詳細と特記事項）

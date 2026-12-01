@@ -1,0 +1,13 @@
+commit.sh: --expect に指紋を渡すこと
+exit=64
+--- HEAD
+最初のコミット
+
+--- HEAD のファイル
+A	a
+A	b
+A	c
+A	old
+--- status
+ M a
+ M b

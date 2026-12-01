@@ -2,13 +2,20 @@
 # メッセージの形を確かめてから git commit に渡す。「コミットの実行」から呼ばれる。
 #
 # 使い方:
-#   commit.sh [git commit の引数...] <<'MSG'
+#   commit.sh [--expect <指紋>] [git commit の引数...] <<'MSG'
 #   （タイトル）
 #
 #   （変更詳細と特記事項）
 #   MSG
 #
 # 引数はそのまま `git commit -F -` の後ろに付ける (-a, --amend, -- <パス> など)。
+# --expect とその値だけは取り除き、git には渡さない (`--` より前ならどこに置いてもよい)。
+#
+# --expect <指紋>: 確認のときに read-status.sh (か fingerprint.sh) が出した指紋。git を呼ぶ
+# 直前に、同じ範囲で取り直して比べ、違えば何もコミットせずに止める (終了 66)。
+# 範囲は git commit の引数から決める: `--` の後ろのパス、無ければ -a (--all) で追跡下の全部、
+# どちらも無ければ index に載っているファイル (hunk の束)。確認を出してから OK が入るまでに
+# 利用者がファイルを編集すると、確認に出したものと違う中身がコミットされていた。
 #
 # 確かめること (どれかに当たれば git を呼ばず、何もコミットしない):
 #   - 1 行目 (タイトル) に空白以外の文字がある
@@ -17,10 +24,35 @@
 # どちらも git は黙って受け付け、最初の段落を丸ごとタイトルにする (終了コード 0)。
 #
 # 終了ステータス:
-#   64   stdin が端末 (ヒアドキュメントを渡し忘れた)
+#   64   stdin が端末 (ヒアドキュメントを渡し忘れた)・--expect に指紋が無い
 #   65   メッセージの形が違う (上記)
+#   66   確認の後に中身が変わった (--expect)
 #   他   git commit の終了ステータス
 set -u
+
+expect=""
+args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --expect)
+      if [ $# -lt 2 ] || [ -z "$2" ] || [ "$2" = -- ]; then
+        echo "commit.sh: --expect に指紋を渡すこと" >&2
+        exit 64
+      fi
+      expect=$2
+      shift 2
+      ;;
+    --)
+      args+=("$@")
+      break
+      ;;
+    *)
+      args+=("$1")
+      shift
+      ;;
+  esac
+done
+set -- ${args[@]+"${args[@]}"}
 
 if [ -t 0 ]; then
   echo "commit.sh: メッセージを stdin に渡すこと (ヒアドキュメント)" >&2
@@ -42,6 +74,34 @@ if [ -n "$sep" ]; then
   echo "commit.sh: 2 行目が空行でない (タイトルが 2 行か、タイトルの次の空行の抜け)" >&2
   printf '  1 行目: %s\n  2 行目: %s\n' "$title" "$sep" >&2
   exit 65
+fi
+
+if [ -n "$expect" ]; then
+  # git commit の引数から、コミットに入る範囲を fingerprint.sh の引数に直す
+  scope=(--index)
+  seen_sep=0
+  paths=()
+  for arg in "$@"; do
+    if ((seen_sep)); then
+      paths+=("$arg")
+    elif [ "$arg" = -- ]; then
+      seen_sep=1
+    elif [ "$arg" = -a ] || [ "$arg" = --all ]; then
+      scope=()
+    fi
+  done
+  if ((seen_sep)); then
+    scope=(${paths[@]+"${paths[@]}"})
+  fi
+  if ! actual=$("$(dirname "$0")/fingerprint.sh" --base "${expect%%:*}" ${scope[@]+"${scope[@]}"}); then
+    echo "commit.sh: 指紋を取り直せなかった (何もコミットしていない)" >&2
+    exit 66
+  fi
+  if [ "$actual" != "$expect" ]; then
+    echo "commit.sh: 確認の後に、コミットに入る中身が変わった。何もコミットしていない" >&2
+    echo "  状態を読み直し、メッセージを見直して、確認を出し直すこと" >&2
+    exit 66
+  fi
 fi
 
 { printf '%s\n\n' "$title"; cat; } | git commit -F - "$@"

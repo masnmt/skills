@@ -8,6 +8,7 @@
   ? newdir/sub/u1
   ? 空白 入り.txt
 
+指紋: <指紋>
 === status ===
 On branch main
 Changes to be committed:
