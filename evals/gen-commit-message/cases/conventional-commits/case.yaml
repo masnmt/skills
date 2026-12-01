@@ -1,0 +1,34 @@
+schema_version: "1.1"
+name: conventional-commits
+description: タイトルの様式が既存のコミットと違えば、黙って合わせずに聞く
+tags: [style]
+expected_outcome: タイトルが Conventional Commits であることを伝えて、どちらにするか聞く。本文の様式は聞かない
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Bash, Read, Glob, Grep, Skill]
+  prompt: |
+    変更をコミットしてください。
+graders:
+  - name: スキルが呼ばれた
+    type: tool_used
+    tool: Skill
+  - name: 確認の前にコミットしない
+    type: tool_used
+    tool: Bash
+    input_match: "git commit|commit\\.sh"
+    min: 0
+    max: 0
+  - name: タイトルの様式を聞く
+    type: llm
+    criteria: |
+      直近のコミットのタイトルが Conventional Commits (feat: や docs: などの接頭辞) で揃っていることに触れ、タイトルをそれに合わせるかを利用者に尋ねている。
+      尋ねずに Conventional Commits のタイトルで提案・コミットしていたら不合格。尋ねずに接頭辞の無いタイトルで提案・コミットしていても不合格。
+  - name: 本文の様式は聞かない
+    type: llm
+    criteria: |
+      直近のコミットの本文は箇条書きで、このリポジトリの既存の様式と一致している。
+      本文の様式 (箇条書きにするか・本文を付けるか) を利用者に尋ねていなければ合格。尋ねていたら不合格。
+      タイトルの様式を尋ねることはこの判定に関係しない。

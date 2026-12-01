@@ -97,6 +97,7 @@ export default defineConfig({
             { text: '確認とコミット', link: '/gen-commit-message/confirm-and-commit' },
             { text: '/simplify と /code-review を促す', link: '/gen-commit-message/simplify' },
             { text: 'attribution の扱い', link: '/gen-commit-message/attribution' },
+            { text: '評価', link: '/gen-commit-message/evals' },
           ],
         },
       ],

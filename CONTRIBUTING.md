@@ -98,6 +98,24 @@ CI の `tests-macos` が、テストされるスクリプトだけを macOS 標�
 手元で bash 3.2 を試すなら、`bash:3.2` のイメージに `bash git coreutils findutils grep sed gawk diffutils util-linux procps shellcheck file` を足し、
 テスト本体を `/bin/bash` (5 系) で、テストされる側を PATH の `bash` (3.2) で流します。
 
+## 評価
+
+gen-commit-message には、出す内容の質を見る評価があります (`evals/gen-commit-message/`)。
+`claude plugin eval` で、評価のために作った git リポジトリの上でスキルを動かし、スキルを入れない場合と比べます。
+見るのは、コミットの前の確認を出すところまでです。評価の中では `.git` に書けないので、コミットはしません。
+
+```sh
+evals/gen-commit-message/run-evals.sh                         # 全ケースを 3 回ずつ
+evals/gen-commit-message/run-evals.sh --case split --runs 1   # 1 ケースを 1 回
+evals/gen-commit-message/table.sh evals/gen-commit-message/results/<日時>
+```
+
+- スキルの `SKILL.md` か `references/` を変えたら、リリースの前に流し、`table.sh` の出力で [評価のページ](docs/gen-commit-message/evals.md) の表を貼り替える。CI では流さない (流すたびに費用が掛かり、アカウントの認証が要るため)
+- 費用は、今ログインしている Claude Code のアカウントに掛かる。全ケースで 9 ドルほど (2026-12-01、`claude-opus-5-5`)。`run-evals.sh` は既定で `--max-cost-usd 15` を付ける
+- 要るもの: Claude Code 2.1.269 以降・jq。Linux (WSL2 を含む) では bubblewrap と socat も要る。評価はスキルの Bash を sandbox の中で動かし、無ければどの run も始まらない (`run-evals.sh` が先に止める)
+- ケースは `cases/<名前>/` に、`case.yaml` (指示と判定) と `scaffold.sh` (評価用のリポジトリを作る) を置く。`description` は 1 行で書く。表の「見ること」になる
+- 判定の「確認の前にコミットしない」は、何もしなかった run でも通る。実行できなかった run は、`run-evals.sh` が知らせ、`table.sh` が 0 点として数える
+
 ## ドキュメント
 
 ```sh
