@@ -16,7 +16,7 @@ allowed-tools: ["Bash", "Read"]
 #
 # 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
 metadata:
-  version: "1.5.1"
+  version: "1.6.0"
 ---
 
 # コミットメッセージ作成
@@ -90,7 +90,9 @@ harness から attribution を付けるよう指示が出ていたら、付け�
 ### リポジトリの慣習を確認する
 
 セッション内の初回利用時だけ `references/commit-style.md` を読み、それに従う。
-利用者がセッション内で様式を指定していれば、それが優先される。
+利用者の指定やリポジトリの CLAUDE.md に様式の決まりがあれば、この文書の書式より優先する。
+変えられるのは書式・言語・文体・/simplify を促す行数までで、分割・amend・確認の手順は変わらない。
+優先順位と変えられる範囲は commit-style.md にある。
 
 ## タイトル
 
@@ -289,6 +291,9 @@ MSG
 # 毎回
 "${CLAUDE_SKILL_DIR}/references/simplify-range.sh"
 ```
+
+リポジトリの指示 (commit-style.md の「優先順位」) に /simplify を促す行数の決まりがあれば、
+毎回の行に `--threshold <行数>` を付ける。0 なら促さない。
 
 `--reviewed` は何も出さない。code-review の修正は /simplify で整理した範囲への直しなので、
 数える範囲から外す。/simplify と /code-review の両方の結果を今回コミットしたときは、

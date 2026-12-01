@@ -5,8 +5,13 @@
 #
 # 使い方:
 #   simplify-range.sh             # 数える。閾値未満なら何も出さない
+#   simplify-range.sh --threshold <行数>
+#                                 # 閾値をリポジトリの指示で変える。0 なら何も出さない
 #   simplify-range.sh --mark      # /simplify の結果をコミットした直後。HEAD に印を置く
 #   simplify-range.sh --reviewed  # /code-review の結果をコミットした直後。HEAD に印を置く
+#
+# 閾値の既定は 300 行。--threshold は数えるときだけ効き、--mark と --reviewed では無視する
+# (--mark の 1 行は、/simplify を促した時点で閾値を通っているので閾値を見ない)。
 #
 # stdout (既定。コードの変更が閾値以上のときだけ、1 行):
 #   未 push 6 コミット（simplify 後 4）: コード +348 行 / 文書 +40 行 → /simplify a1b2c3d..HEAD
@@ -51,19 +56,29 @@
 #   それ以外  git の失敗 (リポジトリの外など)
 set -eu
 
-readonly THRESHOLD=300
 readonly MARK=refs/simplify/last
 
+threshold=300
 mode=count
-case "${1:-}" in
-  "") ;;
-  --mark) mode=mark ;;
-  --reviewed) mode=reviewed ;;
-  *)
-    echo "simplify-range.sh: 不明な引数: $1" >&2
-    exit 2
-    ;;
-esac
+while (($# > 0)); do
+  case "$1" in
+    --mark) mode=mark ;;
+    --reviewed) mode=reviewed ;;
+    --threshold)
+      if (($# < 2)) || [[ ! "$2" =~ ^[0-9]+$ ]]; then
+        echo "simplify-range.sh: --threshold には 0 以上の整数を渡す: ${2:-}" >&2
+        exit 2
+      fi
+      threshold=$((10#$2))
+      shift
+      ;;
+    *)
+      echo "simplify-range.sh: 不明な引数: $1" >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
 
 git rev-parse --verify -q HEAD >/dev/null || exit 0
 [[ -n "$(git remote)" ]] || exit 0
@@ -92,6 +107,9 @@ if [[ "$mode" == reviewed ]]; then
   git update-ref "$MARK" HEAD
   exit 0
 fi
+
+# 閾値 0 は「促さない」。数える前に抜ける (印の掃除は上で済んでいる)
+[[ "$mode" != count ]] || ((threshold > 0)) || exit 0
 
 is_lockfile() {
   case "${1##*/}" in
@@ -170,7 +188,8 @@ fi
 
 ((counted)) || count_lines "$base"
 
-((code >= THRESHOLD)) || exit 0
+# 閾値 0 は「促さない」(リポジトリの指示)。0 >= 0 で毎回出ることにしない
+((threshold > 0 && code >= threshold)) || exit 0
 
 count="未 push ${#unpushed[@]} コミット"
 # 変数の直後に全角の括弧が続くので ${} で囲む (macOS の bash 3.2 が変数名に含めることがある)
