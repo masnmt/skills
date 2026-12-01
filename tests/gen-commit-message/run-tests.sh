@@ -576,6 +576,13 @@ run_sr below-threshold "$SR"
 printf 'x\n' >> "$SR/a.sh"; git -C "$SR" commit -qam 'code +1'
 run_sr at-threshold "$SR"
 
+# 閾値はリポジトリの指示で変えられる。同じ 300 行で、301 なら黙り、100 なら出る。0 なら促さない
+run_sr threshold-above "$SR" --threshold 301
+run_sr threshold-below "$SR" --threshold 100
+run_sr threshold-zero "$SR" --threshold 0
+run_sr threshold-missing "$SR" --threshold
+run_sr threshold-not-number "$SR" --threshold 5O0
+
 # 文書は別に数え、ロックファイルとバイナリは数えない。大文字の拡張子も文書
 lines "$SR/README.MD" 30; lines "$SR/notes.org" 10
 lines "$SR/package-lock.json" 500; lines "$SR/sub/Cargo.lock" 500

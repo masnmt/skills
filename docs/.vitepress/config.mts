@@ -94,6 +94,7 @@ export default defineConfig({
             { text: '概要', link: '/gen-commit-message/' },
             { text: '使い方', link: '/gen-commit-message/usage' },
             { text: 'メッセージの書式', link: '/gen-commit-message/message' },
+            { text: 'リポジトリに合わせる', link: '/gen-commit-message/repo-style' },
             { text: '確認とコミット', link: '/gen-commit-message/confirm-and-commit' },
             { text: '/simplify と /code-review を促す', link: '/gen-commit-message/simplify' },
             { text: 'attribution の扱い', link: '/gen-commit-message/attribution' },

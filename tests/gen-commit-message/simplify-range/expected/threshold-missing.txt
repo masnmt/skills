@@ -1,0 +1,3 @@
+simplify-range.sh: --threshold には 0 以上の整数を渡す: 
+exit=2
+印なし
