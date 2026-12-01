@@ -8,11 +8,12 @@ gen-commit-message の版ごとの変更です。新しい版を上に足しま�
 
 ## 1.6.0 (2026-11-30)
 
-リポジトリの CLAUDE.md で、様式と /simplify を促す行数を変えられるようにした。macOS 標準の bash 3.2 と BSD のコマンドでも動くようにした。
+リポジトリの CLAUDE.md で、様式と /simplify を促す行数を変えられるようにした。確認の後に中身が変わったら、コミットせずに止まるようにした。macOS 標準の bash 3.2 と BSD のコマンドでも動くようにした。
 
 - リポジトリの CLAUDE.md (リポジトリにコミットされた `.claude/rules/` を含む) にある様式の決まりを、このスキルの書式より優先し、直近のコミットと違っても聞かずに従うようにした。変えられるのは書式・言語・文体・/simplify を促す行数までで、分割・amend・確認の手順は変わらない。優先順位は `references/commit-style.md` にある
 - 個人の `~/.claude/CLAUDE.md` の様式は、このスキルの既定だけを置き換えるようにした。直近のコミットと違えば、今までどおり聞く
 - `references/simplify-range.sh` に `--threshold <行数>` を足した。0 なら促さない
+- 確認を出してから OK が入るまでに、コミットに入るファイルの中身が変わっていたら、コミットせずに止まって確認を出し直すようにした。`references/read-status.sh` が中身の指紋を出し、`references/commit.sh --expect` がコミットの直前に取り直して比べる (終了 66)。それまでは、確認の後に利用者が編集した分も黙ってコミットに入っていた
 - 直近のコミットの様式を見るとき、merge・bot (author が `[bot]` で終わるもの)・`Revert "…"` のコミットを外すようにした。GitHub のマージコミットの本文 (PR のタイトル 1 行) が、本文の無いコミットに見えていた
 - `/simplify` を促す行数を数える `references/simplify-range.sh` が、bash 3.2 で `mapfile: command not found` で落ちていたのを直した
 - 重なった repo を探す `references/overlay-repos.sh` が、`timeout` の無い macOS で alias を読めず、`git mt` のような操作の名前を出せていなかったのを直した。`timeout` が無ければ Homebrew の `gtimeout` を使い、どちらも無ければ打ち切らずに流す

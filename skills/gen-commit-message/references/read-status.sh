@@ -13,8 +13,13 @@
 #   今回は入らない <n> 件
 #     <記号> <パス>
 #   （空行）
+#   指紋: <指紋>
 #   === status ===
 #   <git status -uall の出力>
+#
+# 指紋は、このコミットに入る中身の指紋 (fingerprint.sh)。確認には書き写さず、コミットのときに
+# commit.sh --expect に渡す。確認の後に作業ツリーが変わっていたら、commit.sh が止める。
+# パスと記号だけでは、確認の後に中身が書き換わっても同じ一覧が出て気付けない。
 #
 # 群の分け方は「コミットに入るか」で、git status の節 (ステージ済み/未ステージ) では
 # ない。パスを渡さなければ追跡下の変更が全部入り、渡せばそのパスだけが入る。
@@ -182,5 +187,10 @@ else
   fi
 fi
 
+if [[ "$mode" == index ]]; then
+  printf '指紋: %s\n' "$("$(dirname "$0")/fingerprint.sh" --index)"
+else
+  printf '指紋: %s\n' "$("$(dirname "$0")/fingerprint.sh" "$@")"
+fi
 echo "=== status ==="
 git -c advice.statusHints=false status -uall
