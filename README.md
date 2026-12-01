@@ -31,6 +31,14 @@ Playwright の E2E を Docker で動かす環境と、それを回す `e2e-cli.s
 E2E は `run` / `ui` / `report` と、コミットの後に裏で回す `check` で回します。
 → [ドキュメント](https://masnmt.github.io/skills/setup-e2e-cli/)
 
+## 経緯
+
+3 つとも、作者が業務で使いながら育ててきたものを、個人の dotfiles から移したスキルです。
+gen-commit-message は 2026 年 4 月に Claude Code のカスタムコマンド (`commands/`) として書き始め、6 月からはスキルとして dotfiles で管理してきました。
+E2E スキルと覚書スキルは、2026 年 9 月から業務のリポジトリで使い続けています。
+公開前に何にぶつかって直してきたかは、各スキルの変更記録の末尾の「前史」にあります
+([gen-commit-message](skills/gen-commit-message/CHANGELOG.md)・[setup-maintainings](skills/setup-maintainings/CHANGELOG.md)・[setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md))。
+
 ## インストール
 
 [skills](https://github.com/vercel-labs/skills) CLI で、スキルを名前で指定して入れます。
