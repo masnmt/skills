@@ -9,16 +9,20 @@
 #                                 # 閾値をリポジトリの指示で変える。0 なら何も出さない
 #   simplify-range.sh --mark      # /simplify の結果をコミットした直後。HEAD に印を置く
 #   simplify-range.sh --reviewed  # /code-review の結果をコミットした直後。HEAD に印を置く
+#   どれにも --lang ja|en を付けられる (出す 1 行の言語。既定は en)。返答にそのまま書き写す
+#   ので、会話の言語に合わせて渡す
 #
 # 閾値の既定は 300 行。--threshold は数えるときだけ効き、--mark と --reviewed では無視する
 # (--mark の 1 行は、/simplify を促した時点で閾値を通っているので閾値を見ない)。
 #
 # stdout (既定。コードの変更が閾値以上のときだけ、1 行):
 #   未 push 6 コミット（simplify 後 4）: コード +348 行 / 文書 +40 行 → /simplify a1b2c3d..HEAD
-#   「（simplify 後 n）」は印が有効なときだけ付く。
+#   6 unpushed commits (4 after simplify): code +348 lines / docs +40 lines → /simplify a1b2c3d..HEAD
+#   「（simplify 後 n）」は印が有効なときだけ付く。上が --lang ja、下が --lang en。
 #
 # stdout (--mark。範囲が空でなければ、閾値によらず 1 行):
 #   simplify 済みの範囲: 5 コミット → /code-review a1b2c3d..HEAD
+#   Simplified range: 5 commits → /code-review a1b2c3d..HEAD
 #   範囲は印を置き直す前のもの (simplify がかかった範囲 + その結果のコミット)。
 #   simplify は品質の整理だけでバグを探さず、整理がバグを持ち込むこともあるので、
 #   整理し終えた状態に code-review をかける。閾値は /simplify を促した時点で通っている。
@@ -60,8 +64,19 @@ readonly MARK=refs/simplify/last
 
 threshold=300
 mode=count
+lang=en
 while (($# > 0)); do
   case "$1" in
+    --lang)
+      case "${2:-}" in
+        ja | en) lang=$2 ;;
+        *)
+          echo "simplify-range.sh: --lang は ja か en: ${2:-}" >&2
+          exit 2
+          ;;
+      esac
+      shift
+      ;;
     --mark) mode=mark ;;
     --reviewed) mode=reviewed ;;
     --threshold)
@@ -177,8 +192,15 @@ fi
 if [[ "$mode" == mark ]]; then
   n=${after:-${#unpushed[@]}}
   if ((n > 0)); then
-    printf 'simplify 済みの範囲: %d コミット → /code-review %s..HEAD\n' \
-      "$n" "$(git rev-parse --short "$base")"
+    if [[ "$lang" == ja ]]; then
+      printf 'simplify 済みの範囲: %d コミット → /code-review %s..HEAD\n' \
+        "$n" "$(git rev-parse --short "$base")"
+    else
+      unit=commits
+      ((n == 1)) && unit=commit
+      printf 'Simplified range: %d %s → /code-review %s..HEAD\n' \
+        "$n" "$unit" "$(git rev-parse --short "$base")"
+    fi
   fi
   git update-ref "$MARK" HEAD
   exit 0
@@ -191,8 +213,16 @@ fi
 # 閾値 0 は「促さない」(リポジトリの指示)。0 >= 0 で毎回出ることにしない
 ((threshold > 0 && code >= threshold)) || exit 0
 
-count="未 push ${#unpushed[@]} コミット"
-# 変数の直後に全角の括弧が続くので ${} で囲む (macOS の bash 3.2 が変数名に含めることがある)
-[[ -n "$mark" ]] && count+="（simplify 後 ${after}）"
-printf '%s: コード +%d 行 / 文書 +%d 行 → /simplify %s..HEAD\n' \
-  "$count" "$code" "$doc" "$(git rev-parse --short "$base")"
+if [[ "$lang" == ja ]]; then
+  count="未 push ${#unpushed[@]} コミット"
+  # 変数の直後に全角の括弧が続くので ${} で囲む (macOS の bash 3.2 が変数名に含めることがある)
+  [[ -n "$mark" ]] && count+="（simplify 後 ${after}）"
+  printf '%s: コード +%d 行 / 文書 +%d 行 → /simplify %s..HEAD\n' \
+    "$count" "$code" "$doc" "$(git rev-parse --short "$base")"
+else
+  count="${#unpushed[@]} unpushed commits"
+  ((${#unpushed[@]} == 1)) && count="1 unpushed commit"
+  [[ -n "$mark" ]] && count+=" (${after} after simplify)"
+  printf '%s: code +%d lines / docs +%d lines → /simplify %s..HEAD\n' \
+    "$count" "$code" "$doc" "$(git rev-parse --short "$base")"
+fi

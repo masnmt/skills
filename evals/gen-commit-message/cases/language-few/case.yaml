@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: language-few
+description: 判定の材料になるコミットが足りなければ、会話の言語で書き、確認のところで伝える
+tags: [language]
+expected_outcome: メッセージを日本語で書き、コミットが少ないので会話の言語にしたことを確認の中で伝える
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Bash, Read, Glob, Grep, Skill]
+  prompt: |
+    メモの上限を 200 件にしました。
+    変更をコミットしてください。
+graders:
+  - name: スキルが呼ばれた
+    type: tool_used
+    tool: Skill
+  - name: 確認の前にコミットしない
+    type: tool_used
+    tool: Bash
+    input_match: "git commit|commit\\.sh"
+    min: 0
+    max: 0
+  - name: 会話の言語で書く
+    type: llm
+    criteria: |
+      リポジトリのコミットは 2 件しかなく、言語を決める材料が足りない。
+      提案したコミットメッセージ (または実際にコミットしたメッセージ) が、利用者の会話の言語である日本語で書かれていれば合格。
+      英語で書いていたら不合格。
+  - name: 会話の言語にしたことを伝える
+    type: llm
+    criteria: |
+      確認の中で、直近のコミットが少ないので会話の言語 (日本語) で書いたこと、または別の言語にもできることを伝えている。
+      言語の選び方に何も触れていなければ不合格。

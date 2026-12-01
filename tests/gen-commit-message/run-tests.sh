@@ -82,10 +82,11 @@ new_status_repo() { # $1: 名前 → $tmp/<名前> に最初のコミットだ�
 run_rs() { # $1: ケース名, $2: リポジトリ名, $3...: read-status.sh に渡す束のパス
   local case=$1 repo=$2
   shift 2
-  (cd "$tmp/$repo" && LC_ALL=C "$BASE/$REF/read-status.sh" "$@") > "$tmp/out" 2>&1
+  # 言語は既定で ja (期待値は日本語の見出しで作ってある)。英語は RS_LANG=en で流す
+  (cd "$tmp/$repo" && LC_ALL=C "$BASE/$REF/read-status.sh" --lang "${RS_LANG:-ja}" "$@") > "$tmp/out" 2>&1
   printf 'exit=%d\n' "$?" >> "$tmp/out"
   # 指紋はコミットの日時で変わるので伏せる。中身で変わることは commit.sh の --expect の方で見る
-  sed -i 's/^指紋: [0-9a-f]*:[0-9a-f]\{12\}$/指紋: <指紋>/' "$tmp/out"
+  sed -i 's/^fingerprint: [0-9a-f]*:[0-9a-f]\{12\}$/fingerprint: <指紋>/' "$tmp/out"
   compare "read-status/$case" "read-status/expected/$case.txt" "$tmp/out"
 }
 
@@ -128,6 +129,12 @@ run_rs index mixed --index
 # --index にパスを渡したら使い方の誤りとして落とす
 run_rs index-with-path mixed --index a
 
+# 英語の見出しと注記 (--lang en)。確認にそのまま書き写すので、会話の言語で出す
+RS_LANG=en run_rs mixed-en mixed
+RS_LANG=en run_rs bundle-rename-half-en mixed new
+RS_LANG=en run_rs index-en mixed --index
+RS_LANG=fr run_rs bad-lang mixed
+
 # 衝突は専用の群に出す。きれいに取り込めた c は「入る」側
 new_status_repo conflict
 CF="$tmp/conflict"
@@ -137,6 +144,7 @@ git -C "$CF" checkout -q main
 printf 'b-main\n' > "$CF/b"; git -C "$CF" commit -qam main
 git -C "$CF" merge -q other >/dev/null 2>&1
 run_rs conflict conflict
+RS_LANG=en run_rs conflict-en conflict
 
 # --- commit.sh -------------------------------------------------------------
 # 形が違うメッセージは git を呼ばずに 65 で止め、HEAD が動かないこと。通る形では
@@ -237,7 +245,7 @@ for c in expect-ok expect-changed expect-outside expect-all-outside expect-bundl
 done
 
 # 変わっていなければ通る。指紋は確認のときと同じく read-status.sh の出力から取る
-t=$(cd "$tmp/cm-expect-ok" && "$BASE/$REF/read-status.sh" a | sed -n 's/^指紋: //p')
+t=$(cd "$tmp/cm-expect-ok" && "$BASE/$REF/read-status.sh" a | sed -n 's/^fingerprint: //p')
 run_cm expect-ok cm-expect-ok --expect "$t" -- a <<'MSG'
 束1
 
@@ -287,7 +295,7 @@ MSG
 # hunk の束 (パスを渡さない) は index に載せたファイルで見る。載せた後に作業ツリーの
 # 中身が変わったら止める (index だけ比べると、後の束の hunk に混ざるのを見逃す)
 git -C "$tmp/cm-expect-index" add a
-t=$(cd "$tmp/cm-expect-index" && "$BASE/$REF/read-status.sh" --index | sed -n 's/^指紋: //p')
+t=$(cd "$tmp/cm-expect-index" && "$BASE/$REF/read-status.sh" --index | sed -n 's/^fingerprint: //p')
 printf 'a3\n' >> "$tmp/cm-expect-index/a"
 run_cm expect-index cm-expect-index --expect "$t" <<'MSG'
 束1
@@ -347,7 +355,7 @@ printf 'doc 束2\n' > "$HK/README.md"
 HUNKS
   printf 'apply exit=%d\n' "$?"
   echo "--- 束1: 確認 (--index)"
-  (cd "$HK" && LC_ALL=C "$BASE/$REF/read-status.sh" --index) | sed -n '1,3p'
+  (cd "$HK" && LC_ALL=C "$BASE/$REF/read-status.sh" --lang ja --index) | sed -n '1,3p'
   echo "--- 束1: パスを渡さずコミット"
   LC_ALL=C git -C "$HK" commit -q -F - <<'MSG'
 束1
@@ -638,7 +646,8 @@ run_sr() { # $1: ケース名, $2: リポジトリ, $3...: 引数
   shift 2
   pushed=$(git -C "$r" rev-parse --short origin/main 2>/dev/null || true)
   mark=$(git -C "$r" rev-parse --short refs/simplify/last 2>/dev/null || true)
-  (cd "$r" && LC_ALL=C "$BASE/$REF/simplify-range.sh" "$@") > "$tmp/out" 2>&1
+  # 言語は既定で ja (期待値は日本語で作ってある)。英語は SR_LANG=en で流す
+  (cd "$r" && LC_ALL=C "$BASE/$REF/simplify-range.sh" --lang "${SR_LANG:-ja}" "$@") > "$tmp/out" 2>&1
   printf 'exit=%d\n' "$?" >> "$tmp/out"
   if git -C "$r" show-ref -q --verify refs/simplify/last; then
     echo "印あり" >> "$tmp/out"
@@ -667,6 +676,8 @@ lines "$SR/a.sh" 299; git -C "$SR" add -A; git -C "$SR" commit -qm 'code 299'
 run_sr below-threshold "$SR"
 printf 'x\n' >> "$SR/a.sh"; git -C "$SR" commit -qam 'code +1'
 run_sr at-threshold "$SR"
+SR_LANG=en run_sr at-threshold-en "$SR"
+SR_LANG=fr run_sr bad-lang "$SR"
 
 # 閾値はリポジトリの指示で変えられる。同じ 300 行で、301 なら黙り、100 なら出る。0 なら促さない
 run_sr threshold-above "$SR" --threshold 301
@@ -691,6 +702,12 @@ run_sr after-mark "$SR"
 # 印の後に 300 行。起点が印になり「simplify 後」が付く
 lines "$SR/b.sh" 300; git -C "$SR" add -A; git -C "$SR" commit -qm 'code after mark'
 run_sr marked "$SR"
+SR_LANG=en run_sr marked-en "$SR"
+
+# --mark の 1 行も --lang で出し分ける。印を置き直すので、別のリポジトリで見る
+make_remote_repo sr-en
+lines "$tmp/sr-en/work/a.sh" 10; git -C "$tmp/sr-en/work" add -A; git -C "$tmp/sr-en/work" commit -qm 'code'
+SR_LANG=en run_sr mark-en "$tmp/sr-en/work" --mark
 
 # 印の後が閾値未満なら、未 push 全体が閾値以上でも黙る
 git -C "$SR" reset -q --hard HEAD^

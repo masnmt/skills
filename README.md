@@ -11,7 +11,7 @@ Reusable skills for AI agents in software development workflows.
 
 ### gen-commit-message (コミットスキル)
 
-作業ツリーの変更を HEAD と比べ、日本語のコミットメッセージを書いて、確認を取ってからコミットします。
+作業ツリーの変更を HEAD と比べ、リポジトリの言語と様式でコミットメッセージを書いて、確認を取ってからコミットします。
 revert しやすい単位でコミットを分けることを提案し、直前のコミットの続きなら amend を提案します。
 → [ドキュメント](https://masnmt.github.io/skills/gen-commit-message/)
 

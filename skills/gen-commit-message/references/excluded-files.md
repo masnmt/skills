@@ -1,27 +1,26 @@
-# 差分を読まないファイル
+# Files whose diff is not read
 
-**ロックファイルは `git diff HEAD` の対象から外す。** 差分を取ってもそこから変更の意図は
-読み取れず、数千行のノイズで本来読むべき変更が埋もれる。
+**Leave lock files out of `git diff HEAD`.** Their diff says nothing about the intent of the change,
+and thousands of lines of noise bury the changes that should be read.
 
 `package-lock.json` `yarn.lock` `pnpm-lock.yaml` `bun.lockb` `composer.lock`
-`Gemfile.lock` `Cargo.lock` `poetry.lock` `uv.lock` `go.sum` など。
+`Gemfile.lock` `Cargo.lock` `poetry.lock` `uv.lock` `go.sum`, etc.
 
-バイナリは除外しなくてよい。`git diff` が `Binary files ... differ` の 1 行しか
-出さないので、何 MB あってもノイズにならない。
+Binary files need not be excluded. `git diff` prints only one line, `Binary files ... differ`,
+so they are not noise however many MB they are.
 
-**`git diff HEAD --stat` に実際に出てきたものだけ**を除外する。
-存在しないパスを並べても意味がない。
+Exclude **only what actually appeared in `git diff HEAD --stat`.**
+Listing paths that do not exist is pointless.
 
 ```bash
 git diff HEAD -- ':(exclude)*package-lock.json' ':(exclude)*pnpm-lock.yaml'
 ```
 
-**先頭の `*` を省かないこと。** 省くと最上位のものにしか一致せず、
-`frontend/package-lock.json` のような入れ子が除外されない (実測)。
-pathspec の `*` は `/` にも一致するので、これで深さを問わなくなる。
+**Do not drop the leading `*`.** Without it, only the top-level file matches, and nested ones such as
+`frontend/package-lock.json` are not excluded (measured).
+In a pathspec `*` also matches `/`, so this works at any depth.
 
-**除外するのは diff を読むときだけで、コミット対象からは外さない。**
+**Exclude them only when reading the diff, not from the commit.**
 
-変更詳細には、**diff ではなく原因になった変更のほうから**書く。
-「依存を更新したから `package-lock.json` が変わった」のであって、
-ロックファイルの中身は根拠にならない。
+Write the change details **from the change that caused it, not from the diff.**
+"`package-lock.json` changed because dependencies were updated"; the lock file's contents are not the basis.

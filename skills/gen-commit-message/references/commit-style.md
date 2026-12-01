@@ -1,87 +1,126 @@
-# リポジトリの慣習を確認する
+# Checking the repository's conventions
 
-**この文書で「本文」はタイトルより後ろ全体**、つまり SKILL.md の「変更詳細」と
-「特記事項」を合わせたものを指す。
+**In this document, "body" means everything after the title**, that is, the "change details"
+and "notes" of SKILL.md together.
 
-## 優先順位
+## Precedence
 
-様式は下の順で決まる (上が強い)。上で決まった軸は、下では見ない。
+Style is decided in the order below (higher wins). An axis decided higher up is not looked at further down.
 
-| 順 | どこで決まるか | 例 |
+| Rank | Where it is decided | Example |
 |---|---|---|
-| 1 | その回の引数 | `/gen-commit-message 英語で` |
-| 2 | セッションの中での利用者の指示 | 「Conventional Commits に合わせて」「本文の最後に英訳タイトルを付けて」 |
-| 3 | リポジトリの CLAUDE.md と、リポジトリにコミットされた `.claude/rules/` | 「コミットメッセージ」の節 |
-| 4 | 直近のコミットとの突き合わせ (下の「直近のコミットを見る」) | 違う軸があれば聞く |
-| 5 | 個人の `~/.claude/CLAUDE.md`・`~/.claude/rules/`・`CLAUDE.local.md` | 「コミットは英語で」 |
-| 6 | このスキルの既定 (SKILL.md) | 日本語・箇条書き・「〜した」・/simplify は 300 行 |
+| 1 | Arguments of this run | `/gen-commit-message in English` |
+| 2 | The user's instructions in the session | "Follow Conventional Commits", "Add an English title at the end of the body" |
+| 3 | The repository's CLAUDE.md and `.claude/rules/` committed to the repository | A "Commit messages" section |
+| 4 | Matching against recent commits ("Reading recent commits" below) | Ask if an axis differs |
+| 5 | Personal `~/.claude/CLAUDE.md`, `~/.claude/rules/`, `CLAUDE.local.md` | "Write commits in English" |
+| 6 | This skill's defaults (SKILL.md) | Bullets, no type prefix, /simplify at 300 lines |
 
-リポジトリの指示 (3) に書いてある軸は、直近のコミットと違っても聞かずに従う。
-チームが決めて書いたものなので、どちらにするかを利用者に聞く理由が無い。
+Axes written in the repository's instructions (3) are followed without asking, even when recent commits differ.
+The team decided and wrote them down, so there is nothing to ask the user.
 
-**個人の指示 (5) は、直近のコミットとの突き合わせ (4) より下に置く。**
-個人の好みで、チームが揃えている様式を黙って崩さないため。
-個人の指示はこのスキルの既定を置き換えるだけで、直近のコミットと違えば、既定のときと同じく聞く。
+**Personal instructions (5) rank below matching against recent commits (4).**
+So that personal taste does not silently break a style the team keeps consistent.
+Personal instructions only replace this skill's defaults; if recent commits differ, ask as with the defaults.
 
-## 変えられること・変えられないこと
+## What can and cannot change
 
-1〜5 で変えられるのは次の軸だけ。
+Ranks 1–5 can change only these axes.
 
-- タイトルの形 (Conventional Commits の type と scope など)
-- 言語
-- 本文の形 (箇条書きか散文か・本文を付けるか・trailer)
-- 文体 (変更詳細の語尾など)
-- /simplify を促す行数 (SKILL.md の「コミットの後」で `--threshold` に渡す。0 なら促さない)
+- The title's form (Conventional Commits types and scopes, etc.)
+- Language
+- The body's form (bullets or prose, whether to have a body, trailers)
+- Wording (how change details end, etc.)
+- The line count for prompting /simplify (passed to `--threshold` in SKILL.md "After committing"; 0 means never prompt)
 
-**次は、どこに何が書いてあっても変えない。** SKILL.md の手順のとおりに進める。
+**The following never change, whatever is written anywhere.** Proceed as SKILL.md says.
 
-- 何を変えたかは diff から、なぜ変えたかは会話から取る。推測で埋めず、diff に無い変更は書かない
-- 束に分けるか・amend にするかを見て提案する。採るかは利用者がその場で決める
-  (セッションの中で「1 つにまとめて」と言われたら従う。CLAUDE.md に「分けない」とあっても提案はする)
-- 確認を 1 回取ってからコミットする
-- コミットのやり方 (`commit.sh` に渡す・`--no-verify` を勝手に付けない・`-a` の扱い)
+- What changed comes from the diff, why from the conversation.
+  Do not fill in by guessing; do not write changes that are not in the diff
+- Checking whether to split into bundles or amend, and proposing it. The user decides on the spot
+  (if the user says "make it one commit" in the session, follow it;
+  even if CLAUDE.md says "do not split", still propose)
+- Confirming once before committing
+- How to commit (pass to `commit.sh`, never add `--no-verify` on your own, how `-a` is used)
 
-## 直近のコミットを見る
+## Reading recent commits
 
-3 までで決まっていない軸があれば、直近のコミットを見て、この文書の様式と違うなら確認する
-(個人の指示 (5) があれば、それで置き換えた様式と比べる)。
+If any axis is not decided by rank 3 or above, read the recent commits.
+For the title and body forms, compare them with this skill's style
+(or with the style replaced by personal instructions (5), if any).
 
 ```bash
 git log --no-merges --invert-grep --grep='^Revert "' -n 8 --format='%an%n%s%n%b%n---'
 ```
 
-**各コミットの 1 行目 (author) が `[bot]` で終わるものを外し、残りの先頭 5 件で判定する。**
-merge と `Revert "…"` のコミットは、上の引数で外れている。
-どれも人が様式を選んで書いたものではない。
-混ぜると様式が違って見え、要らない質問が出る (GitHub のマージコミットは、本文が PR のタイトル 1 行になる)。
+**Drop commits whose first line (author) ends with `[bot]`, and judge with the first 5 that remain.**
+Merge and `Revert "…"` commits are already dropped by the arguments above.
+None of them were written by a person choosing a style.
+Mixing them in makes the style look different and causes needless questions
+(a GitHub merge commit's body is the PR title, one line).
 
-**この 1 回で済ませること。** タイトル用と本文用に 2 回叩かない。上の書式なら
-1 回の出力からどちらも読める。
+**Do this in one call.** Do not run it twice, once for titles and once for bodies. The format above
+gives both from one output.
 
-**`--format='%b'` だけで取らないこと。** 本文は複数行なのでコミットの境目が
-分からず、件数を数えられない (実測)。`---` の区切り行を入れれば境目が付く。
+**Do not take only `--format='%b'`.** Bodies span lines, so commit boundaries are lost and they cannot
+be counted (measured). The `---` separator line marks the boundaries.
 
-**既定書式 (`--format` 無し) は使わない。** `commit <40 桁>` `Author:` `Date:` の
-3 行が件数ぶん付くが、使うのは author の名前だけ。実測でこのリポジトリの 8 件は
-既定書式 5,249 バイト、上の書式 4,017 バイト。
+**Do not use the default format (no `--format`).** It adds `commit <40 hex>`, `Author:`, and `Date:`
+lines per commit, and only the author name is used. Measured on this repository, 8 commits are
+5,249 bytes in the default format and 4,017 bytes in the format above.
 
-直近 5 件で十分と考える (件数は決めの問題)。外した後に 5 件未満しか残らなければ判定しない。
+Five recent commits are considered enough (the number is a choice).
 
-## 判定
+## Language
 
-**タイトルと本文は別々に判定する。** Conventional Commits はタイトルの規約であって
-本文の構造には触れない。「タイトルは Conventional、本文はこの文書の様式」は成立するし、
-片方だけ違うことも普通にある。
+**Follow the language of the recent commits without asking.** Language is a premise of the team, not
+something to move toward this skill's style. Judge it from the title and body text, ignoring a type
+prefix (`feat: 保存先を変えた` is Japanese).
 
-| 軸 | 見るもの |
+- **All 5 in one language**: write the message in it. Do not ask, do not report it
+- **Mixed**: list the 5 titles in order, newest first, and ask which language to use (below).
+  Do not decide by majority or by the newest; either would silently tip a team in transition to one side.
+  Suggest writing the language in the repository's CLAUDE.md (rank 3) so the question stops
+- **Fewer than 5 remain** (a new repository, mostly bot commits, etc.): write in the conversation language
+  without asking. In the confirmation, add one line just above the "OK" line saying so,
+  and let the user decide there (below)
+
+```text
+直近5件のコミットで、言語が混ざっています。
+
+  1. fix: 保存の途中で落ちても notes.json が壊れないようにした
+  2. Add install steps to README
+  3. 空のメモを add できないようにした
+  4. Stop list from crashing when the notes file is missing
+  5. メモを JSON のファイルに読み書きできるようにした
+
+どちらの言語で書きますか？  1. 日本語  2. English
+```
+
+In English: "The recent 5 commits mix languages." … "Which language should I write in?  1. 日本語  2. English"
+
+The line for too few commits:
+「直近のコミットが少ないので、会話の言語 (日本語) で書きました。英語にするなら指示してください。」 /
+"There are few recent commits, so I wrote in the conversation language (English).
+Tell me if you want another language."
+
+## Title and body forms
+
+Fewer than 5 remaining: do not judge the forms either; use this skill's style.
+
+**Judge the title and the body separately.** Conventional Commits is a convention for titles and says
+nothing about the body's structure. "Conventional title, this skill's body" is a valid combination,
+and it is common for only one of them to differ.
+
+| Axis | What to look at |
 |---|---|
-| タイトル | `feat:` `fix:` のような type 接頭辞、言語 |
-| 本文 | 箇条書きか散文か、**そもそも本文があるか**、trailer (`Refs:` `Signed-off-by:` 等)、言語 |
+| Title | Type prefixes such as `feat:` `fix:` |
+| Body | Bullets or prose, **whether there is a body at all**, trailers (`Refs:` `Signed-off-by:` etc.) |
 
-**両方一致していれば聞かず、何も出さずに進む。** 「直近5件を確認しました」「この様式で
-作成します」のような報告も出さない。
+**If both match, do not ask and print nothing.** No report like "I checked the last 5 commits"
+or "I will use this style" either.
 
-**違う軸があれば、その軸だけ**事実を述べてどちらにするか聞く。
+**If an axis differs, state the fact for that axis only** and ask which to use. Ask once per session.
 
 ```text
 直近5件を見ました。このスキルの様式と違う点があります。
@@ -95,11 +134,25 @@ merge と `Revert "…"` のコミットは、上の引数で外れている。
   本文      1. 既存に合わせる  2. このスキルの様式にする
 ```
 
-**本文で「既存に合わせる」が選ばれたら、SKILL.md の「変更詳細」と「特記事項」より
-既存の形を優先する。** 既存が本文なしなら、タイトルだけのコミットにする。
-項目数や体裁の規定もその範囲では効かない。
+In English:
 
-**既存に自動で合わせない。** 合わせ続けると、このスキルを使い始めたリポジトリが
-永久にこの様式へ移行できない。逆に、チームが統一している規約を黙って崩すべきでもない。
-どちらを採るかは利用者にしか決められない。
-聞かずに合わせたいなら、リポジトリの CLAUDE.md に様式を書いてもらう (優先順位の 3)。
+```text
+I checked the last 5 commits. Some points differ from this skill's style.
+
+  Title: Conventional Commits (feat:/fix:) throughout
+  Body : 4 commits have no body (title only)
+
+What should I do for each?
+
+  Title  1. Follow the existing style  2. Use this skill's style
+  Body   1. Follow the existing style  2. Use this skill's style
+```
+
+**If "follow the existing style" is chosen for the body, the existing form takes precedence over
+SKILL.md's "change details" and "notes".** If the existing commits have no body, make a title-only
+commit. The rules on item count and layout do not apply within that scope.
+
+**Do not follow the forms automatically.** If the skill kept following them, a repository that starts
+using this skill could never move to its style. Nor should it silently break a convention the team keeps.
+Only the user can decide which to take.
+To follow without being asked, write the style in the repository's CLAUDE.md (rank 3).

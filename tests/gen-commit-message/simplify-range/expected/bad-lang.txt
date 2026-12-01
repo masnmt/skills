@@ -1,0 +1,3 @@
+simplify-range.sh: --lang は ja か en: fr
+exit=2
+印なし

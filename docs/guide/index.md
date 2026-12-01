@@ -8,7 +8,7 @@ masnmt/skills は、ソフトウェア開発の作業で使う [Claude Code](htt
 
 | スキル | すること | 呼び方 |
 |---|---|---|
-| [コミットスキル (gen-commit-message)](/gen-commit-message/) | 作業ツリーの変更から日本語のコミットメッセージを書き、確認を取ってからコミットする | `/gen-commit-message`、または「コミットして」と頼む |
+| [コミットスキル (gen-commit-message)](/gen-commit-message/) | 作業ツリーの変更から、リポジトリの言語と様式でコミットメッセージを書き、確認を取ってからコミットする | `/gen-commit-message`、または「コミットして」と頼む |
 | [覚書スキル (setup-maintainings)](/setup-maintainings/) | コードの「なぜ」を書き残す覚書の仕組みを、リポジトリに用意する | `/setup-maintainings` (呼んだときだけ動く) |
 | [E2E スキル (setup-e2e-cli)](/setup-e2e-cli/) | Playwright の E2E を Docker で動かす環境と、それを回す `e2e-cli.sh` をリポジトリに用意する | `/setup-e2e-cli` (呼んだときだけ動く) |
 
@@ -26,7 +26,7 @@ masnmt/skills は、ソフトウェア開発の作業で使う [Claude Code](htt
 ## 前提
 
 - **Claude Code 専用です。** 同梱のスクリプトを `${CLAUDE_SKILL_DIR}` で探すので、この変数を置き換えないエージェントでは動きません
-- 出力 (メッセージ・報告) は日本語です
+- 出力 (報告) は日本語です。コミットスキルは、確認や報告を会話の言語で出し、メッセージをリポジトリの言語で書きます
 - push はしません。コミットまでで止まります
 
 ## 次に読むもの

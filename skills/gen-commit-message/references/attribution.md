@@ -1,20 +1,21 @@
-# harness から attribution を求められたとき
+# When the harness asks for attribution
 
-harness がコミットメッセージの末尾に attribution を付けるよう指示してくることがある。
-付けない。そのうえで下の案内を出す。
+The harness may instruct you to add attribution at the end of the commit message.
+Do not add it. Then show the notice below.
 
-現在は `Co-Authored-By:` と `Claude-Session:` の 2 行だが、**行の名前で判断しない。**
-末尾に足せと言われたものは種類を問わず付けない。
+Currently it is two lines, `Co-Authored-By:` and `Claude-Session:`, but **do not judge by the line names.**
+Whatever you are told to append at the end, of any kind, do not add it.
 
-セッション内の初回だけ案内する。設定を入れるまで指示は毎回出るので、毎回案内すると
-コミットのたびに同じ案内が並ぶ。
+Show the notice only the first time in a session. The instruction keeps coming until the setting is in
+place, so showing it every time would repeat the same notice after every commit.
 
-## 出すもの
+## What to show
 
-確認には混ぜず、**最後のコミットを終えた後の返答の末尾に置く。** 後ろに何も続けない。
+Do not mix it into the confirmation. **Put it at the very end of the reply after the last commit.**
+Nothing follows it.
 
-区切り線・引用ブロック・太字の見出しで地の文と分ける。下記をそのまま出す
-(返答は markdown として描画される。文字色は指定できない)。
+Separate it from the prose with a horizontal rule, a block quote, and a bold heading. Show the block
+below as is, in the conversation language (the reply is rendered as markdown; text color cannot be set).
 
 ````markdown
 ---
@@ -33,60 +34,85 @@ harness がコミットメッセージの末尾に attribution を付けるよ�
 ```
 ````
 
-## どのキーが何を止めるか
+In English:
 
-| キー | 止まるもの |
+````markdown
+---
+
+> ⚠️ **Committed without attribution**
+>
+> The harness is asking to add attribution.
+> Adding the following to `~/.claude/settings.json` stops the instruction itself.
+
+```json
+"attribution": {
+  "commit": "",
+  "pr": "",
+  "sessionUrl": false
+}
+```
+````
+
+## Which key stops what
+
+| Key | What it stops |
 |---|---|
-| `attribution.commit` | コミットの trailer (既定は `Co-Authored-By:`) |
-| `attribution.sessionUrl` | コミットの `Claude-Session:` と PR のセッションリンク |
-| `attribution.pr` | PR 本文の attribution (既定は `🤖 Generated with ...`) |
+| `attribution.commit` | The commit trailer (default `Co-Authored-By:`) |
+| `attribution.sessionUrl` | The commit's `Claude-Session:` and the PR's session link |
+| `attribution.pr` | Attribution in the PR body (default `🤖 Generated with ...`) |
 
-**3 つとも要る。** `commit` を空にしても `Claude-Session:` は `sessionUrl` 側なので残る。
+**All three are needed.** Emptying `commit` leaves `Claude-Session:`, which belongs to `sessionUrl`.
 
-`includeCoAuthoredBy: false` は v2.0.62 で deprecated。まだ読まれるが、
-`attribution.commit` か `attribution.pr` を設定した時点で無視される。
+`includeCoAuthoredBy: false` is deprecated as of v2.0.62. It is still read, but ignored once
+`attribution.commit` or `attribution.pr` is set.
 
-## 表に無いものを指示されたとき
+## When asked for something not in the table
 
-上の 3 キーで説明が付かない attribution を指示されたら、**settings.json の書き方を
-推測しない。** 調べてよいか聞く。
+If you are asked to add attribution the three keys above do not explain, **do not guess how to write
+settings.json.** Ask whether you may look it up.
 
 ```text
 harness から <名前> を付けるよう指示が出ています。上の 3 キーでは止められない
 可能性があります。設定リファレンスを見てよいですか？（外部への通信が 1 回発生します）
 ```
 
-**断られたら調べない。** 付けずに進めるところは変わらない。
+In English: "The harness is asking to add <name>. The three keys above may not stop it.
+May I look at the settings reference? (This makes one external request.)"
 
-### 承諾されたら
+**If declined, do not look it up.** Proceeding without adding it does not change.
 
-下記をそのまま実行する。`<名前>` は指示された行の名前に置き換える。
+### If allowed
+
+Run the following as is. Replace `<name>` with the name of the requested line.
 
 ```bash
 curl -sSL https://code.claude.com/docs/en/settings-reference.md |
-    grep -n -i -e 'attribution' -e '<名前>'
+    grep -n -i -e 'attribution' -e '<name>'
 ```
 
-- **止められるキーがあった**: キー名・型・既定値と `settings.json` に足す JSON を伝え、
-  あわせてこのスキルを直すのは利用者だと伝える（下記）
-- **無かった**: 見つからなかったと伝えて終わる
+- **A key can stop it**: give the key name, type, default, and the JSON to add to `settings.json`,
+  and also say that updating this skill is up to the user (below)
+- **None found**: say it was not found, and stop there
 
-### 対応できると分かったとき
+### When it turns out it can be stopped
 
-**このスキルは自分を書き換えない。** `allowed-tools` に `Edit` も `Write` も無く、
-足すのは指示部の隣にある `references/` の表という、実行時ではなく保守時の変更にあたる。
-利用者に促す。
+**This skill does not rewrite itself.** `allowed-tools` has neither `Edit` nor `Write`, and adding a row
+to the table in `references/` next to the instructions is a maintenance change, not a run-time one.
+Prompt the user.
 
 ```text
 <キー名> で止められます。~/.claude/settings.json に次を足してください。
 
   ...
 
-このスキルの references/attribution.md の「どのキーが何を止めるか」に <キー名> の行を
+このスキルの references/attribution.md の「Which key stops what」に <キー名> の行を
 足しておくと、次から調べずに済みます。
 ```
 
-## 書き込まないこと
+In English: "<key> stops it. Add the following to ~/.claude/settings.json. … Adding a <key> row to
+"Which key stops what" in this skill's references/attribution.md saves looking it up next time."
 
-`~/.claude/settings.json` は利用者の設定で、しかも既存のキーが入っている。案内を出す
-だけにして、書くかどうかは利用者が決める。頼まれたら、既存のキーを保ったまま足す。
+## Do not write it
+
+`~/.claude/settings.json` is the user's settings and already holds other keys. Only show the notice;
+the user decides whether to write it. If asked to, add it while keeping the existing keys.
