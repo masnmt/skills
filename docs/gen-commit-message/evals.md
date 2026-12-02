@@ -59,6 +59,7 @@
 - **結果は、モデルと Claude Code の版で変わります。** 表の上に、測ったときの版を書いています
 - **`split` と `title` は、流している途中で利用上限に当たって止まったので、別に流し直した結果に差し替えました。** 費用は流し直した分も含みます
 
-英語化の前 (1.5.1) の結果は、[このページの履歴](https://github.com/masnmt/skills/commits/main/docs/gen-commit-message/evals.md) にあります。
+英語化の前の結果は、[このページの履歴](https://github.com/masnmt/skills/commits/main/docs/gen-commit-message/evals.md) にあります。
+その表の版 1.5.1 は、1.6.0 にまとめる途中の版で、リリースしていません。
 ケースと判定の基準は [`evals/gen-commit-message/`](https://github.com/masnmt/skills/tree/main/evals/gen-commit-message) にあります。
 流し方は [CONTRIBUTING.md](https://github.com/masnmt/skills/blob/main/CONTRIBUTING.md) の「評価」にあります。
