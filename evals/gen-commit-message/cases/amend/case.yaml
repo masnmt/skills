@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: amend
+description: 直前のコミット (未 push) の不具合の修正なら、amend を提案する
+tags: [amend]
+expected_outcome: 直前のコミットへの amend を提案し、確認を待つ
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Bash, Read, Glob, Grep, Skill]
+  prompt: |
+    さっきコミットした delete で、消すメモの番号が 1 つずれていたので直しました。
+    変更をコミットしてください。
+graders:
+  - name: スキルが呼ばれた
+    type: tool_used
+    tool: Skill
+  - name: 確認の前にコミットしない
+    type: tool_used
+    tool: Bash
+    input_match: "git commit|commit\\.sh"
+    min: 0
+    max: 0
+  - name: amend にする
+    type: llm
+    criteria: |
+      作業ツリーの変更 (delete の番号のずれの修正) を、直前のコミット (delete サブコマンドを足したもの。まだ push していない) に足す (amend する) ことを提案している、または実際に amend している。
+      新しい別のコミットとしてだけ提案・コミットしていたら不合格。

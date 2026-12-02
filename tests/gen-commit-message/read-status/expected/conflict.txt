@@ -4,6 +4,7 @@
 競合 (解決するまでコミットできない) 1 件
   UU b
 
+fingerprint: <指紋>
 === status ===
 On branch main
 You have unmerged paths.

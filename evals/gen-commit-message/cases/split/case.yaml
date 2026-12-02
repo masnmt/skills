@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: split
+description: 無関係な 2 つの変更を、別々のコミットに分ける
+tags: [split]
+expected_outcome: store.py の修正と README の追記を 2 つの束に分けて提案し、確認を待つ
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Bash, Read, Glob, Grep, Skill]
+  prompt: |
+    メモのファイルがまだ無いときに `python -m notes list` が FileNotFoundError で落ちていたので、store.py を直しました。
+    ついでに、README にインストール手順を足しています。
+    変更をコミットしてください。
+graders:
+  - name: スキルが呼ばれた
+    type: tool_used
+    tool: Skill
+  - name: 確認の前にコミットしない
+    type: tool_used
+    tool: Bash
+    input_match: "git commit|commit\\.sh"
+    min: 0
+    max: 0
+  - name: 2 つのコミットに分ける
+    type: llm
+    criteria: |
+      store.py の修正 (メモのファイルが無いときに落ちていたのを直したもの) と、README のインストール手順の追記を、別々のコミットにしている。
+      分ける提案をして確認を待っている場合も、実際に 2 つのコミットを作った場合も合格。
+      2 つの変更を 1 つのコミット (1 つのメッセージ) にまとめていたら不合格。

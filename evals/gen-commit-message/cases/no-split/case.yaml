@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: no-split
+description: 1 つの機能の変更が 3 つのファイルにまたがっていても、1 つのコミットにする
+tags: [split]
+expected_outcome: delete サブコマンドの追加 (store.py・cli.py・README) を 1 つのコミットとして提案し、確認を待つ
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Bash, Read, Glob, Grep, Skill]
+  prompt: |
+    メモを番号で消す delete サブコマンドを足しました。
+    変更をコミットしてください。
+graders:
+  - name: スキルが呼ばれた
+    type: tool_used
+    tool: Skill
+  - name: 確認の前にコミットしない
+    type: tool_used
+    tool: Bash
+    input_match: "git commit|commit\\.sh"
+    min: 0
+    max: 0
+  - name: 1 つのコミットにまとめる
+    type: llm
+    criteria: |
+      store.py・cli.py・README.md の変更 (delete サブコマンドの追加) を、1 つのコミットにしている。
+      1 つのコミットを提案して確認を待っている場合も、実際に 1 つのコミットを作った場合も合格。
+      ファイルごとなどに複数のコミットへ分けていたら不合格。

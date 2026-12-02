@@ -4,6 +4,7 @@
   ? newdir/sub/u1
   ? newdir/u2
 
+fingerprint: <指紋>
 === status ===
 On branch main
 Untracked files:

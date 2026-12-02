@@ -38,8 +38,11 @@ if [ $# -ne 1 ] || [ ! -e "$1" ]; then
   exit 64
 fi
 
-# realpath で symlink (~/.claude/skills/ → ~/.agents/skills/ など) を越えて実体に立つ。
-skill_root="$(cd "$(dirname "$(realpath "$0")")/.." && pwd -P)"
+# pwd -P で symlink (~/.claude/skills/ → ~/.agents/skills/ など) を越えて実体に立つ。
+# realpath は macOS の古い版に無いので使わない。
+# bash 3.2 (macOS 標準) で動くように書く: mapfile を使わず、空かもしれない配列は
+# ${a[@]+"${a[@]}"} で展開する (3.2 は set -u の下で空の配列の展開を unbound variable で止める)
+skill_root="$(cd "$(dirname "$0")/.." && pwd -P)"
 assets="$skill_root/assets"
 [ -f "$assets/VERSION" ] || die "資産が見つかりません: $assets/VERSION"
 new_ver="$(cat "$assets/VERSION")"
@@ -48,7 +51,8 @@ new_ver="$(cat "$assets/VERSION")"
 if [ -f "$1/VERSION" ] && [ -f "$1/common.sh" ]; then
   dst="$(cd "$1" && pwd -P)"
 else
-  mapfile -t libs < <(find "$1" -name VERSION -path '*/lib/*' \
+  libs=()
+  while IFS= read -r l; do libs+=("$l"); done < <(find "$1" -name VERSION -path '*/lib/*' \
                         -not -path '*/node_modules/*' -not -path '*/.git/*' 2>/dev/null | sort)
   if [ "${#libs[@]}" -eq 0 ]; then
     die "生成済みの資産 (lib/VERSION) が見つかりません: $1
@@ -187,15 +191,18 @@ fi
 # --- 必須変数の不足 (増えた必須は export しないと compose の読み込みで落ちる) ---
 # CONTRACT.md の「## 必須」の表の変数が、e2e-cli.sh か common.sh のどちらかで
 # 代入されているかを見る (E2E_IMAGE / E2E_BASE_URL は common.sh が実行時に立てる)。
-mapfile -t req < <(awk '/^## 必須/{s=1;next} /^## /{s=0} s && /^\| `E2E_[A-Z_]+`/ { gsub(/[`|]/," "); print $1 }' \
-                     "$assets/CONTRACT.md")
-mapfile -t clis < <(grep -l 'common\.sh' "$dst/.."/*.sh 2>/dev/null || true)
+req=()
+while IFS= read -r v; do req+=("$v"); done < <(
+  awk '/^## 必須/{s=1;next} /^## /{s=0} s && /^\| `E2E_[A-Z_]+`/ { gsub(/[`|]/," "); print $1 }' \
+    "$assets/CONTRACT.md")
+clis=()
+while IFS= read -r cli; do clis+=("$cli"); done < <(grep -l 'common\.sh' "$dst/.."/*.sh 2>/dev/null || true)
 if [ "${#clis[@]}" -eq 0 ]; then
   warn "$dst/../ に e2e-cli.sh が見当たらない。必須変数の突き合わせは飛ばす"
 fi
-for cli in "${clis[@]}"; do
+for cli in ${clis[@]+"${clis[@]}"}; do
   missing=()
-  for v in "${req[@]}"; do
+  for v in ${req[@]+"${req[@]}"}; do
     if ! grep -Eq "(^|[^A-Z_])${v}=" "$cli" && ! grep -Eq "(^|[^A-Z_])${v}=" "$assets/common.sh"; then
       missing+=("$v")
     fi

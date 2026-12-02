@@ -1,0 +1,2 @@
+read-status.sh: --lang は ja か en: fr
+exit=2

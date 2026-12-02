@@ -1,5 +1,6 @@
 変更なし
 
+fingerprint: <指紋>
 === status ===
 On branch main
 nothing to commit, working tree clean

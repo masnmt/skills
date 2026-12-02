@@ -2,10 +2,12 @@
 # コミットに入る状態を読む。「確認」の直前と、未追跡ファイルを git add した後に呼ぶ。
 #
 # 使い方:
-#   read-status.sh                 # 変更を全部入れるとき (git commit -a 相当)
-#   read-status.sh <パス>...        # 束のパスを渡すとき (git commit -- <パス> 相当)
-#   read-status.sh --index         # hunk の束のとき (パスを渡さない git commit 相当)
+#   read-status.sh [--lang ja|en]                 # 変更を全部入れるとき (git commit -a 相当)
+#   read-status.sh [--lang ja|en] <パス>...        # 束のパスを渡すとき (git commit -- <パス> 相当)
+#   read-status.sh [--lang ja|en] --index         # hunk の束のとき (パスを渡さない git commit 相当)
 #
+# --lang は群の見出しと注記の言語 (既定は en)。会話の言語に合わせて渡す。確認にそのまま
+# 書き写すので、会話が日本語なのに英語の見出しが出ないようにする。
 # stdout:
 #   このコミットに入る <n> 件
 #     <記号> <パス>
@@ -13,8 +15,13 @@
 #   今回は入らない <n> 件
 #     <記号> <パス>
 #   （空行）
+#   fingerprint: <指紋>
 #   === status ===
 #   <git status -uall の出力>
+#
+# fingerprint は、このコミットに入る中身の指紋 (fingerprint.sh)。言語によらず同じ見出しで出す。確認には書き写さず、コミットのときに
+# commit.sh --expect に渡す。確認の後に作業ツリーが変わっていたら、commit.sh が止める。
+# パスと記号だけでは、確認の後に中身が書き換わっても同じ一覧が出て気付けない。
 #
 # 群の分け方は「コミットに入るか」で、git status の節 (ステージ済み/未ステージ) では
 # ない。パスを渡さなければ追跡下の変更が全部入り、渡せばそのパスだけが入る。
@@ -37,9 +44,44 @@
 #
 # 終了ステータス:
 #   0         読めた (変更が無くても 0)
-#   2         --index にパスを渡した (使い方の誤り)
+#   2         --index にパスを渡した・--lang の値が違う (使い方の誤り)
 #   それ以外  git status の失敗 (リポジトリの外など)
 set -eu
+
+lang=en
+if [[ "${1:-}" == "--lang" ]]; then
+  case "${2:-}" in
+    ja | en) lang=$2 ;;
+    *)
+      echo "read-status.sh: --lang は ja か en: ${2:-}" >&2
+      exit 2
+      ;;
+  esac
+  shift 2
+fi
+
+# 見出しと注記。確認にそのまま書き写されるので、会話の言語で出す
+if [[ "$lang" == ja ]]; then
+  L_IN="このコミットに入る"
+  L_OUT="今回は入らない"
+  L_CONFLICT="競合 (解決するまでコミットできない)"
+  L_NONE="変更なし"
+  L_EMPTY="このコミットに入るものがありません"
+  N_UNTRACKED=" (未追跡。git add が要る)"
+  N_INDEX=" (index に載せた分だけが入る。作業ツリーの残りは入らない)"
+  N_PARTIAL=" (一部だけステージ済みだが、作業ツリーの全部が入る)"
+  N_RENAME_HALF=" (束のパスに改名の片方しか無い。コミットには元と先の両方を渡すこと)"
+else
+  L_IN="Goes into this commit"
+  L_OUT="Not this time"
+  L_CONFLICT="Conflicts (cannot commit until resolved)"
+  L_NONE="No changes"
+  L_EMPTY="Nothing goes into this commit"
+  N_UNTRACKED=" (untracked; needs git add)"
+  N_INDEX=" (only what is in the index goes in; the rest of the working tree does not)"
+  N_PARTIAL=" (partly staged, but the whole working tree version goes in)"
+  N_RENAME_HALF=" (only one side of the rename is in the bundle paths; pass both to the commit)"
+fi
 
 mode=worktree
 if [[ "${1:-}" == "--index" ]]; then
@@ -104,7 +146,7 @@ while IFS= read -r -d '' entry; do
 
   if [[ "$x" == '?' ]]; then
     if in_commit "$path" "$@"; then
-      incoming+=("? $shown (未追跡。git add が要る)")
+      incoming+=("? $shown$N_UNTRACKED")
     else
       excluded+=("? $shown")
     fi
@@ -116,7 +158,7 @@ while IFS= read -r -d '' entry; do
     if [[ "$x" == ' ' ]]; then
       excluded+=("$y $shown")
     elif [[ "$x" != ' ' && "$y" != ' ' ]]; then
-      incoming+=("$x $shown (index に載せた分だけが入る。作業ツリーの残りは入らない)")
+      incoming+=("$x $shown$N_INDEX")
     else
       incoming+=("$x $shown")
     fi
@@ -127,7 +169,7 @@ while IFS= read -r -d '' entry; do
   note=""
   # index と作業ツリーの両方に変更があるもの。入る側だけ注記する
   if [[ "$x" != ' ' && "$y" != ' ' ]]; then
-    note=" (一部だけステージ済みだが、作業ツリーの全部が入る)"
+    note=$N_PARTIAL
   fi
 
   if (($# == 0)); then
@@ -144,7 +186,7 @@ while IFS= read -r -d '' entry; do
     if ((hits == 2)); then
       incoming+=("$mark $shown$note")
     elif ((hits == 1)); then
-      incoming+=("$mark $shown$note (束のパスに改名の片方しか無い。コミットには元と先の両方を渡すこと)")
+      incoming+=("$mark $shown$note$N_RENAME_HALF")
     else
       excluded+=("$mark $shown")
     fi
@@ -161,26 +203,35 @@ done < <(git status --porcelain=v1 -uall -z)
 print_group() { # $1: 見出し, $2...: 行
   local label="$1"
   shift
-  printf '%s %d 件\n' "$label" "$#"
+  if [[ "$lang" == ja ]]; then
+    printf '%s %d 件\n' "$label" "$#"
+  else
+    printf '%s: %d\n' "$label" "$#"
+  fi
   printf '  %s\n' "$@"
   printf '\n'
 }
 
 if ((${#incoming[@]} == 0 && ${#excluded[@]} == 0 && ${#unmerged[@]} == 0)); then
-  printf '変更なし\n\n'
+  printf '%s\n\n' "$L_NONE"
 else
   if ((${#incoming[@]})); then
-    print_group "このコミットに入る" "${incoming[@]}"
+    print_group "$L_IN" "${incoming[@]}"
   else
-    printf 'このコミットに入るものがありません\n\n'
+    printf '%s\n\n' "$L_EMPTY"
   fi
   if ((${#excluded[@]})); then
-    print_group "今回は入らない" "${excluded[@]}"
+    print_group "$L_OUT" "${excluded[@]}"
   fi
   if ((${#unmerged[@]})); then
-    print_group "競合 (解決するまでコミットできない)" "${unmerged[@]}"
+    print_group "$L_CONFLICT" "${unmerged[@]}"
   fi
 fi
 
+if [[ "$mode" == index ]]; then
+  printf 'fingerprint: %s\n' "$("$(dirname "$0")/fingerprint.sh" --index)"
+else
+  printf 'fingerprint: %s\n' "$("$(dirname "$0")/fingerprint.sh" "$@")"
+fi
 echo "=== status ==="
 git -c advice.statusHints=false status -uall

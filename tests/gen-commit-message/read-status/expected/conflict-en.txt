@@ -1,0 +1,18 @@
+Goes into this commit: 1
+  M c
+
+Conflicts (cannot commit until resolved): 1
+  UU b
+
+fingerprint: <指紋>
+=== status ===
+On branch main
+You have unmerged paths.
+
+Changes to be committed:
+	modified:   c
+
+Unmerged paths:
+	both modified:   b
+
+exit=0

@@ -1,0 +1,3 @@
+Simplified range: 1 commit → /code-review <origin/main>..HEAD
+exit=0
+印あり

@@ -91,7 +91,8 @@ fi
 # 拾うので、他の場所にテンプレートとして増えると、束を分ける経路が黙って壊れる
 # (束1 のメッセージで全部入る。終了コード 0)
 note "guard grep (git commit -a / commit.sh -a / git add -A が想定の 2 ファイルの外に無いこと)"
-ga_hits=$(grep -lE '(git commit|commit\.sh)( --amend)? -a|git add -A' "${RUNTIME_MD[@]}" |
+# commit.sh はテンプレートで `"…/commit.sh" --expect <指紋> -a` と書くので、閉じ引用符と --expect を挟んでも拾う
+ga_hits=$(grep -lE '(git commit|commit\.sh"?)( --expect [^ ]+)?( --amend)? -a|git add -A' "${RUNTIME_MD[@]}" |
   grep -vxF -e SKILL.md -e references/commit-amend.md)
 if [ -n "$ga_hits" ]; then
   printf '  %s\n' "$ga_hits"

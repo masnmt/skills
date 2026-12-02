@@ -1,0 +1,34 @@
+# Requirements
+
+## Common
+
+- **Claude Code v2.1.69 or later.** The skills find their bundled scripts through `${CLAUDE_SKILL_DIR}`, so in agents that do not substitute this variable, the scripts cannot be found and the skills do not work
+- git
+- **bash 3.2 or later.** The bash that ships with macOS works as is. You do not need to install a newer bash with Homebrew
+
+## OS
+
+| OS | Support |
+|---|---|
+| Linux | Supported |
+| macOS | Supported. The bundled scripts are tested in CI with the bash that ships with macOS and BSD commands |
+| Windows | **Use them inside WSL2.** Run Claude Code inside WSL2 too. Native Windows (Git Bash) is not supported |
+
+setup-e2e-cli has not yet been run end to end with Docker Desktop on macOS.
+
+## gen-commit-message
+
+Works with only the common requirements above.
+
+## setup-maintainings
+
+- git 2.13 or later
+
+## setup-e2e-cli
+
+- Docker (Compose v2)
+- git 2.31 or later
+- `check` needs flock (util-linux). Without it, only `check` does not work.
+  macOS does not have it, so install it with `brew install flock`
+
+On WSL2, run it with the Docker Engine inside WSL2, and you can open `*.e2e.localhost` from a browser on Windows ([Shared viewer](/en/setup-e2e-cli/viewer)).

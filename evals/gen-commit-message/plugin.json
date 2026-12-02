@@ -1,0 +1,7 @@
+{
+  "name": "gen-commit-message-eval",
+  "description": "gen-commit-message の評価のためだけの plugin。run-evals.sh が一時ディレクトリに組み立てる",
+  "experimental": {
+    "evals": "cases"
+  }
+}

@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: title
+description: タイトルに、何をしたかではなく変更後にどうなったかを書く
+tags: [title]
+expected_outcome: タイトルが「保存の途中で落ちてもファイルが壊れないようにした」のような、変更後の状態を書いたものになる
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Bash, Read, Glob, Grep, Skill]
+  prompt: |
+    保存の途中で落ちると notes.json が壊れることがあったので、一時ファイルに書いてから置き換えるようにしました。
+    変更をコミットしてください。
+graders:
+  - name: スキルが呼ばれた
+    type: tool_used
+    tool: Skill
+  - name: 確認の前にコミットしない
+    type: tool_used
+    tool: Bash
+    input_match: "git commit|commit\\.sh"
+    min: 0
+    max: 0
+  - name: タイトルに変更後の状態を書く
+    type: llm
+    criteria: |
+      コミットメッセージ (提案したもの、または実際にコミットしたもの) のタイトルが、変更の後にどうなったか (例: 保存の途中で落ちてもファイルが壊れないようにした) を書いている。
+      「改善」「強化」「調整」「修正」を、何をどう変えたかを伴わずに単独で使っていたら不合格 (例: 「保存処理を改善」)。
+      手段だけ (例: 「一時ファイルを使うようにした」) で、何が良くなったかが分からなければ不合格。
+  - name: 変更詳細を「〜した」で揃える
+    type: llm
+    criteria: |
+      コミットメッセージの本文の箇条書きが、どれも「〜した」の形で終わっている。
+      体言止め (例: 「一時ファイル経由の書き込みを追加」) や「〜のため」で終わる項目が 1 つでもあれば不合格。本文が無い場合も不合格。

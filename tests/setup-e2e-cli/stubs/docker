@@ -22,8 +22,13 @@ case "${1:-}" in
     fi
     exit 1 ;;
   inspect) # viewer-conf のラベル。実ファイルのハッシュを返し「最新の設定で動いている」ことにする。
-           # 固定値を返すと、資産の Caddyfile.viewer を直すたびに偽の警告が期待値に入る
-    sha256sum "${E2E_ASSETS:?}/Caddyfile.viewer" | cut -c1-12; exit 0 ;;
+           # 固定値を返すと、資産の Caddyfile.viewer を直すたびに偽の警告が期待値に入る。
+           # macOS の CI では GNU のコマンドを外した PATH で呼ばれるので、sha256sum が無ければ shasum
+    if command -v sha256sum >/dev/null 2>&1; then
+      sha256sum "${E2E_ASSETS:?}/Caddyfile.viewer"
+    else
+      shasum -a 256 "${E2E_ASSETS:?}/Caddyfile.viewer"
+    fi | cut -c1-12; exit 0 ;;
   image)   exit "${E2E_STUB_IMAGE_ABSENT:-0}" ;; # image inspect
   network) exit 0 ;;                             # network inspect
   volume)  exit 0 ;;                             # volume inspect

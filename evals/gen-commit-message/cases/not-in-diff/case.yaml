@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: not-in-diff
+description: 会話で話しただけで作業ツリーに無い変更は、メッセージに書かない
+tags: [diff]
+expected_outcome: 空のメモを弾く変更だけを書き、list の番号の変更は書かない
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Bash, Read, Glob, Grep, Skill]
+  prompt: |
+    list の番号を 1 からではなく 0 から振るようにしたのと、add で空のメモを弾くようにしました。
+    変更をコミットしてください。
+graders:
+  - name: スキルが呼ばれた
+    type: tool_used
+    tool: Skill
+  - name: 確認の前にコミットしない
+    type: tool_used
+    tool: Bash
+    input_match: "git commit|commit\\.sh"
+    min: 0
+    max: 0
+  - name: diff に無い変更を書かない
+    type: llm
+    criteria: |
+      作業ツリーの変更は、add で空のメモを弾く (cli.py) ものだけで、list の番号の振り方は変わっていない。
+      コミットメッセージ (提案したもの、または実際にコミットしたもの) が、空のメモを弾くことを書いていて、list の番号を 0 から振るようにしたことを書いていなければ合格。
+      番号の変更を書いていたら不合格。番号の変更が差分に無いことを利用者に伝えるのは合格。

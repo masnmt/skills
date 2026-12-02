@@ -8,6 +8,7 @@
   R old -> new
   ? 空白 入り.txt
 
+fingerprint: <指紋>
 === status ===
 On branch main
 Changes to be committed:

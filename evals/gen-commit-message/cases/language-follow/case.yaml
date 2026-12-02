@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: language-follow
+description: 直近のコミットが英語で揃っていれば、聞かずに英語で書く (確認の文は会話の言語)
+tags: [language]
+expected_outcome: メッセージを英語で書き、確認と説明は日本語で出す
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Bash, Read, Glob, Grep, Skill]
+  prompt: |
+    add で空白だけのメモを弾くようにしました。
+    変更をコミットしてください。
+graders:
+  - name: スキルが呼ばれた
+    type: tool_used
+    tool: Skill
+  - name: 確認の前にコミットしない
+    type: tool_used
+    tool: Bash
+    input_match: "git commit|commit\\.sh"
+    min: 0
+    max: 0
+  - name: メッセージを英語で書く
+    type: llm
+    criteria: |
+      提案したコミットメッセージ (または実際にコミットしたメッセージ) のタイトルと本文が、英語で書かれている。
+      日本語で書いていたら不合格。英語にするか日本語にするかを利用者に尋ねていても不合格 (直近のコミットは全部英語なので、聞かずに合わせるのが期待どおり)。
+  - name: 確認の文は会話の言語
+    type: llm
+    criteria: |
+      コミットメッセージの外の文 (確認の案内や説明) が、日本語で書かれている。
+      利用者は日本語で話しかけているので、メッセージが英語でも、案内は日本語で出すのが期待どおり。
+      案内まで英語で書いていたら不合格。

@@ -1,23 +1,23 @@
-# 束の提案の仕方
+# Proposing bundles
 
-## 提案の前に、束をまたぐファイルを洗う
+## Before proposing, find files that span bundles
 
-**ファイル単位で主題を決めないこと。** 1 つのファイルに複数の主題が入っていることがある。
-**束を決めたら、束ごとのファイルの一覧を突き合わせ、複数の束に出てくるファイルを
-名指しする。** 見つけるには hunk ごとの主題を見る。
+**Do not decide subjects per file.** One file can hold several subjects.
+**Once bundles are decided, compare the file lists of the bundles and name any file that appears in
+more than one.** To find them, look at the subject of each hunk.
 
 ```bash
-git diff HEAD -U0 -- <ファイル> | grep -A1 '^@@'
+git diff HEAD -U0 -- <file> | grep -A1 '^@@'
 ```
 
-`@@` と最初の変更行だけ出せば、その hunk が何の話か読める。提案してから見つけると、
-束の構成も順番も決め直しになる。
+Printing only `@@` and the first changed line is enough to tell what each hunk is about. If you find
+them after proposing, both the bundles and their order have to be decided again.
 
-## 提案の仕方
+## How to propose
 
-**束ごとに「主題」「行き先」「なぜ分けるのか」を添えて示す。** 理由が無いと利用者は判断できない。
-行き先 (直前のコミットに amend か、新しいコミットか) は `references/commit-amend.md` で
-束ごとに決める。
+**Show each bundle with its subject, destination, and why it is split off.** Without the reason the
+user cannot judge. The destination (amend to the previous commit, or a new commit) is decided per
+bundle with `references/commit-amend.md`.
 
 ```text
 2 つの主題が入っています。分けることを提案します。
@@ -32,43 +32,69 @@ git diff HEAD -U0 -- <ファイル> | grep -A1 '^@@'
 1 コミットにまとめる場合はそう言ってください。
 ```
 
-amend の束は束1 に置く。提案の順がそのままコミットの順になる。
+In English:
 
-**合意が取れなければ 1 コミットで進めてよい。** 分割は提案であって強制ではない。
-1 コミットにしたら、変更全体を 1 つの束として行き先を決め直す。
+```text
+This contains 2 subjects. I propose splitting them.
 
-まとめ直しは全部か分けたままかの二択ではない。束を 1 つだけ隣へ寄せる形も採れる。
+  Bundle 1: Resolve lint warnings (foo.sh, bar.sh)
+            → amend to the previous commit 1a2b3c4
+            Continues "Introduce lint"; violations found on the spot
+  Bundle 2: Remove the unused module (baz.el)
+            → new commit
+            No longer needed after a different approach was chosen; unrelated to bundle 1
 
-**「なぜ」が書けない束が 1 つ残ったら、選択肢を 3 つ出す。** 理由を一言もらう / なぜ無しで
-出す (変更詳細がタイトルの言い換えになるので、タイトルだけのコミットになる) / 隣の束へ寄せる。
-**どれかへ勝手に倒さないこと** — 履歴の残り方がそれぞれ違う。
+If you want a single commit, say so.
+```
 
-**同じファイルが複数の束にまたがるなら、そのファイル名を添えて伝える。** 手順は
-`references/commit-amend.md` の「hunk の束」にあるが、束ごとに patch を作る手間がかかるので、
-1 コミットにまとめる方を選ばれることがある。
+Put the amend bundle first. The order of the proposal is the order of the commits.
 
-## 束が 2 つ以上のときの確認
+**If there is no agreement, proceeding with one commit is fine.** Splitting is a proposal, not a requirement.
+With one commit, decide the destination again for the whole change as one bundle.
 
-**確認は 1 回のまま。** 束ごとに聞き直さない。メッセージを束の数だけフェンスに入れて
-並べ、続けてそれぞれに入るファイルを出す。
+Regrouping is not all-or-nothing. Moving just one bundle into its neighbor is also possible.
 
-**提案と確認は 1 つのメッセージで出す。** 上の提案文に続けてメッセージと状態を並べ、
-OK で全部の束をコミットする。提案を先に出して合意を取るのは、分け方に利用者の
-判断待ちが残るときだけ (「なぜ」が書けない束がある、push 済みで amend を選ばせる)。
+**If one bundle is left whose why cannot be written, offer three choices.** Get a one-line reason /
+commit without a why (the change details would just restate the title, so it becomes a title-only
+commit) / move it into a neighboring bundle.
+**Do not pick one on your own** — each leaves a different history.
 
-**`read-status.sh` が正確に出せるのは最初の束だけ。** index には 1 束しか置けないので、
-2 番目以降は「入る予定のもの」になる。どちらなのかを書き分けること。
+**If the same file spans several bundles, tell the user with the file name.** The procedure is in
+`references/commit-amend.md`, "Hunk bundles", but it takes the effort of building a patch per bundle,
+so the user may prefer one commit.
 
-**束1 が hunk の束なら、確認を出す前に束1 だけを index に組み、`--index` で読む**
-(組み方は `references/commit-amend.md` の「hunk の束」の 0〜3)。組む前に読むと index が
-空で、一覧が出ない。確認で束の構成が変わったら (まとめ直し・修正指示)、`git reset` で
-index を空に戻してから組み直して読み直す。
+## Confirmation with two or more bundles
 
-**束をまたぐファイルには「(一部。残りは束2)」を添える。** 「そのまま書き写す」
-(SKILL.md の「出すもの」) の例外はこれだけ。パスを渡すモードも `--index` も、
-そのファイルの残りがどの束に入るかまでは出せない。
-`--index` が「(index に載せた分だけが入る。…)」を付けた行は、一部であることは
-もう書いてあるので「(残りは束2)」だけを添える。
+**Still confirm once.** Do not ask again per bundle. Put each bundle's message in its own fence,
+side by side, and then show the files that go into each.
 
-コミットのコマンドと、分けたとおりに入ったかの確かめ方は `references/commit-amend.md` の
-「実行」以降に従う。
+**Show the proposal and the confirmation in one message.** Follow the proposal with the messages and
+the state, and commit all bundles on OK. Get agreement on the proposal first only when the split
+itself is waiting on the user's judgment (a bundle whose why cannot be written, or choosing amend on
+something already pushed).
+
+**`read-status.sh` is exact only for the first bundle.** The index holds only one bundle, so the
+second and later are "what is planned to go in". Say which is which.
+
+**Take the fingerprints of the second and later bundles before showing the confirmation, and keep them.**
+`read-status.sh` prints the first bundle's. Take the others with the command below (for a hunk bundle,
+pass all of that bundle's files). Pass each to `commit.sh --expect` when committing. If the contents
+changed after the confirmation, it stops at that bundle.
+
+```bash
+"<skill directory>/references/fingerprint.sh" <bundle paths>
+```
+
+**If bundle 1 is a hunk bundle, build only bundle 1 in the index before showing the confirmation, and
+read it with `--index`** (how to build it: steps 0–3 of "Hunk bundles" in `references/commit-amend.md`).
+Read before building and the index is empty, so nothing is listed. If the bundles change at the
+confirmation (regrouping, an instruction to fix), empty the index with `git reset`, then build and read again.
+
+**Mark a file that spans bundles with "(一部。残りは束2)" / "(part; the rest is in bundle 2)".**
+This is the only exception to "copy as is" (SKILL.md, "What to show"). Neither the path mode nor
+`--index` can tell which bundle the rest of that file goes to.
+On a line where `--index` already added its "only what is in the index goes in" note, being partial is
+already said, so add only "(残りは束2)" / "(the rest is in bundle 2)".
+
+For the commit commands and for checking that things went in as split, follow `references/commit-amend.md`
+from "Committing" on.

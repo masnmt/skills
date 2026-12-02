@@ -1,49 +1,53 @@
-# スキル自身への指摘の出し方
+# How to report feedback on the skill itself
 
-この実行で詰まったところを、コミットの報告の最後に出すときに読む。
-出すかどうかの決まりは SKILL.md の「スキル自身への指摘」にある。
+Read this when reporting, at the end of the commit report, where this run got stuck.
+Whether to report is decided in SKILL.md, "Feedback on the skill itself".
 
-## 書き方
+## How to write
 
-- 1 件は 3 段落。`直す先:` / `起きたこと:` / `直し方:` で始める。
-  段落の間は空行で区切る。起きたことと直し方は、文がいくつになってもよい
-- **直す先はスキルの中のパスで書く** (`references/commit-amend.md「hunk の束」`)。
-  入れた先の絶対パス (`~/.claude/skills/…`) にしない。入れる場所は利用者ごとに違う
-- **作業中のリポジトリと利用者を特定できるものを書かない。**
-  指摘はフォームでスキルの管理者へ送られ、作業中のリポジトリの外へ出る。
-  当たるのは、リポジトリ・案件・顧客や取引先・人の名前、
-  作業中のリポジトリのファイル名・ブランチ名・コミットメッセージ、
-  社内の URL・ホスト名・パス、メールアドレス・アカウント ID。
-  エラー文やコマンドを写すときは、その語だけを伏せ、残りは原文のまま写す
-  (`<作業中のリポジトリのファイル>` `<社内のホスト>` のように)。
-  秘密 (パスワード・トークン・秘密鍵) はどこにも写さない
-- 2 件目からは `---` の行を挟んで、同じ枠に続ける
+- One item is three paragraphs, starting with `直す先:` / `起きたこと:` / `直し方:`
+  (in English: `Where to fix:` / `What happened:` / `How to fix:`).
+  Separate the paragraphs with blank lines. What happened and how to fix may be any number of sentences
+- **Write where to fix as a path inside the skill** (`references/commit-amend.md "Hunk bundles"`).
+  Not the absolute path where it is installed (`~/.claude/skills/…`); that differs per user
+- **Do not write anything that identifies the working repository or the user.**
+  Feedback is sent to the skill's maintainer through a form and leaves the working repository.
+  This covers names of repositories, projects, customers or partners, and people;
+  the working repository's file names, branch names, and commit messages;
+  internal URLs, host names, and paths; email addresses and account IDs.
+  When copying an error message or command, mask only those words and keep the rest verbatim
+  (`<file in the working repository>`, `<internal host>`).
+  Never copy secrets (passwords, tokens, private keys) anywhere
+- From the second item on, continue in the same box after a `---` line
 
-## 出す前に確かめる
+## Check before showing
 
-枠の中身を `feedback-check.sh` に渡す。作業中のリポジトリや利用者を特定できそうなものを拾い、行番号を付けて出す。
-作業中のリポジトリで流す (名前を git から取る)。
+Pass the box's content to `feedback-check.sh`. It picks up anything that might identify the working
+repository or the user, with line numbers.
+Run it in the working repository (it takes names from git).
 
 ```bash
-bash "<スキルのディレクトリ>/references/feedback-check.sh" [<語>...] <<'FEEDBACK'
-（枠の中身）
+bash "<skill directory>/references/feedback-check.sh" [<words>...] <<'FEEDBACK'
+(box content)
 FEEDBACK
 ```
 
-- `<語>` には、環境から取れない固有名を渡す。この作業で目にした案件名・顧客名など
-- 拾った行は伏せて流し直す。残してよいのは、外の人が読んでも特定できないと判断したもの (`http://localhost` など) だけ
-- 終了 0 なら何も拾っていない
+- For `<words>`, pass proper nouns not available from the environment,
+  such as project or customer names seen in this work
+- Mask the lines it picked up and run it again.
+  Leave only what you judge cannot identify anyone when read by outsiders (`http://localhost`, etc.)
+- Exit 0 means nothing was picked up
 
-## 出すもの
+## What to show
 
-見出し・枠・最後の 1 行は下記のとおりに出す。
-枠に入れるのは、段落が繋がったり崩れたりせず、そのままフォームに貼れるようにするため。
+Show the heading, the box, and the last line exactly as below, in the conversation language.
+The box keeps paragraphs from joining or breaking, so it can be pasted into the form as is.
 
 ````markdown
 ## スキル:gen-commit-message自身への指摘
 
 ```text
-直す先: references/commit-amend.md「hunk の束」
+直す先: references/commit-amend.md「Hunk bundles」
 
 起きたこと: （この実行で何が起きたか）
 
@@ -56,4 +60,25 @@ FEEDBACK
 ```
 
 以上を https://forms.gle/2Eny2q2nKpQ6o8TZ6 で報告してください。
+````
+
+In English:
+
+````markdown
+## Feedback on gen-commit-message itself
+
+```text
+Where to fix: references/commit-amend.md "Hunk bundles"
+
+What happened: (what happened in this run)
+
+How to fix: (how to fix it)
+
+---
+
+Where to fix: (second item)
+…
+```
+
+Please report the above at https://forms.gle/2Eny2q2nKpQ6o8TZ6
 ````

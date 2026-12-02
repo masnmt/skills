@@ -1,0 +1,38 @@
+# Introduction
+
+masnmt/skills is a collection of [Claude Code](https://code.claude.com/) skills for software development work.
+A skill is a set of instructions that Claude Code reads (`SKILL.md`) and scripts called from those instructions.
+With the [skills](https://github.com/vercel-labs/skills) CLI, you pick only the skills you want by name and install them.
+
+## Skills
+
+| Skill | What it does | How to call it |
+|---|---|---|
+| [Commit skill (gen-commit-message)](/en/gen-commit-message/) | Writes a commit message from the working tree's changes in the repository's language and style, and commits after you confirm | `/gen-commit-message`, or ask it to "commit this" |
+| [Notes skill (setup-maintainings)](/en/setup-maintainings/) | Sets up notes in a repository to record the "why" behind the code | `/setup-maintainings` (runs only when called) |
+| [E2E skill (setup-e2e-cli)](/en/setup-e2e-cli/) | Sets up in a repository an environment that runs Playwright E2E tests in Docker, and `e2e-cli.sh` to run them | `/setup-e2e-cli` (runs only when called) |
+
+The names follow a rule.
+
+- **`gen-*`** skills write text each time you use them (commit messages, etc.)
+- **`setup-*`** skills place a setup in a repository, and later update it with the same skill
+
+The names are hard to say, so this documentation calls gen-commit-message the "**commit skill**", setup-maintainings together with the skill it deploys into a repository to write notes the "**notes skill**", and setup-e2e-cli together with the E2E setup it generates the "**E2E skill**".
+
+Calling any skill with an argument makes it an instruction for that run (`/gen-commit-message write it in English`, etc.).
+
+**Install both the notes skill and the E2E skill, and their effects multiply** ([Using them together](./combine)).
+
+## Prerequisites
+
+- **Claude Code only.** The skills find their bundled scripts through `${CLAUDE_SKILL_DIR}`, so they do not work in agents that do not substitute this variable
+- The notes skill and the E2E skill report in Japanese. The commit skill gives confirmations and reports in the conversation language, and writes messages in the repository's language
+- They do not push. They stop at the commit
+
+## What to read next
+
+- [Using them together](./combine)
+- [Installation](./install)
+- [Requirements](./requirements)
+- [Feedback](./feedback) — how to send the "feedback on the skill itself" that a skill outputs at the end of a run
+- [Glossary](./glossary) — terms used in this documentation
