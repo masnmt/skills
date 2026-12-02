@@ -145,11 +145,12 @@ export default defineConfig({
     config(md) {
       // 最初の h1 の開きタグの直後に <span class="page-label"> を出す。ページの h1 には書かない。
       // ここで自動で差し込むので、ページを足しても書き忘れない。
-      // タブの名前は VitePress が h1 のトークンから取るので、出力の段で足せば混ざらない
+      // タブの名前は VitePress が h1 のトークンから取るので、出力の段で足せば混ざらない。
+      // 検索の索引は描いた HTML の h1 から取るので、索引のために描くとき (env.forSearch) は足さない
       const open = md.renderer.rules.heading_open
       md.renderer.rules.heading_open = (tokens, idx, options, env, self) => {
         const html = open ? open(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options)
-        if (tokens[idx].tag !== 'h1' || env.pageLabelDone) return html
+        if (tokens[idx].tag !== 'h1' || env.pageLabelDone || env.forSearch) return html
         env.pageLabelDone = true
         const found = sectionOf(env.relativePath)
         if (!found) return html
@@ -213,6 +214,13 @@ export default defineConfig({
     search: {
       provider: 'local',
       options: {
+        // h1 の上の表示 (「gen-commit-message v1.6.0」「全体のガイド」) を索引に入れない。
+        // 入れると検索結果のタイトルが「GuideInstallation」のように繋がる。中身は VitePress 1.6.4 の既定の描き方と同じ
+        _render(src, env, md) {
+          env.forSearch = true
+          const html = md.render(src, env)
+          return env.frontmatter?.search === false ? '' : html
+        },
         locales: {
           root: {
             translations: {
