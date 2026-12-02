@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { defineConfig, type DefaultTheme } from 'vitepress'
 
 // スキルの版は skills/<名前>/SKILL.md の frontmatter の metadata.version だけにある (CONTRIBUTING.md の「版」)。
@@ -18,7 +18,8 @@ const versionOf = (skill: string) => {
 
 // 節の表。日本語 (root、/skills/) と英語 (/skills/en/) の両方のナビ・サイドバー・h1 の上の表示・タブの名前を、ここから作る。
 // 行き先は言語によらず同じで、英語は頭に /en が付くだけなので、2 つを別々に書かない。
-// ページを足したら、日本語と英語のページを置き、pages に [ページ, 日本語の文言, 英語の文言] を 1 行足す。文言はページの h1 と同じにする。
+// ページを足したら、日本語と英語のページを置き、pages に [ページ, 日本語の文言, 英語の文言] を 1 行足す。
+// 文言はページの h1 と同じにする。ただし各節の先頭 (index) の行は「概要」「Overview」のままにする (h1 はスキルの呼び方)。
 // スキルの節は name に呼び方を持ち、版を並べる (英語の呼び方は commit skill・notes skill・E2E skill。利用者の決定)。
 // ガイドの節は name がそのまま表示になる
 type Lang = 'ja' | 'en'
@@ -88,6 +89,19 @@ const sections: Section[] = [
     ],
   },
 ]
+
+// 表と、節のディレクトリにあるページのファイルが合わなければ build を止める。
+// 表に足し忘れたページはどちらのサイドバーにも出ず、打ち間違えた行き先は 404 になるが、
+// VitePress の dead link の検査は themeConfig のリンクを見ないので、ここで止めないと気付けない
+for (const s of sections) {
+  const want = s.pages.map(([page]) => `${page || 'index'}.md`).sort()
+  for (const dir of [s.dir, `en/${s.dir}`]) {
+    const have = readdirSync(new URL(`../${dir}/`, import.meta.url)).filter((f) => f.endsWith('.md')).sort()
+    if (want.join(' ') !== have.join(' ')) {
+      throw new Error(`config.mts の節の表と docs/${dir}/ のページが合わない (表: ${want.join(' ')} / ファイル: ${have.join(' ')})`)
+    }
+  }
+}
 
 const prefixOf = (lang: Lang) => (lang === 'en' ? '/en' : '')
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
