@@ -55,7 +55,7 @@ The notes are committed to the same repository as the code.
 `MAINTAININGS/`, `.claude/skills/edit-maintainings/`, and `.claude/skills/MAINTAINING/edit-maintainings.md` (the origin and design record) are added at the project root, and a guardrail is added to `CLAUDE.md`.
 `MAINTAININGS/` is also added to other directories as needed.
 
-<LayoutDiagram kind="normal" lang="en" />
+<LayoutDiagram kind="normal" />
 
 ### Layered layout
 
@@ -68,7 +68,7 @@ Neither notes files nor notes commits go into the original repository, and it ca
 
 This layout fits when you want to keep the notes only within the team for a public repository, or when the repository isn't public but you don't want to clutter an existing repository.
 
-<LayoutDiagram kind="layer" lang="en" />
+<LayoutDiagram kind="layer" />
 
 The mechanism is just this: create another git dir (where git keeps history, usually `.git/`) and point it at the same directory with `core.worktree`.
 That is combined with `.git/info/exclude`, an alias (`git mt`), and pre-commit hooks.

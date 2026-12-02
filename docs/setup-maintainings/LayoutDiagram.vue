@@ -2,11 +2,16 @@
 // 覚書スキルの通常構成とレイヤー構成の図。
 // 同じディレクトリを、どの git がどう見ているかを並べる。文字が主体なので SVG にせず、
 // 狭い画面では縦に積む。色は VitePress のテーマの変数から取り、ライトとダークの両方で読めるようにする。
-// 英語のページ (docs/en/setup-maintainings/) からは lang="en" で使う。文言は下の t にだけ置く
-const props = withDefaults(defineProps<{ kind: 'normal' | 'layer'; lang?: 'ja' | 'en' }>(), { lang: 'ja' })
+// 英語のページ (docs/en/setup-maintainings/) からも同じものを読む。文言は下の t にだけ置き、
+// ページの言語 (locales のキー) で選ぶ
+import { computed } from 'vue'
+import { useData } from 'vitepress'
 
-const t = {
-  ja: {
+const props = defineProps<{ kind: 'normal' | 'layer' }>()
+const { localeIndex } = useData()
+
+const t = computed(() => ({
+  root: {
     memo: '覚書',
     guard: 'ガードレール',
     skill: '覚書スキル',
@@ -54,27 +59,27 @@ const t = {
     captionB1: ' handles only the original repository\'s files, ',
     captionB2: ' handles only the notes, and they push to different places.',
   },
-}[props.lang]
+}[localeIndex.value === 'en' ? 'en' : 'root']))
 
 type Entry = { path: string; owner: 'code' | 'memo'; note?: string }
 
-const files: Entry[] = props.kind === 'layer'
+const files = computed<Entry[]>(() => props.kind === 'layer'
   ? [
       { path: 'src/', owner: 'code' },
       { path: 'README.md', owner: 'code' },
       { path: 'CLAUDE.md', owner: 'code' },
-      { path: 'MAINTAININGS/', owner: 'memo', note: t.memo },
-      { path: '.claude/rules/maintainings.md', owner: 'memo', note: t.guard },
-      { path: '.claude/skills/edit-maintainings/', owner: 'memo', note: t.skill },
+      { path: 'MAINTAININGS/', owner: 'memo', note: t.value.memo },
+      { path: '.claude/rules/maintainings.md', owner: 'memo', note: t.value.guard },
+      { path: '.claude/skills/edit-maintainings/', owner: 'memo', note: t.value.skill },
     ]
   : [
       { path: '.git/', owner: 'code', note: 'git dir' },
       { path: 'src/', owner: 'code' },
       { path: 'README.md', owner: 'code' },
-      { path: 'CLAUDE.md', owner: 'memo', note: t.writeGuard },
-      { path: 'MAINTAININGS/', owner: 'memo', note: t.memo },
-      { path: '.claude/skills/edit-maintainings/', owner: 'memo', note: t.skill },
-    ]
+      { path: 'CLAUDE.md', owner: 'memo', note: t.value.writeGuard },
+      { path: 'MAINTAININGS/', owner: 'memo', note: t.value.memo },
+      { path: '.claude/skills/edit-maintainings/', owner: 'memo', note: t.value.skill },
+    ])
 </script>
 
 <template>

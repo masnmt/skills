@@ -37,7 +37,7 @@ You can't move from the standard layout to the layered layout. The notes would s
 
 The notes are committed to the same repository as the code.
 
-<LayoutDiagram kind="normal" lang="en" />
+<LayoutDiagram kind="normal" />
 
 - The guardrail goes in `CLAUDE.md` in the parent directory of `MAINTAININGS/`. It is read every session, so it works even during work where the skill wasn't called
 - Only `CLAUDE.md` may refer to `MAINTAININGS/`. The README, other documents, and code comments don't refer to it
@@ -51,7 +51,7 @@ Neither notes files nor notes commits go into the public side.
 - When, for a **public repository**, you want to share the notes only within the team
 - When you **don't want to clutter an existing repository**. For example, you can't get agreement to add notes files or commits, you don't have permission to add them, or you don't want notes in the history
 
-<LayoutDiagram kind="layer" lang="en" />
+<LayoutDiagram kind="layer" />
 
 ::: tip It works with git alone
 No extra tools or servers are needed. It uses only standard git features.
