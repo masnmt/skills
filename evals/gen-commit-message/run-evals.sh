@@ -47,7 +47,7 @@ jq -n --arg model "$model" --arg version "$version" \
 # --allow-tools Bash: スキルは git とスクリプトを Bash で呼ぶ。評価の sandbox の中で動く
 # --trust-plugin: 一時ディレクトリは毎回別の場所なので、初回の確認が毎回出る
 # --threshold 0: 合否はこのスクリプトでは決めない。点数は result.json と表で見る
-# --max-cost-usd 15: 全ケースを 3 回ずつ流すと 9 ドルほど (2026-12-01、既定のモデル)。引数で渡せば上書きする
+# --max-cost-usd 15: 11 ケースを 3 回ずつ流すと 11 ドルほど (2026-12-01、既定のモデル)。引数で渡せば上書きする
 cost=(--max-cost-usd 15)
 for a in "$@"; do
   case "$a" in --max-cost-usd|--max-cost-usd=*) cost=() ;; esac
