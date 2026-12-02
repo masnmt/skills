@@ -1,18 +1,35 @@
 <script setup lang="ts">
 // トップの「導入方法」のカード。スキルのカードの前に 1 行で置き、最初に目に入る導線にする。
 // 見た目は VitePress の features のカードに揃え、横幅だけを全幅にする。
-import { withBase } from 'vitepress'
+// 文言と行き先はトップの言語 (locales のキー) で選ぶ。テーマの slot に差し込むので、言語を切り替えても
+// 作り直されないことがあり、computed で引く
+import { computed } from 'vue'
+import { useData, withBase } from 'vitepress'
+
+const { localeIndex } = useData()
+const t = computed(() => ({
+  root: {
+    link: '/guide/install',
+    title: '導入方法',
+    details: 'skills CLI の 1 行で、3 つのスキルをまとめて入れられます。アップデートとアンインストールの手順もここにあります。',
+    more: '導入方法へ',
+  },
+  en: {
+    link: '/en/guide/install',
+    title: 'Installation',
+    details: 'Install all three skills with a single skills CLI command. Updating and uninstalling are covered there too.',
+    more: 'Go to Installation',
+  },
+}[localeIndex.value === 'en' ? 'en' : 'root']))
 </script>
 
 <template>
   <div class="InstallCard">
     <div class="container">
-      <a class="card" :href="withBase('/guide/install')">
-        <h2 class="title">導入方法</h2>
-        <p class="details">
-          skills CLI の 1 行で、3 つのスキルをまとめて入れられます。アップデートとアンインストールの手順もここにあります。
-        </p>
-        <p class="link-text">導入方法へ <span aria-hidden="true">→</span></p>
+      <a class="card" :href="withBase(t.link)">
+        <h2 class="title">{{ t.title }}</h2>
+        <p class="details">{{ t.details }}</p>
+        <p class="link-text">{{ t.more }} <span aria-hidden="true">→</span></p>
       </a>
     </div>
   </div>
