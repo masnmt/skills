@@ -1,0 +1,74 @@
+# skills
+
+[English](README.md) | 日本語
+
+ソフトウェア開発の作業で使う、Claude Code 向けのスキル集です。
+使い方の詳しい説明は [ドキュメント](https://masnmt.github.io/skills/) にあります。
+覚書スキルと E2E スキルは、両方入れると効き目が掛け算になります
+([組み合わせて使う](https://masnmt.github.io/skills/guide/combine))。
+
+## スキル
+
+### gen-commit-message (コミットスキル)
+
+作業ツリーの変更を HEAD と比べ、リポジトリの言語と様式でコミットメッセージを書いて、確認を取ってからコミットします。
+revert しやすい単位でコミットを分けることを提案し、直前のコミットの続きなら amend を提案します。
+→ [ドキュメント](https://masnmt.github.io/skills/gen-commit-message/)
+
+### setup-maintainings (覚書スキル)
+
+コードの「なぜ」を書き残す覚書の仕組みを、リポジトリに用意します。
+agent に長期の保守を任せていて、「なぜこうなっているか」が失われて困った経験がある人向けです。
+覚書を書くスキルを展開し、公開範囲と構成を聞いてから、リポジトリに合わせる作業まで進めます。
+構成は、覚書をコードと同じリポジトリに置くか、別の private repo に持って同じ作業ツリーに重ねるかを選びます。
+重ねる方は、公開しているリポジトリや、既存のリポジトリを汚したくないときに向きます。
+→ [ドキュメント](https://masnmt.github.io/skills/setup-maintainings/)
+
+### setup-e2e-cli (E2E スキル)
+
+Playwright の E2E を Docker で動かす環境と、それを回す `e2e-cli.sh` をリポジトリに用意します。
+既存の compose の構成を実測してから資産を置きます。
+E2E は `run` / `ui` / `report` と、コミットの後に裏で回す `check` で回します。
+→ [ドキュメント](https://masnmt.github.io/skills/setup-e2e-cli/)
+
+## 経緯
+
+3 つとも、作者が業務で使いながら育ててきたものを、個人の dotfiles から移したスキルです。
+gen-commit-message は 2026 年 4 月に Claude Code のカスタムコマンド (`commands/`) として書き始め、6 月からはスキルとして dotfiles で管理してきました。
+E2E スキルと覚書スキルは、2026 年 9 月から業務のリポジトリで使い続けています。
+公開前に何にぶつかって直してきたかは、各スキルの変更記録の末尾の「前史」にあります
+([gen-commit-message](skills/gen-commit-message/CHANGELOG.md)・[setup-maintainings](skills/setup-maintainings/CHANGELOG.md)・[setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md))。
+
+## インストール
+
+[skills](https://github.com/vercel-labs/skills) CLI で、スキルを名前で指定して入れます。
+
+```sh
+npx skills add masnmt/skills --skill gen-commit-message
+npx skills add masnmt/skills --skill setup-maintainings -g
+npx skills add masnmt/skills --skill setup-e2e-cli -g
+```
+
+入れる先のエージェントを聞かれたら Claude Code を選びます。
+アップデートとアンインストールは [導入方法](https://masnmt.github.io/skills/guide/install) にあります。
+
+## 動作環境
+
+Claude Code v2.1.69 以降・git・bash 3.2 以降 (macOS 標準の bash で動きます)。setup-e2e-cli には Docker (Compose v2) も要ります。
+Linux と macOS で使えます。Windows では WSL2 の中で使います。
+詳しくは [動作環境](https://masnmt.github.io/skills/guide/requirements) にあります。
+
+## 指摘の報告
+
+各スキルは、実行で詰まったところがあると、報告の最後に「スキル:<名前>自身への指摘」を出します。
+[フォーム](https://forms.gle/2Eny2q2nKpQ6o8TZ6) で、スキルを選んで指摘をそのまま貼ってください。
+作業中のリポジトリや利用者を特定できるものは書かないよう指示し、出す前に検査もさせています。
+送る前に一度読んでください ([指摘の報告](https://masnmt.github.io/skills/guide/feedback))。
+
+## 開発
+
+スキルの直し方・版の付け方・テストの流し方は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
+
+## ライセンス
+
+[MIT](LICENSE)

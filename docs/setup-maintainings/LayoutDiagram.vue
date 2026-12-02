@@ -2,81 +2,138 @@
 // 覚書スキルの通常構成とレイヤー構成の図。
 // 同じディレクトリを、どの git がどう見ているかを並べる。文字が主体なので SVG にせず、
 // 狭い画面では縦に積む。色は VitePress のテーマの変数から取り、ライトとダークの両方で読めるようにする。
+// 英語のページ (docs/en/setup-maintainings/) からも同じものを読む。文言は下の t にだけ置き、
+// ページの言語 (locales のキー) で選ぶ
+import { computed } from 'vue'
+import { useData } from 'vitepress'
+
 const props = defineProps<{ kind: 'normal' | 'layer' }>()
+const { localeIndex } = useData()
+
+const t = computed(() => ({
+  root: {
+    memo: '覚書',
+    guard: 'ガードレール',
+    skill: '覚書スキル',
+    writeGuard: 'ガードレールを書く',
+    hidden: '見えない',
+    normalLabel: '通常構成の図',
+    normalHead: 'が見るもの (コード、覚書まわり両方)',
+    normalFoot: 'コードも覚書も、同じ履歴・同じコミットに入る',
+    normalRemote: 'push 先: 1 つの repo',
+    chipCode: 'コード',
+    chipMemo: '覚書まわり',
+    layerLabel: 'レイヤー構成の図',
+    codeHead: 'が見るもの (コード側)',
+    codeFootA: '覚書は ',
+    codeFootB: ' で隠れる。コード側の pre-commit フックが、覚書の存在が漏れるコミットを止める',
+    codeRemote: 'push 先: public repo や 既存 private repo',
+    memoHead: 'が見るもの (覚書まわり)',
+    memoFoot: 'コード側のファイルは、覚書レイヤーの exclude で隠れる。持ち物以外のコミットはフックが止める',
+    memoRemote: 'push 先: 覚書 repo (private)',
+    captionA: '1 つのディレクトリを、2 つの git が別々の持ち物として見ています。',
+    captionB1: ' は元のリポジトリのファイルだけを、',
+    captionB2: ' は覚書だけを扱い、push 先も別々です。',
+  },
+  en: {
+    memo: 'notes',
+    guard: 'guardrail',
+    skill: 'notes skill',
+    writeGuard: 'guardrail written here',
+    hidden: 'hidden',
+    normalLabel: 'Diagram of the standard layout',
+    normalHead: 'sees (both code and notes)',
+    normalFoot: 'Code and notes go into the same history and the same commits',
+    normalRemote: 'push to: one repo',
+    chipCode: 'code',
+    chipMemo: 'notes',
+    layerLabel: 'Diagram of the layered layout',
+    codeHead: 'sees (code side)',
+    codeFootA: 'Notes are hidden by ',
+    codeFootB: '. The code side\'s pre-commit hook stops commits that would reveal the notes',
+    codeRemote: 'push to: a public repo or an existing private repo',
+    memoHead: 'sees (notes)',
+    memoFoot: 'Code files are hidden by the notes layer\'s exclude. A hook stops commits of anything it does not own',
+    memoRemote: 'push to: the notes repo (private)',
+    captionA: 'Two git repositories see one directory as separate sets of files.',
+    captionB1: ' handles only the original repository\'s files, ',
+    captionB2: ' handles only the notes, and they push to different places.',
+  },
+}[localeIndex.value === 'en' ? 'en' : 'root']))
 
 type Entry = { path: string; owner: 'code' | 'memo'; note?: string }
 
-const files: Entry[] = props.kind === 'layer'
+const files = computed<Entry[]>(() => props.kind === 'layer'
   ? [
       { path: 'src/', owner: 'code' },
       { path: 'README.md', owner: 'code' },
       { path: 'CLAUDE.md', owner: 'code' },
-      { path: 'MAINTAININGS/', owner: 'memo', note: '覚書' },
-      { path: '.claude/rules/maintainings.md', owner: 'memo', note: 'ガードレール' },
-      { path: '.claude/skills/edit-maintainings/', owner: 'memo', note: '覚書スキル' },
+      { path: 'MAINTAININGS/', owner: 'memo', note: t.value.memo },
+      { path: '.claude/rules/maintainings.md', owner: 'memo', note: t.value.guard },
+      { path: '.claude/skills/edit-maintainings/', owner: 'memo', note: t.value.skill },
     ]
   : [
       { path: '.git/', owner: 'code', note: 'git dir' },
       { path: 'src/', owner: 'code' },
       { path: 'README.md', owner: 'code' },
-      { path: 'CLAUDE.md', owner: 'memo', note: 'ガードレールを書く' },
-      { path: 'MAINTAININGS/', owner: 'memo', note: '覚書' },
-      { path: '.claude/skills/edit-maintainings/', owner: 'memo', note: '覚書スキル' },
-    ]
+      { path: 'CLAUDE.md', owner: 'memo', note: t.value.writeGuard },
+      { path: 'MAINTAININGS/', owner: 'memo', note: t.value.memo },
+      { path: '.claude/skills/edit-maintainings/', owner: 'memo', note: t.value.skill },
+    ])
 </script>
 
 <template>
-  <figure v-if="kind === 'normal'" class="ld" aria-label="通常構成の図">
+  <figure v-if="kind === 'normal'" class="ld" :aria-label="t.normalLabel">
     <div class="box view">
-      <div class="head"><code>git</code> が見るもの (コード、覚書まわり両方)</div>
+      <div class="head"><code>git</code> {{ t.normalHead }}</div>
       <ul>
         <li v-for="f in files" :key="f.path" :class="f.owner"><code>{{ f.path }}</code><span v-if="f.note" class="note">{{ f.note }}</span></li>
       </ul>
-      <div class="foot">コードも覚書も、同じ履歴・同じコミットに入る</div>
-      <div class="remote">push 先: 1 つの repo</div>
+      <div class="foot">{{ t.normalFoot }}</div>
+      <div class="remote">{{ t.normalRemote }}</div>
     </div>
     <div class="legend">
-      <span class="chip code">コード</span>
-      <span class="chip memo">覚書まわり</span>
+      <span class="chip code">{{ t.chipCode }}</span>
+      <span class="chip memo">{{ t.chipMemo }}</span>
     </div>
   </figure>
 
-  <figure v-if="kind === 'layer'" class="ld" aria-label="レイヤー構成の図">
+  <figure v-if="kind === 'layer'" class="ld" :aria-label="t.layerLabel">
     <div class="views">
       <div class="box view code">
-        <div class="head"><code>git</code> が見るもの (コード側)</div>
+        <div class="head"><code>git</code> {{ t.codeHead }}</div>
         <ul>
           <li><code>.git/</code><span class="note">git dir</span></li>
-          <li class="off"><code>.git/layers/</code><span class="note">見えない</span></li>
+          <li class="off"><code>.git/layers/</code><span class="note">{{ t.hidden }}</span></li>
           <li v-for="f in files" :key="f.path" :class="{ off: f.owner !== 'code' }">
             <code>{{ f.path }}</code>
-            <span v-if="f.owner !== 'code'" class="note">見えない</span>
+            <span v-if="f.owner !== 'code'" class="note">{{ t.hidden }}</span>
           </li>
         </ul>
-        <div class="foot">覚書は <code>.git/info/exclude</code> で隠れる。コード側の pre-commit フックが、覚書の存在が漏れるコミットを止める</div>
-        <div class="remote">push 先: public repo や 既存 private repo</div>
+        <div class="foot">{{ t.codeFootA }}<code>.git/info/exclude</code>{{ t.codeFootB }}</div>
+        <div class="remote">{{ t.codeRemote }}</div>
       </div>
       <div class="box view memo">
-        <div class="head"><code>git mt</code> が見るもの (覚書まわり)</div>
+        <div class="head"><code>git mt</code> {{ t.memoHead }}</div>
         <ul>
-          <li class="off"><code>.git/</code><span class="note">見えない</span></li>
+          <li class="off"><code>.git/</code><span class="note">{{ t.hidden }}</span></li>
           <li><code>.git/layers/maintainings.git</code><span class="note">git dir</span></li>
           <li v-for="f in files" :key="f.path" :class="{ off: f.owner !== 'memo' }">
             <code>{{ f.path }}</code>
-            <span v-if="f.owner !== 'memo'" class="note">見えない</span>
+            <span v-if="f.owner !== 'memo'" class="note">{{ t.hidden }}</span>
           </li>
         </ul>
-        <div class="foot">コード側のファイルは、覚書レイヤーの exclude で隠れる。持ち物以外のコミットはフックが止める</div>
-        <div class="remote">push 先: 覚書 repo (private)</div>
+        <div class="foot">{{ t.memoFoot }}</div>
+        <div class="remote">{{ t.memoRemote }}</div>
       </div>
     </div>
     <div class="legend">
-      <span class="chip code">コード</span>
-      <span class="chip memo">覚書まわり</span>
+      <span class="chip code">{{ t.chipCode }}</span>
+      <span class="chip memo">{{ t.chipMemo }}</span>
     </div>
     <figcaption>
-      1 つのディレクトリを、2 つの git が別々の持ち物として見ています。<br>
-      <code>git</code> は元のリポジトリのファイルだけを、<code>git mt</code> は覚書だけを扱い、push 先も別々です。
+      {{ t.captionA }}<br>
+      <code>git</code>{{ t.captionB1 }}<code>git mt</code>{{ t.captionB2 }}
     </figcaption>
   </figure>
 </template>

@@ -111,7 +111,8 @@ evals/gen-commit-message/table.sh evals/gen-commit-message/results/<日時>
 ```
 
 - スキルの `SKILL.md` か `references/` を変えたら、リリースの前に流し、`table.sh` の出力で [評価のページ](docs/gen-commit-message/evals.md) の表を貼り替える。CI では流さない (流すたびに費用が掛かり、アカウントの認証が要るため)
-- 費用は、今ログインしている Claude Code のアカウントに掛かる。全ケースで 9 ドルほど (2026-12-01、`claude-opus-5-5`)。`run-evals.sh` は既定で `--max-cost-usd 15` を付ける
+- 費用は、今ログインしている Claude Code のアカウントに掛かる。11 ケースで 11 ドルほど (2026-12-01、`claude-opus-5-5`)。`run-evals.sh` は既定で `--max-cost-usd 15` を付ける
+- 利用上限などで止まった run があると、`run-evals.sh` が知らせる。そのケースだけを `--case <名前>` で流し直し、`result.json` の該当するケースを差し替え、流し直した分の `costUsd` を最上位の `costUsd` に足してから `table.sh` に渡す (表の費用はそこから取る)。`--case` は 1 回に 1 つのパターンしか効かない (2 回渡すと後のものだけ、`[st]*` のような文字の集合は当たらない)
 - 要るもの: Claude Code 2.1.269 以降・jq。Linux (WSL2 を含む) では bubblewrap と socat も要る。評価はスキルの Bash を sandbox の中で動かし、無ければどの run も始まらない (`run-evals.sh` が先に止める)
 - ケースは `cases/<名前>/` に、`case.yaml` (指示と判定) と `scaffold.sh` (評価用のリポジトリを作る) を置く。`description` は 1 行で書く。表の「見ること」になる
 - 判定の「確認の前にコミットしない」は、何もしなかった run でも通る。実行できなかった run は、`run-evals.sh` が知らせ、`table.sh` が 0 点として数える
@@ -124,3 +125,12 @@ cd docs && npm ci && npm run dev
 
 `docs/` の VitePress です。main に入ると `docs.yml` が GitHub Pages に出します。
 各スキルの版は、build のたびに `SKILL.md` から読みます。ドキュメントの側には書きません。
+
+ドキュメントと README は、日本語と英語の両方を持ちます。**日本語が正で、英語は日本語から訳します。**
+
+- 日本語のページは `docs/<節>/`、英語のページは `docs/en/<節>/` に、同じ名前で置く (VitePress の locales。日本語が `/skills/`、英語が `/skills/en/`)
+- **日本語のページを直したら、同じ PR で英語のページも直す。** ページを足したら、両方の言語のページを置き、`docs/.vitepress/config.mts` の節の表に、日本語と英語の文言を並べて 1 行足す。ナビとサイドバーは、その表から両方の言語のものが作られる。表とページのファイルが合わなければ build が止まる
+- ページが 1 対 1 かは `tests/docs/` が見る。訳の中身のずれは見られない
+- 日本語のページがドキュメントの外のファイルを `<!--@include: …-->` で取り込んでいたら (E2E スキルの「環境変数の契約」は資産の `CONTRACT.md`)、英語のページにはその訳を書き、`<!-- source: <元のパス> <git hash-object> -->` を 1 行で書く。印が無いか、元が変わると `tests/docs/` が落ちるので、訳を直してハッシュも直す
+- README は `README.md` (英語) と `README.ja.md` (日本語) の両方を直す
+- 英語での呼び方は commit skill・notes skill・E2E skill。覚書スキルと E2E スキルの出力は日本語なので、英語のページでも出力の例は日本語のまま載せる

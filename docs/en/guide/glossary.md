@@ -1,0 +1,54 @@
+# Glossary
+
+These are the terms used in this documentation, with links to the pages that explain them in detail.
+
+## git
+
+| Term | Meaning |
+|---|---|
+| <span class="nowrap">working tree</span> | The directory where you edit files. Where a repository is cloned to |
+| <span class="nowrap">git dir</span> | The directory where git keeps history, the index, and config. Usually `.git/` directly under the working tree. A git dir and a working tree together make one repository |
+| <span class="nowrap">layered repo</span> | A repository with a second git dir that points at the same working tree. Its changes do not appear in the original repo's `git status` ([Confirmation and committing](/en/gen-commit-message/confirm-and-commit)) |
+| <span class="nowrap">hunk</span> | One block of changes in a diff |
+| <span class="nowrap">amend</span> | Remaking the previous commit to add changes to it (`git commit --amend`) |
+
+## Notes skill
+
+| Term | Meaning |
+|---|---|
+| <span class="nowrap">notes skill</span> | The name for setup-maintainings together with the skill it deploys into a repository to write notes ([Notes skill](/en/setup-maintainings/)) |
+| <span class="nowrap">notes</span> | Documents that record the code's "why", cautions about what not to delete, options passed over, and what is still undecided. They do not describe the specification |
+| <span class="nowrap">guardrails</span> | Short rules written in a file the agent reads every session, such as "read the notes before deleting settings or code" |
+| <span class="nowrap">layout</span> | How the notes are kept. There are two: the standard layout and the layered layout ([Layouts](/en/setup-maintainings/layouts)) |
+| <span class="nowrap">layered layout</span> | A layout that keeps only the notes in a separate git repository, layered on the same working tree |
+| <span class="nowrap">notes layer</span> | In the layered layout, the separate repository that holds only the notes |
+| <span class="nowrap">public side</span> | In the layered layout, the original repository the notes are layered on. It is called this even if it is not public |
+| <span class="nowrap">`git mt`</span> | The git alias that operates on the notes layer. `git mt status` is `git status` aimed at the notes layer |
+| <span class="nowrap">template</span> | The set of files setup-maintainings holds as the source of what it deploys |
+| <span class="nowrap">adapt</span> | Adjusting the deployed skill to fit the repository |
+| <span class="nowrap">inbox</span> | Where a new version of the template is placed (`_version-<version>/`). You take it in by following the steps inside ([Taking in updates](/en/setup-maintainings/update)) |
+| <span class="nowrap">disclosure</span> | Whether the repository is public. It decides whether project-specific terms may be written in the notes ([Disclosure](/en/setup-maintainings/disclosure)) |
+
+## Commit skill
+
+| Term | Meaning |
+|---|---|
+| <span class="nowrap">commit skill</span> | What this documentation calls gen-commit-message ([Commit skill](/en/gen-commit-message/)) |
+| <span class="nowrap">bundle</span> | Each unit when the changes are split into several commits. Not a commit yet, but a proposal of how to split them ([Confirmation and committing](/en/gen-commit-message/confirm-and-commit)) |
+| <span class="nowrap">hunk bundle</span> | A bundle committed hunk by hunk, when one file spans several bundles |
+| <span class="nowrap">attribution</span> | Lines such as `Co-Authored-By:` that Claude Code instructs the agent to add at the end of a commit ([Handling attribution](/en/gen-commit-message/attribution)) |
+| <span class="nowrap">mark</span> | A ref (`refs/simplify/last`) placed at the commit where the results of `/simplify` or `/code-review` were committed ([Prompting /simplify and /code-review](/en/gen-commit-message/simplify)) |
+
+## E2E skill
+
+| Term | Meaning |
+|---|---|
+| <span class="nowrap">E2E skill</span> | The name for setup-e2e-cli together with the E2E setup it generates ([E2E skill](/en/setup-e2e-cli/)) |
+| <span class="nowrap">`e2e-cli.sh`</span> | The generated CLI. A thin file that only exports the repository's values and loads the assets ([Commands](/en/setup-e2e-cli/commands)) |
+| <span class="nowrap">assets</span> | The Docker settings and scripts placed in `e2e/lib/`, the same in every repository (`compose.yml`, `Dockerfile`, `common.sh`, etc.) |
+| <span class="nowrap">`E2E_ID`</span> | A name given to each `e2e-cli.sh`. Container names, locks, and the URLs of the views are kept apart by it |
+| <span class="nowrap">dev mode</span> | Tests against the running dev server (`run` / `ui` / `report`) |
+| <span class="nowrap">build mode</span> | Serves the app as a production bundle and tests it (`--build`, `check`) ([--build and check](/en/setup-e2e-cli/build-mode)) |
+| <span class="nowrap">shared viewer</span> | A Caddy that gathers the `report` and `ui` views onto one host port. One runs per repository ([Shared viewer and ui --vnc](/en/setup-e2e-cli/viewer)) |
+| <span class="nowrap">noVNC</span> | VNC viewed in a browser. Used with `ui --vnc` to watch the screen of the browser under test |
+

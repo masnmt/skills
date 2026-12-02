@@ -1,0 +1,35 @@
+---
+layout: home
+
+hero:
+  name: masnmt/skills
+  text: <span class="nowrap">Skills for</span><wbr><span class="nowrap">Claude Code</span>
+  tagline: <span class="nowrap">Leave an agent in charge</span><wbr><span class="nowrap">for the long haul,</span><wbr><span class="nowrap">and still keep the "why"</span><wbr><span class="nowrap">and the "not broken"</span>
+
+features:
+  - title: Commit skill (gen-commit-message)
+    details: For people who want to leave commits to Claude Code, but are stuck with messages that only say "what was done" and leave no way to trace the reasons later.
+    link: /en/gen-commit-message/
+    linkText: Overview
+  - title: Notes skill (setup-maintainings)
+    details: For people who leave long-term maintenance to an agent and have lost track of "why things are the way they are".
+    link: /en/setup-maintainings/
+    linkText: Overview
+  - title: E2E skill (setup-e2e-cli)
+    details: For people who want Claude Code to run Playwright E2E tests reliably, the same way every time.
+    link: /en/setup-e2e-cli/
+    linkText: Overview
+---
+
+## Names
+
+The names are hard to say, so this documentation calls them as follows.
+
+- **Commit skill** — gen-commit-message
+- **Notes skill** — setup-maintainings together with the skill it deploys into a repository to write notes
+- **E2E skill** — setup-e2e-cli together with the E2E setup it generates (`e2e-cli.sh` and its assets)
+
+## Using them together
+
+Install both the notes skill and the E2E skill, and the traps found when E2E fails are kept in the notes, and the notes make the next fix faster and more correct.
+The longer you use them, the more the effects multiply ([Using them together](/en/guide/combine)).
