@@ -1,47 +1,49 @@
 # skills
 
-Reusable skills for AI agents in software development workflows.
+English | [日本語](README.ja.md)
 
-ソフトウェア開発の作業で使う、Claude Code 向けのスキル集です。
-使い方の詳しい説明は [ドキュメント](https://masnmt.github.io/skills/) にあります。
-覚書スキルと E2E スキルは、両方入れると効き目が掛け算になります
-([組み合わせて使う](https://masnmt.github.io/skills/guide/combine))。
+Reusable skills for AI agents in software development workflows, built for Claude Code.
+Detailed usage is in the [documentation](https://masnmt.github.io/skills/en/).
+The notes skill and the E2E skill multiply each other's effect when installed together
+([Using them together](https://masnmt.github.io/skills/en/guide/combine)).
 
-## スキル
+## Skills
 
-### gen-commit-message (コミットスキル)
+### gen-commit-message (commit skill)
 
-作業ツリーの変更を HEAD と比べ、リポジトリの言語と様式でコミットメッセージを書いて、確認を取ってからコミットします。
-revert しやすい単位でコミットを分けることを提案し、直前のコミットの続きなら amend を提案します。
-→ [ドキュメント](https://masnmt.github.io/skills/gen-commit-message/)
+Compares the working tree with HEAD, writes a commit message in the repository's language and style, and commits after you confirm.
+It proposes splitting changes into commits that are easy to revert, and proposes amend when a change continues the previous commit.
+→ [Documentation](https://masnmt.github.io/skills/en/gen-commit-message/)
 
-### setup-maintainings (覚書スキル)
+### setup-maintainings (notes skill)
 
-コードの「なぜ」を書き残す覚書の仕組みを、リポジトリに用意します。
-agent に長期の保守を任せていて、「なぜこうなっているか」が失われて困った経験がある人向けです。
-覚書を書くスキルを展開し、公開範囲と構成を聞いてから、リポジトリに合わせる作業まで進めます。
-構成は、覚書をコードと同じリポジトリに置くか、別の private repo に持って同じ作業ツリーに重ねるかを選びます。
-重ねる方は、公開しているリポジトリや、既存のリポジトリを汚したくないときに向きます。
-→ [ドキュメント](https://masnmt.github.io/skills/setup-maintainings/)
+Sets up a place in your repository to record the "why" behind the code.
+For people who leave long-term maintenance to an agent and have been hurt when "why is it like this" got lost.
+It deploys a skill that writes these notes, asks about disclosure and layout, and goes on to adapt it to the repository.
+For the layout, you choose whether the notes live in the same repository as the code, or in a separate private repo layered on the same working tree.
+The layered layout suits public repositories, or existing ones you do not want to clutter.
+Its reports and the files it places are in Japanese.
+→ [Documentation](https://masnmt.github.io/skills/en/setup-maintainings/)
 
-### setup-e2e-cli (E2E スキル)
+### setup-e2e-cli (E2E skill)
 
-Playwright の E2E を Docker で動かす環境と、それを回す `e2e-cli.sh` をリポジトリに用意します。
-既存の compose の構成を実測してから資産を置きます。
-E2E は `run` / `ui` / `report` と、コミットの後に裏で回す `check` で回します。
-→ [ドキュメント](https://masnmt.github.io/skills/setup-e2e-cli/)
+Sets up an environment that runs Playwright E2E tests in Docker, and an `e2e-cli.sh` that drives it.
+It measures your existing compose setup before placing the assets.
+E2E runs through `run` / `ui` / `report`, plus `check`, which runs in the background after a commit.
+Its reports and the files it generates are in Japanese.
+→ [Documentation](https://masnmt.github.io/skills/en/setup-e2e-cli/)
 
-## 経緯
+## Background
 
-3 つとも、作者が業務で使いながら育ててきたものを、個人の dotfiles から移したスキルです。
-gen-commit-message は 2026 年 4 月に Claude Code のカスタムコマンド (`commands/`) として書き始め、6 月からはスキルとして dotfiles で管理してきました。
-E2E スキルと覚書スキルは、2026 年 9 月から業務のリポジトリで使い続けています。
-公開前に何にぶつかって直してきたかは、各スキルの変更記録の末尾の「前史」にあります
-([gen-commit-message](skills/gen-commit-message/CHANGELOG.md)・[setup-maintainings](skills/setup-maintainings/CHANGELOG.md)・[setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md))。
+All three were grown by the author through daily work and moved here from a personal dotfiles repository.
+gen-commit-message started in April 2026 as a Claude Code custom command (`commands/`) and has been managed as a skill in dotfiles since June.
+The E2E skill and the notes skill have been in use in work repositories since September 2026.
+What they ran into and fixed before going public is in the "前史" (pre-public history) section at the end of each skill's changelog, in Japanese
+([gen-commit-message](skills/gen-commit-message/CHANGELOG.md), [setup-maintainings](skills/setup-maintainings/CHANGELOG.md), [setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md)).
 
-## インストール
+## Installation
 
-[skills](https://github.com/vercel-labs/skills) CLI で、スキルを名前で指定して入れます。
+Install each skill by name with the [skills](https://github.com/vercel-labs/skills) CLI.
 
 ```sh
 npx skills add masnmt/skills --skill gen-commit-message
@@ -49,26 +51,26 @@ npx skills add masnmt/skills --skill setup-maintainings -g
 npx skills add masnmt/skills --skill setup-e2e-cli -g
 ```
 
-入れる先のエージェントを聞かれたら Claude Code を選びます。
-アップデートとアンインストールは [導入方法](https://masnmt.github.io/skills/guide/install) にあります。
+When asked which agent to install for, choose Claude Code.
+Updating and uninstalling are covered in [Installation](https://masnmt.github.io/skills/en/guide/install).
 
-## 動作環境
+## Requirements
 
-Claude Code v2.1.69 以降・git・bash 3.2 以降 (macOS 標準の bash で動きます)。setup-e2e-cli には Docker (Compose v2) も要ります。
-Linux と macOS で使えます。Windows では WSL2 の中で使います。
-詳しくは [動作環境](https://masnmt.github.io/skills/guide/requirements) にあります。
+Claude Code v2.1.69 or later, git, and bash 3.2 or later (works with the bash that ships with macOS). setup-e2e-cli also needs Docker (Compose v2).
+Works on Linux and macOS. On Windows, use it inside WSL2.
+Details are in [Requirements](https://masnmt.github.io/skills/en/guide/requirements).
 
-## 指摘の報告
+## Feedback
 
-各スキルは、実行で詰まったところがあると、報告の最後に「スキル:<名前>自身への指摘」を出します。
-[フォーム](https://forms.gle/2Eny2q2nKpQ6o8TZ6) で、スキルを選んで指摘をそのまま貼ってください。
-作業中のリポジトリや利用者を特定できるものは書かないよう指示し、出す前に検査もさせています。
-送る前に一度読んでください ([指摘の報告](https://masnmt.github.io/skills/guide/feedback))。
+When a run gets stuck somewhere, each skill ends its report with feedback on the skill itself.
+Paste it as is into the [form](https://forms.gle/2Eny2q2nKpQ6o8TZ6), choosing the skill.
+The skills are told not to include anything that identifies your repository or you, and they check before showing it.
+Please read it once before sending ([Feedback](https://masnmt.github.io/skills/en/guide/feedback)).
 
-## 開発
+## Development
 
-スキルの直し方・版の付け方・テストの流し方は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
+How to change a skill, version it, and run the tests is in [CONTRIBUTING.md](CONTRIBUTING.md) (in Japanese).
 
-## ライセンス
+## License
 
 [MIT](LICENSE)
