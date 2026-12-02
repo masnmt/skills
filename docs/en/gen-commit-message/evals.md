@@ -59,6 +59,6 @@ There are two kinds of judgment.
 - **Results change with the model and the Claude Code version.** The versions used for the measurement are listed above the table
 - **`split` and `title` hit a usage limit partway through, so they were rerun separately and their results replaced.** The cost includes the rerun
 
-Results from before the English rewrite (1.5.1) are in this page's history.
+Results from before the English rewrite (1.5.1) are in [the history of the Japanese version of this page](https://github.com/masnmt/skills/commits/main/docs/gen-commit-message/evals.md).
 The cases and their criteria are in [`evals/gen-commit-message/`](https://github.com/masnmt/skills/tree/main/evals/gen-commit-message).
 How to run them is in the "評価" (Evaluation) section of [CONTRIBUTING.md](https://github.com/masnmt/skills/blob/main/CONTRIBUTING.md).
