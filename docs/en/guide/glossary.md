@@ -39,6 +39,16 @@ These are the terms used in this documentation, with links to the pages that exp
 | <span class="nowrap">attribution</span> | Lines such as `Co-Authored-By:` that Claude Code instructs the agent to add at the end of a commit ([Handling attribution](/en/gen-commit-message/attribution)) |
 | <span class="nowrap">mark</span> | A ref (`refs/simplify/last`) placed at the commit where the results of `/simplify` or `/code-review` were committed ([Prompting /simplify and /code-review](/en/gen-commit-message/simplify)) |
 
+## PR skill
+
+| Term | Meaning |
+|---|---|
+| <span class="nowrap">PR skill</span> | What this documentation calls gen-pr-message ([PR skill](/en/gen-pr-message/)) |
+| <span class="nowrap">base branch</span> | The branch the pull request goes into. Decided from the branch's `gh-merge-base` setting, or from `origin/HEAD` ([Usage](/en/gen-pr-message/usage)) |
+| <span class="nowrap">remote-tracking branch</span> | A local copy of a remote branch (`origin/main`, etc.), updated by fetch. The PR skill compares against this, not the local base |
+| <span class="nowrap">pull request template</span> | A skeleton for pull request descriptions kept in the repository (`.github/pull_request_template.md`, etc.). If one exists, the PR skill follows its structure |
+| <span class="nowrap">`.git/PR_MESSAGE.txt`</span> | The file the PR skill writes the title and description to when it does not open the pull request. It can be fed back as is to open it later |
+
 ## E2E skill
 
 | Term | Meaning |

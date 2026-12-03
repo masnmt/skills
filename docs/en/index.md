@@ -11,6 +11,10 @@ features:
     details: For people who want to leave commits to Claude Code, but are stuck with messages that only say "what was done" and leave no way to trace the reasons later.
     link: /en/gen-commit-message/
     linkText: Overview
+  - title: PR skill (gen-pr-message)
+    details: For people who want to leave pull requests to Claude Code, but are stuck with descriptions that only list the changes and leave reviewers no way to trace the "why".
+    link: /en/gen-pr-message/
+    linkText: Overview
   - title: Notes skill (setup-maintainings)
     details: For people who leave long-term maintenance to an agent and have lost track of "why things are the way they are".
     link: /en/setup-maintainings/
@@ -30,6 +34,7 @@ features:
 The names are hard to say, so this documentation calls them as follows.
 
 - **Commit skill** — gen-commit-message
+- **PR skill** — gen-pr-message
 - **Notes skill** — setup-maintainings together with the skill it deploys into a repository to write notes
 - **E2E skill** — setup-e2e-cli together with the E2E setup it generates (`e2e-cli.sh` and its assets)
 - **HTTPS skill** — setup-local-https

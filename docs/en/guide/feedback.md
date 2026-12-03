@@ -27,7 +27,7 @@ Please report the above at https://forms.gle/2Eny2q2nKpQ6o8TZ6
 - If nothing got stuck, nothing is output
 - A skill never fixes its own files. The maintainer decides whether to fix them
 
-Besides the four skills, feedback is also output by the skill that setup-maintainings deploys into a repository, and by the E2E setup that setup-e2e-cli generates (`e2e-cli.sh` and the assets in `lib/`).
+Besides the five skills, feedback is also output by the skill that setup-maintainings deploys into a repository, and by the E2E setup that setup-e2e-cli generates (`e2e-cli.sh` and the assets in `lib/`).
 
 ## How to send it
 

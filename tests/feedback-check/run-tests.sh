@@ -11,7 +11,7 @@
 #   1   通らない項目がある
 #
 # 見るのは 2 つ。
-#   - 写しが揃っていること。スキルは別々に入れられるので、同じ中身を 5 か所に置いている
+#   - 写しが揃っていること。スキルは別々に入れられるので、同じ中身を 6 か所に置いている
 #   - 使い捨てのリポジトリで流し、拾うべきものを拾い、拾ってはいけないものを拾わないこと
 #     (終了ステータスと、出力の要所)
 #
@@ -28,8 +28,9 @@ COPIES=(
   "$ROOT"/skills/setup-maintainings/template/*/references/feedback-check.sh
   "$ROOT/skills/setup-e2e-cli/assets/feedback-check.sh"
   "$ROOT/skills/setup-local-https/references/feedback-check.sh"
+  "$ROOT/skills/gen-pr-message/references/feedback-check.sh"
 )
-[ "${#COPIES[@]}" -eq 4 ] || { echo "写しの数が 4 でない (${#COPIES[@]})" >&2; exit 1; }
+[ "${#COPIES[@]}" -eq 5 ] || { echo "写しの数が 5 でない (${#COPIES[@]})" >&2; exit 1; }
 
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export USER=tyamada

@@ -15,6 +15,14 @@ Compares the working tree with HEAD, writes a commit message in the repository's
 It proposes splitting changes into commits that are easy to revert, and proposes amend when a change continues the previous commit.
 → [Documentation](https://masnmt.github.io/skills/en/gen-commit-message/)
 
+### gen-pr-message (PR skill)
+
+Reads the commits and diff since the base branch, writes a pull request title and description, and pushes and opens the pull request on GitHub after you confirm.
+It compares against the latest base on the remote, not the local one, and follows the repository's pull request template when there is one.
+It takes the "why" from the conversation and commit messages, and does not fill in guesses.
+Its reports, titles, and descriptions are in Japanese.
+→ [Documentation](https://masnmt.github.io/skills/en/gen-pr-message/)
+
 ### setup-maintainings (notes skill)
 
 Sets up a place in your repository to record the "why" behind the code.
@@ -46,9 +54,10 @@ Its reports and the files it generates are in Japanese.
 The commit skill, the notes skill, and the E2E skill were grown by the author through daily work and moved here from a personal dotfiles repository.
 gen-commit-message started in April 2026 as a Claude Code custom command (`commands/`) and has been managed as a skill in dotfiles since June.
 The E2E skill and the notes skill have been in use in work repositories since September 2026.
+gen-pr-message was started as a skill in dotfiles in September 2026 and moved here in December.
 The HTTPS skill was started in December 2026 from an environment built by hand in a repository.
 What they ran into and fixed before going public is in the "前史" (pre-public history) section at the end of each skill's changelog, in Japanese
-([gen-commit-message](skills/gen-commit-message/CHANGELOG.md), [setup-maintainings](skills/setup-maintainings/CHANGELOG.md), [setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md), [setup-local-https](skills/setup-local-https/CHANGELOG.md)).
+([gen-commit-message](skills/gen-commit-message/CHANGELOG.md), [gen-pr-message](skills/gen-pr-message/CHANGELOG.md), [setup-maintainings](skills/setup-maintainings/CHANGELOG.md), [setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md), [setup-local-https](skills/setup-local-https/CHANGELOG.md)).
 
 ## Installation
 
@@ -56,6 +65,7 @@ Install each skill by name with the [skills](https://github.com/vercel-labs/skil
 
 ```sh
 npx skills add masnmt/skills --skill gen-commit-message
+npx skills add masnmt/skills --skill gen-pr-message
 npx skills add masnmt/skills --skill setup-maintainings -g
 npx skills add masnmt/skills --skill setup-e2e-cli -g
 npx skills add masnmt/skills --skill setup-local-https -g
@@ -66,7 +76,7 @@ Updating and uninstalling are covered in [Installation](https://masnmt.github.io
 
 ## Requirements
 
-Claude Code v2.1.69 or later, git, and bash 3.2 or later (works with the bash that ships with macOS). setup-e2e-cli and setup-local-https also need Docker (Compose v2), and setup-local-https needs mkcert.
+Claude Code v2.1.69 or later, git, and bash 3.2 or later (works with the bash that ships with macOS). gen-pr-message also needs gh (GitHub CLI), setup-e2e-cli and setup-local-https need Docker (Compose v2), and setup-local-https needs mkcert.
 Works on Linux and macOS. On Windows, use it inside WSL2.
 Details are in [Requirements](https://masnmt.github.io/skills/en/guide/requirements).
 

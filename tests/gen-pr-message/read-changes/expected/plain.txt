@@ -1,0 +1,15 @@
+commits=2
+files=2
+=== commits ===
+commit <sha>
+Author: テスト <t@example.com>
+Date:   Thu Jan 1 00:00:00 2026 +0900
+
+    2 つめの変更
+
+commit <sha>
+Author: テスト <t@example.com>
+Date:   Thu Jan 1 00:00:00 2026 +0900
+
+    1 つめの変更
+exit=0

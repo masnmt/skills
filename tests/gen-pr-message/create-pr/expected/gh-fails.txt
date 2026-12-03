@@ -1,0 +1,5 @@
+title_bytes=12
+pull request create failed: already exists
+
+file=.git/PR_MESSAGE.txt
+exit=3

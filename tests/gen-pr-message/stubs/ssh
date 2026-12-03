@@ -1,0 +1,11 @@
+#!/bin/sh
+# `ssh -G <host>` だけを模す。git-remote-lib.sh の is_github_host が使う。
+#
+# **本物を呼ばせないこと。** 本物は ~/.ssh/config を読むので、判定が
+# マシンごとに変わる。ここでは、~/.ssh/config に github.com を指すホスト別名
+# github-host がある環境を模している。
+[ "$1" = "-G" ] || exit 1
+case "$2" in
+  github-host) echo "hostname github.com" ;;
+  *)             echo "hostname $2" ;;
+esac

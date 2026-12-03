@@ -1,8 +1,8 @@
 # 導入方法
 
-[skills](https://github.com/vercel-labs/skills) CLI で、4 つのスキルをまとめて扱う例です。
+[skills](https://github.com/vercel-labs/skills) CLI で、5 つのスキルをまとめて扱う例です。
 スキルごとの入れ方は、各スキルの「使い方」にあります
-([コミットスキル](/gen-commit-message/usage)・[覚書スキル](/setup-maintainings/usage)・[E2E スキル](/setup-e2e-cli/usage)・[HTTPS スキル](/setup-local-https/usage))。
+([コミットスキル](/gen-commit-message/usage)・[PR スキル](/gen-pr-message/usage)・[覚書スキル](/setup-maintainings/usage)・[E2E スキル](/setup-e2e-cli/usage)・[HTTPS スキル](/setup-local-https/usage))。
 
 ## インストール
 
@@ -15,7 +15,7 @@ npx skills add masnmt/skills --skill '*' -g
 - `-g` を付けると利用者のホームに入り、すべてのプロジェクトで使えます。
   Claude Code だけを選ぶと `~/.claude/skills/` に置かれます。ほかのエージェントも一緒に選ぶと `~/.agents/skills/` に置かれ、各エージェントのディレクトリから指されます
 - **覚書スキル・E2E スキル・HTTPS スキルは `-g` で入れます。** どれもほかのリポジトリに仕組みを置くスキルで、プロジェクトに入れると、スキル自体が置いた先のリポジトリの追跡ファイルになります。
-  コミットスキルは、プロジェクトにだけ入れることもできます
+  コミットスキルと PR スキルは、プロジェクトにだけ入れることもできます
 
 入れたら、新しいセッションで `/gen-commit-message` のように、スキルの名前が補完に出ることを確かめます。
 
@@ -37,7 +37,7 @@ npx skills add 'masnmt/skills#gen-commit-message-v1.5.0' --skill gen-commit-mess
 ## アップデート
 
 ```sh
-npx skills update gen-commit-message setup-maintainings setup-e2e-cli setup-local-https -g
+npx skills update gen-commit-message gen-pr-message setup-maintainings setup-e2e-cli setup-local-https -g
 ```
 
 - タグを付けずに入れたスキルは、main の先頭に上がります
@@ -92,7 +92,7 @@ Claude Code の SessionStart フックで週に 1 回 `npx skills check -g` を�
 ## アンインストール
 
 ```sh
-npx skills remove gen-commit-message setup-maintainings setup-e2e-cli setup-local-https -g
+npx skills remove gen-commit-message gen-pr-message setup-maintainings setup-e2e-cli setup-local-https -g
 ```
 
 スキルを消しても、覚書スキル・E2E スキル・HTTPS スキルがリポジトリに置いたものは残ります。

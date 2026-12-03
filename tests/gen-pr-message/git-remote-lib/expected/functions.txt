@@ -1,0 +1,22 @@
+=== https_prefix ===
+git@github.com:o/r.git           -> git@github.com:
+github-host:o/r.git              -> github-host:
+ssh://git@github.com/o/r.git     -> ssh://git@github.com/
+https://github.com/o/r.git       -> (return 1)
+notaurl                          -> (return 1)
+=== remote_host ===
+git@github.com:o/r.git           -> github.com
+github-host:o/r.git              -> github-host
+ssh://git@github.com/o/r.git     -> github.com
+https://github.com/o/r.git       -> (return 1)
+=== is_github_host ===
+github.com       -> yes
+github-host      -> yes
+gitlab.com       -> no
+=== is_auth_error ===
+Permission denied (publickey).                 -> AUTH
+fatal: Authentication failed                   -> AUTH
+could not read Username                        -> AUTH
+fatal: Could not read from remote repository.  -> other
+terminal prompts disabled                      -> AUTH
+Host key verification failed                   -> AUTH

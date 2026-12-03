@@ -1,0 +1,3 @@
+missing=origin/nosuch
+from=argument
+exit=1

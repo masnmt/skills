@@ -1,0 +1,32 @@
+base=main
+base_remote=origin/main
+source=origin/HEAD
+confirm=0
+branch=feature
+gh=1
+push=1
+template=.github/pull_request_template.md
+commits=1
+files=2
+=== commits ===
+commit <sha>
+Author: テスト <t@example.com>
+Date:   Thu Jan 1 00:00:00 2026 +0900
+
+    feature の変更
+=== diff ===
+diff --git a/.github/pull_request_template.md b/.github/pull_request_template.md
+new file mode 100644
+index <hash>
+--- /dev/null
++++ b/.github/pull_request_template.md
+@@ -0,0 +1 @@
++## 目的
+diff --git a/b.txt b/b.txt
+new file mode 100644
+index <hash>
+--- /dev/null
++++ b/b.txt
+@@ -0,0 +1 @@
++b
+exit=0

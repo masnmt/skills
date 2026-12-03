@@ -1,0 +1,6 @@
+#!/bin/sh
+# gh pr create が成功したときの出力を模す。create-pr.sh の url= 抽出を見る。
+# **stdin を読み捨てること。** --body-file - で本文が流し込まれるので、
+# 読まずに終わると書き手側が SIGPIPE で落ちる。
+cat >/dev/null
+echo "Created pull request #7 (https://github.com/o/r/pull/7)"

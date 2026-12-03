@@ -9,16 +9,17 @@ With the [skills](https://github.com/vercel-labs/skills) CLI, you pick only the 
 | Skill | What it does | How to call it |
 |---|---|---|
 | [Commit skill (gen-commit-message)](/en/gen-commit-message/) | Writes a commit message from the working tree's changes in the repository's language and style, and commits after you confirm | `/gen-commit-message`, or ask it to "commit this" |
+| [PR skill (gen-pr-message)](/en/gen-pr-message/) | Writes a Japanese pull request title and description from the commits and diff since the base branch, and pushes and opens the pull request after you confirm | `/gen-pr-message`, or ask it to "open a PR" |
 | [Notes skill (setup-maintainings)](/en/setup-maintainings/) | Sets up notes in a repository to record the "why" behind the code | `/setup-maintainings` (runs only when called) |
 | [E2E skill (setup-e2e-cli)](/en/setup-e2e-cli/) | Sets up in a repository an environment that runs Playwright E2E tests in Docker, and `e2e-cli.sh` to run them | `/setup-e2e-cli` (runs only when called) |
 | [HTTPS skill (setup-local-https)](/en/setup-local-https/) | Generates in a repository an environment that opens local development over HTTPS (Caddy in Docker, plus PHP and others only when needed) | `/setup-local-https` (runs only when called) |
 
 The names follow a rule.
 
-- **`gen-*`** skills write text each time you use them (commit messages, etc.)
+- **`gen-*`** skills write text each time you use them (commit messages, pull request descriptions)
 - **`setup-*`** skills place a setup in a repository, and later update it with the same skill
 
-The names are hard to say, so this documentation calls gen-commit-message the "**commit skill**", setup-maintainings together with the skill it deploys into a repository to write notes the "**notes skill**", setup-e2e-cli together with the E2E setup it generates the "**E2E skill**", and setup-local-https the "**HTTPS skill**".
+The names are hard to say, so this documentation calls gen-commit-message the "**commit skill**", gen-pr-message the "**PR skill**", setup-maintainings together with the skill it deploys into a repository to write notes the "**notes skill**", setup-e2e-cli together with the E2E setup it generates the "**E2E skill**", and setup-local-https the "**HTTPS skill**".
 
 Calling any skill with an argument makes it an instruction for that run (`/gen-commit-message write it in English`, etc.).
 
@@ -27,8 +28,8 @@ Calling any skill with an argument makes it an instruction for that run (`/gen-c
 ## Prerequisites
 
 - **Claude Code only.** The skills find their bundled scripts through `${CLAUDE_SKILL_DIR}`, so they do not work in agents that do not substitute this variable
-- The notes skill and the E2E skill report in Japanese. The commit skill gives confirmations and reports in the conversation language, and writes messages in the repository's language
-- They do not push. They stop at the commit
+- The notes skill and the E2E skill report in Japanese. The commit skill gives confirmations and reports in the conversation language, and writes messages in the repository's language. The PR skill reports in Japanese and writes the pull request title and description in Japanese too
+- **Only the PR skill pushes.** It pushes to open the pull request when you enter OK at the confirmation. The commit skill stops at the commit
 
 ## What to read next
 

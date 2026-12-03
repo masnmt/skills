@@ -1,0 +1,4 @@
+missing=origin/gone
+from=origin/HEAD
+dangling=origin/gone
+exit=2

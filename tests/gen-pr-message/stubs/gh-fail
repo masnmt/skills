@@ -1,0 +1,5 @@
+#!/bin/sh
+# gh pr create の失敗。create-pr.sh は本文をファイルへ落として 3 を返す。
+cat >/dev/null
+echo "pull request create failed: already exists" >&2
+exit 1

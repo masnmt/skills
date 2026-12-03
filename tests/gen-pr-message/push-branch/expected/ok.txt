@@ -1,0 +1,2 @@
+pushed=ssh
+exit=0

@@ -1,0 +1,5 @@
+title_bytes=33
+gh が見つからない
+rotated=.git/PR_MESSAGE.<stamp>.txt
+file=.git/PR_MESSAGE.txt
+exit=4

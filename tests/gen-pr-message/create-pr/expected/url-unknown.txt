@@ -1,0 +1,5 @@
+title_bytes=12
+url_unknown=1
+PR は作成されたが URL を読み取れなかった。gh の出力をそのまま伝えること
+created
+exit=0

@@ -11,6 +11,10 @@ features:
     details: Claude Code にコミットまでは任せたいけれど、「何をしたか」しか書かれないメッセージでは、後から理由を辿れなくて困っている人向けのスキルです。
     link: /gen-commit-message/
     linkText: 概要はこちら
+  - title: PR スキル (gen-pr-message)
+    details: Claude Code に PR まで任せたいけれど、変更の箇条書きだけの本文では、レビューする人が「なぜ」を辿れなくて困っている人向けのスキルです。
+    link: /gen-pr-message/
+    linkText: 概要はこちら
   - title: 覚書スキル (setup-maintainings)
     details: agent に長期の保守を任せていて、「なぜこうなっているか」が失われて困った経験がある人向けのスキルです。
     link: /setup-maintainings/
@@ -30,6 +34,7 @@ features:
 名前が言いにくいので、このドキュメントでは次のように呼んでいます。
 
 - **コミットスキル** — gen-commit-message
+- **PR スキル** — gen-pr-message
 - **覚書スキル** — setup-maintainings と、それがリポジトリに展開して覚書を書くスキルをまとめて
 - **E2E スキル** — setup-e2e-cli と、それが生成する E2E の仕組み (`e2e-cli.sh` と資産) をまとめて
 - **HTTPS スキル** — setup-local-https
