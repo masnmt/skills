@@ -46,6 +46,45 @@ npx skills update gen-commit-message setup-maintainings setup-e2e-cli -g
   Update the skill first, then call it again in the repository where it placed the setup
   ([Taking in updates for the notes skill](/en/setup-maintainings/update), [Updating the E2E skill's assets](/en/setup-e2e-cli/update))
 
+### Getting notified of updates
+
+The skills CLI does not tell you when a new version of a skill comes out.
+If a Claude Code SessionStart hook runs `npx skills check -g` once a week, Claude Code tells you at startup when there are updates.
+Setting this up is optional.
+
+Place the following script at `~/.claude/hooks/skills-update-check.sh`.
+
+<<< @/en/guide/skills-update-check.sh
+
+Add the following hook to `~/.claude/settings.json`.
+If you already have other hooks, add it to the `SessionStart` array inside `hooks`.
+It is called with `bash`, so the script does not need execute permission.
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          { "type": "command", "command": "bash \"$HOME/.claude/hooks/skills-update-check.sh\"" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- It checks only when you start a new session (not on `--resume` or `/clear`).
+  If less than 7 days have passed since the last check, it does nothing. It keeps its records in `~/.cache/skills-update-check/`
+- The check runs in the background, so startup does not wait.
+  In exchange, the updates are reported at the startup after the check. They are reported only once, and if you do not update, again the next week
+- It looks at all skills installed with `-g`, including skills installed from other repositories.
+  It does not look at skills installed in a project, so run `npx skills check -p` in that project
+- Skills installed at a pinned version are not reported even when a new version comes out. `skills check` compares against the tag they were installed with
+- Without `npx` (Node.js), it does nothing. The skills CLI's usage reporting is turned off with `DISABLE_TELEMETRY=1`
+- To stop, remove the hook from `settings.json`, and delete the script and `~/.cache/skills-update-check/`
+
 ## Uninstall
 
 ```sh

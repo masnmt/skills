@@ -46,6 +46,45 @@ npx skills update gen-commit-message setup-maintainings setup-e2e-cli -g
   先にスキルをアップデートしてから、置いた先のリポジトリで呼び直します
   ([覚書スキルの更新の取り込み](/setup-maintainings/update)・[E2E スキルの資産の更新](/setup-e2e-cli/update))
 
+### 更新を知らせる
+
+skills CLI は、スキルの新しい版が出ても知らせません。
+Claude Code の SessionStart フックで週に 1 回 `npx skills check -g` を流すと、更新があったときに Claude Code の起動時に知らせます。
+入れるかどうかは任意です。
+
+次のスクリプトを `~/.claude/hooks/skills-update-check.sh` に置きます。
+
+<<< @/guide/skills-update-check.sh
+
+`~/.claude/settings.json` に、次のフックを足します。
+ほかのフックがすでにあれば、`hooks` の中の `SessionStart` の配列に足します。
+`bash` で呼ぶので、スクリプトに実行の権限は要りません。
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          { "type": "command", "command": "bash \"$HOME/.claude/hooks/skills-update-check.sh\"" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- 確かめるのは、新しいセッションを始めたときだけです (`--resume` や `/clear` では確かめません)。
+  前に確かめてから 7 日たっていなければ、何もしません。記録は `~/.cache/skills-update-check/` に置きます
+- 確かめる処理は裏で流すので、起動は待たされません。
+  そのかわり、更新を知らせるのは、確かめた次の起動のときです。知らせるのは 1 回だけで、上げなければ次の週にまた知らせます
+- 見るのは `-g` で入れたスキルの全部で、ほかのリポジトリから入れたスキルも含みます。
+  プロジェクトに入れたスキルは見ないので、そのプロジェクトで `npx skills check -p` を流します
+- 版を固定して入れたスキルは、新しい版が出ても知らせません。`skills check` は、入れたときのタグと比べます
+- `npx` (Node.js) が無ければ、何もしません。skills CLI の利用状況の送信は、`DISABLE_TELEMETRY=1` で止めています
+- やめるときは、`settings.json` からフックを外し、スクリプトと `~/.cache/skills-update-check/` を消します
+
 ## アンインストール
 
 ```sh
