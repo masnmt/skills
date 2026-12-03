@@ -81,6 +81,8 @@ It is called with `bash`, so the script does not need execute permission.
   If less than 7 days have passed since the last check, it does nothing. It keeps its records in `~/.cache/skills-update-check/`
 - The check runs in the background, so startup does not wait.
   In exchange, the updates are reported at the startup after the check. They are reported only once, and if you do not update, again the next week
+- If a skill whose name starts with `setup-` has an update, the message also says that calling it in the repositories it set up updates what it placed there too.
+  It goes by the name alone, so it says this for skills starting with `setup-` from other repositories too
 - It looks at all skills installed with `-g`, including skills installed from other repositories.
   It does not look at skills installed in a project, so run `npx skills check -p` in that project
 - Skills installed at a pinned version are not reported even when a new version comes out. `skills check` compares against the tag they were installed with
