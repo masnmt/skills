@@ -1,0 +1,14 @@
+# TLS を終え、静的なファイルを配信する（CDN を真似た配信）。
+# 証明書はホストの mkcert が発行したもの（../issue-certs.sh が certs/ に作る）
+__HOSTS__ {
+	tls /certs/local.pem /certs/local-key.pem
+	root * /srv/site
+	# CDN と同じく、圧縮して返す
+	encode zstd gzip
+	file_server
+	# CDN のキャッシュの指定を真似るなら、header で足す。例:
+	#   header /assets/* Cache-Control "public, max-age=31536000, immutable"
+	# サイトの一番上ではない場所（GitHub Pages の /<リポジトリ名>/ など）に置く形を真似るなら、上の root と file_server を
+	#   handle_path /<リポジトリ名>/* { root * /srv/site; file_server }
+	# に替える
+}

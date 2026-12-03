@@ -11,13 +11,14 @@ With the [skills](https://github.com/vercel-labs/skills) CLI, you pick only the 
 | [Commit skill (gen-commit-message)](/en/gen-commit-message/) | Writes a commit message from the working tree's changes in the repository's language and style, and commits after you confirm | `/gen-commit-message`, or ask it to "commit this" |
 | [Notes skill (setup-maintainings)](/en/setup-maintainings/) | Sets up notes in a repository to record the "why" behind the code | `/setup-maintainings` (runs only when called) |
 | [E2E skill (setup-e2e-cli)](/en/setup-e2e-cli/) | Sets up in a repository an environment that runs Playwright E2E tests in Docker, and `e2e-cli.sh` to run them | `/setup-e2e-cli` (runs only when called) |
+| [HTTPS skill (setup-local-https)](/en/setup-local-https/) | Generates in a repository an environment that opens local development over HTTPS (Caddy in Docker, plus PHP and others only when needed) | `/setup-local-https` (runs only when called) |
 
 The names follow a rule.
 
 - **`gen-*`** skills write text each time you use them (commit messages, etc.)
 - **`setup-*`** skills place a setup in a repository, and later update it with the same skill
 
-The names are hard to say, so this documentation calls gen-commit-message the "**commit skill**", setup-maintainings together with the skill it deploys into a repository to write notes the "**notes skill**", and setup-e2e-cli together with the E2E setup it generates the "**E2E skill**".
+The names are hard to say, so this documentation calls gen-commit-message the "**commit skill**", setup-maintainings together with the skill it deploys into a repository to write notes the "**notes skill**", setup-e2e-cli together with the E2E setup it generates the "**E2E skill**", and setup-local-https the "**HTTPS skill**".
 
 Calling any skill with an argument makes it an instruction for that run (`/gen-commit-message write it in English`, etc.).
 

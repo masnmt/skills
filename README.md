@@ -33,13 +33,22 @@ E2E runs through `run` / `ui` / `report`, plus `check`, which runs in the backgr
 Its reports and the files it generates are in Japanese.
 → [Documentation](https://masnmt.github.io/skills/en/setup-e2e-cli/)
 
+### setup-local-https (HTTPS skill)
+
+Makes your local development environment open over HTTPS, without warnings.
+It issues a certificate with mkcert on the host and generates, in your repository, the smallest setup that meets your requirements, with Caddy in Docker terminating TLS.
+It can serve static files, an app's server running on the host, or PHP (with Apache when `.htaccess` is needed). On WSL2, it guides you through making the Windows browser trust the certificate authority.
+Its reports and the files it generates are in Japanese.
+→ [Documentation](https://masnmt.github.io/skills/en/setup-local-https/)
+
 ## Background
 
-All three were grown by the author through daily work and moved here from a personal dotfiles repository.
+The commit skill, the notes skill, and the E2E skill were grown by the author through daily work and moved here from a personal dotfiles repository.
 gen-commit-message started in April 2026 as a Claude Code custom command (`commands/`) and has been managed as a skill in dotfiles since June.
 The E2E skill and the notes skill have been in use in work repositories since September 2026.
+The HTTPS skill was started in December 2026 from an environment built by hand in a repository.
 What they ran into and fixed before going public is in the "前史" (pre-public history) section at the end of each skill's changelog, in Japanese
-([gen-commit-message](skills/gen-commit-message/CHANGELOG.md), [setup-maintainings](skills/setup-maintainings/CHANGELOG.md), [setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md)).
+([gen-commit-message](skills/gen-commit-message/CHANGELOG.md), [setup-maintainings](skills/setup-maintainings/CHANGELOG.md), [setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md), [setup-local-https](skills/setup-local-https/CHANGELOG.md)).
 
 ## Installation
 
@@ -49,6 +58,7 @@ Install each skill by name with the [skills](https://github.com/vercel-labs/skil
 npx skills add masnmt/skills --skill gen-commit-message
 npx skills add masnmt/skills --skill setup-maintainings -g
 npx skills add masnmt/skills --skill setup-e2e-cli -g
+npx skills add masnmt/skills --skill setup-local-https -g
 ```
 
 When asked which agent to install for, choose Claude Code.
@@ -56,7 +66,7 @@ Updating and uninstalling are covered in [Installation](https://masnmt.github.io
 
 ## Requirements
 
-Claude Code v2.1.69 or later, git, and bash 3.2 or later (works with the bash that ships with macOS). setup-e2e-cli also needs Docker (Compose v2).
+Claude Code v2.1.69 or later, git, and bash 3.2 or later (works with the bash that ships with macOS). setup-e2e-cli and setup-local-https also need Docker (Compose v2), and setup-local-https needs mkcert.
 Works on Linux and macOS. On Windows, use it inside WSL2.
 Details are in [Requirements](https://masnmt.github.io/skills/en/guide/requirements).
 

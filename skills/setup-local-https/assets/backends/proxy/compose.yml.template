@@ -1,0 +1,15 @@
+# ホストで動いているアプリのサーバ（127.0.0.1:__APP_PORT__）を、HTTPS で開けるようにする。Caddy だけで動く。使い方は README.md
+#
+#   __HTTPS_URL__  Caddy → ホストの 127.0.0.1:__APP_PORT__（証明書はホストの mkcert。issue-certs.sh が certs/ に作る）
+name: __PROJECT__
+
+services:
+  caddy:
+    image: caddy:2
+    # ホストのネットワークで動かす。アプリのサーバが 127.0.0.1 で待っていても届く（コンテナのネットワークからは、ホストの 127.0.0.1 に届かない）。
+    # 出すのは 127.0.0.1 だけ（Caddyfile の default_bind）。ports は使わない
+    network_mode: host
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+    restart: "no"

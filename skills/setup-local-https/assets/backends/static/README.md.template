@@ -1,0 +1,35 @@
+# __TITLE__
+
+__PURPOSE__
+Caddy が TLS を終え、静的なファイルを配信する（CDN を真似た配信。圧縮して返す）。
+
+| URL | 経路 |
+| --- | --- |
+| __HTTPS_URL__ | Caddy（TLS を終え、ファイルを返す） |
+
+このマシンの中（127.0.0.1）からだけ開ける。
+
+## 使い方
+
+```sh
+__BUILD_COMMANDS__
+cd __ENV_DIR__
+bash issue-certs.sh                   # TLS の証明書（mkcert）。ホスト名を変えたときも流し直す
+docker compose up -d
+```
+
+__SERVE_NOTES__
+
+- 止める: `docker compose down`
+- 配信するファイルは読み取りだけで見せているので、作り直せばそのまま新しいものが出る（起こし直さなくてよい）
+
+__CERTS_SECTION__
+
+## 合わせてあるもの
+
+- **圧縮。** `zstd` と `gzip` で返す（`caddy/Caddyfile` の `encode`）。
+- **キャッシュの指定・置く場所。** CDN のキャッシュの指定（`Cache-Control`）や、サイトの一番上ではない場所に置く形を真似るなら、`caddy/Caddyfile` のコメントのとおりに足す。
+
+## 合わせていないもの
+
+- **CDN に固有の振る舞い**（端のサーバでのキャッシュ・無効化の時間・付け足すヘッダ）と、**実際の証明書**。

@@ -1,0 +1,42 @@
+# __TITLE__
+
+__PURPOSE__
+Caddy が TLS を終え、`.php` を PHP-FPM __PHP_VERSION__ に直接渡す（Web サーバを挟まない）。`.htaccess` は読まない。
+
+| URL | 経路 |
+| --- | --- |
+| __HTTPS_URL__ | Caddy（TLS を終える）→ PHP-FPM |
+
+このマシンの中（127.0.0.1）からだけ開ける。
+
+## 使い方
+
+```sh
+__BUILD_COMMANDS__
+cd __ENV_DIR__
+bash issue-certs.sh                   # TLS の証明書（mkcert）。ホスト名を変えたときも流し直す
+docker compose up -d --build
+```
+
+__SERVE_NOTES__
+
+- 止める: `docker compose down`
+- PHP のエラー: `docker compose logs php`（画面には出さない。`php.ini-production` と同じ）
+
+__CERTS_SECTION__
+
+## 合わせてあるもの
+
+__PHP_SECTION__
+- **HTTPS の見分け方。** Caddy が TLS を終えて自分で PHP-FPM に渡すので、PHP には `$_SERVER['HTTPS']` が `on` で届き、`X-Forwarded-Proto: https` も付く。
+  TLS を前段のプロキシで終えるサーバ（`HTTPS` が無く、`X-Forwarded-Proto` だけで見分ける）の振る舞いは、ここでは確かめられない。
+- **接続元の IP アドレス。** Caddy が PHP-FPM に直接渡すので、`$_SERVER['REMOTE_ADDR']` は Caddy に届いた接続元（ホストからなら Docker のゲートウェイ）になる。
+- **送れる大きさ。** PHP の `post_max_size`・`upload_max_filesize` と Caddy の `request_body` を、__MAX_BODY__MB にそろえてある。
+- **無いファイルは 404。** 無いパスを `index.php` に集めない（レンタルサーバと同じ）。フレームワークのように集めるなら、`caddy/Caddyfile` の `try_files` の行を消す。
+- **PATH_INFO。** `/index.php/…` も PHP に渡す。
+- **`.` で始まるもの**（書き込みの途中の一時ファイル・`.env`・`.htaccess` など）は出さない。
+
+## 合わせていないもの
+
+- **Web サーバ（nginx・Apache）に固有の振る舞いと `.htaccess`。** 相手のサーバの振る舞いまで真似るなら、nginx か Apache を挟む構成にする。
+- **サーバごとの PHP の設定の違い**（無効にした関数・拡張・上限の値）と、**実際の証明書**。ここで動いても、実際のサーバで一度は確かめる。

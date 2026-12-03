@@ -1,0 +1,36 @@
+# __TITLE__
+
+__PURPOSE__
+ホストで動いているアプリのサーバ（127.0.0.1:__APP_PORT__）の前に Caddy を置き、HTTPS で開けるようにする。
+
+| URL | 経路 |
+| --- | --- |
+| __HTTPS_URL__ | Caddy（TLS を終える）→ ホストの 127.0.0.1:__APP_PORT__ |
+
+このマシンの中（127.0.0.1）からだけ開ける。
+
+## 使い方
+
+```sh
+__BUILD_COMMANDS__
+cd __ENV_DIR__
+bash issue-certs.sh                   # TLS の証明書（mkcert）。ホスト名を変えたときも流し直す
+docker compose up -d
+```
+
+__SERVE_NOTES__
+
+- アプリのサーバは、これとは別に起こしておく（Caddy は渡すだけ）。止まっていると 502 になる。
+- 止める: `docker compose down`
+
+__CERTS_SECTION__
+
+## 合わせてあるもの
+
+- **HTTPS の見分け方。** アプリには HTTP で渡し、`X-Forwarded-Proto: https` を付ける（TLS をプロキシで終えるサーバと同じ）。`Host` はそのまま渡す。
+- **WebSocket。** 開発サーバの HMR などもそのまま通る。
+- **ホストのネットワークで動かす。** アプリのサーバが 127.0.0.1 で待っていても届く。Caddy も 127.0.0.1 にだけ出す。Linux の Docker（WSL の中の Docker Engine を含む）で動く。
+
+## 合わせていないもの
+
+- **本番の前段（ロードバランサや CDN）に固有の振る舞い**と、**実際の証明書**。

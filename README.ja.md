@@ -31,13 +31,21 @@ Playwright の E2E を Docker で動かす環境と、それを回す `e2e-cli.s
 E2E は `run` / `ui` / `report` と、コミットの後に裏で回す `check` で回します。
 → [ドキュメント](https://masnmt.github.io/skills/setup-e2e-cli/)
 
+### setup-local-https (HTTPS スキル)
+
+ローカルの開発環境を、警告の出ない HTTPS で開けるようにします。
+ホストの mkcert で証明書を発行し、Docker の Caddy が TLS を終える構成を、要件を満たす一番小さな形でリポジトリに生成します。
+配信するのは静的なファイル・ホストで動いているアプリのサーバ・PHP (`.htaccess` が要るなら Apache) から選べます。WSL2 では、Windows のブラウザに認証局を信頼させる手順まで案内します。
+→ [ドキュメント](https://masnmt.github.io/skills/setup-local-https/)
+
 ## 経緯
 
-3 つとも、作者が業務で使いながら育ててきたものを、個人の dotfiles から移したスキルです。
+コミットスキル・覚書スキル・E2E スキルは、作者が業務で使いながら育ててきたものを、個人の dotfiles から移したスキルです。
 gen-commit-message は 2026 年 4 月に Claude Code のカスタムコマンド (`commands/`) として書き始め、6 月からはスキルとして dotfiles で管理してきました。
 E2E スキルと覚書スキルは、2026 年 9 月から業務のリポジトリで使い続けています。
+HTTPS スキルは、2026 年 12 月に、あるリポジトリで手で作った環境から起こしたスキルです。
 公開前に何にぶつかって直してきたかは、各スキルの変更記録の末尾の「前史」にあります
-([gen-commit-message](skills/gen-commit-message/CHANGELOG.md)・[setup-maintainings](skills/setup-maintainings/CHANGELOG.md)・[setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md))。
+([gen-commit-message](skills/gen-commit-message/CHANGELOG.md)・[setup-maintainings](skills/setup-maintainings/CHANGELOG.md)・[setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md)・[setup-local-https](skills/setup-local-https/CHANGELOG.md))。
 
 ## インストール
 
@@ -47,6 +55,7 @@ E2E スキルと覚書スキルは、2026 年 9 月から業務のリポジト�
 npx skills add masnmt/skills --skill gen-commit-message
 npx skills add masnmt/skills --skill setup-maintainings -g
 npx skills add masnmt/skills --skill setup-e2e-cli -g
+npx skills add masnmt/skills --skill setup-local-https -g
 ```
 
 入れる先のエージェントを聞かれたら Claude Code を選びます。
@@ -54,7 +63,7 @@ npx skills add masnmt/skills --skill setup-e2e-cli -g
 
 ## 動作環境
 
-Claude Code v2.1.69 以降・git・bash 3.2 以降 (macOS 標準の bash で動きます)。setup-e2e-cli には Docker (Compose v2) も要ります。
+Claude Code v2.1.69 以降・git・bash 3.2 以降 (macOS 標準の bash で動きます)。setup-e2e-cli と setup-local-https には Docker (Compose v2) も、setup-local-https には mkcert も要ります。
 Linux と macOS で使えます。Windows では WSL2 の中で使います。
 詳しくは [動作環境](https://masnmt.github.io/skills/guide/requirements) にあります。
 

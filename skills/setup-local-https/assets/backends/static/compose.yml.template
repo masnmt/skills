@@ -1,0 +1,15 @@
+# 静的なファイルを HTTPS で配信する（CDN を真似た配信）。Caddy だけで動く。使い方は README.md
+#
+#   __HTTPS_URL__  Caddy（証明書はホストの mkcert。issue-certs.sh が certs/ に作る）
+name: __PROJECT__
+
+services:
+  caddy:
+    image: caddy:2
+    volumes:
+      - __SITE__:/srv/site:ro
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+    ports:
+      - "127.0.0.1:__HTTPS_PORT__:443"
+    restart: "no"

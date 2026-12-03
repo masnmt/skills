@@ -5,7 +5,7 @@ setup-maintainings (the side that deploys) and edit-maintainings (the deployed s
 
 ## Installation
 
-The steps to install all three skills at once are in [Installation](/en/guide/install). To install only this skill:
+The steps to install all four skills at once are in [Installation](/en/guide/install). To install only this skill:
 
 ```sh
 npx skills add masnmt/skills --skill setup-maintainings -g

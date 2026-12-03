@@ -1,6 +1,6 @@
 # Using them together
 
-Each of the three skills works on its own, but **install both the notes skill and the E2E skill (setup-e2e-cli), and their effects multiply rather than add up.**
+Each skill works on its own, but **install both the notes skill and the E2E skill (setup-e2e-cli), and their effects multiply rather than add up.**
 And the effect grows over time.
 
 ## What the two make up for in each other

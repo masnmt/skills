@@ -1,0 +1,38 @@
+# レンタルサーバに近い PHP の環境（nginx ＋ PHP-FPM __PHP_VERSION__）。前段の Caddy が TLS を終え、nginx へ HTTP で渡す。使い方は README.md
+#
+#   __HTTPS_URL__  Caddy → nginx → PHP-FPM（証明書はホストの mkcert。issue-certs.sh が certs/ に作る）
+#   http://localhost:__HTTP_PORT__/  nginx → PHP-FPM（TLS 無しで開いたときの振る舞いを見る）
+name: __PROJECT__
+
+services:
+  php:
+    build: ./php
+    # 共用のレンタルサーバの多くと同じく、PHP をファイルの持ち主と同じ利用者で動かす（suEXEC の形）。
+    # 持ち主と違う利用者で動かすときの書き込みの権限を見るなら、LOCAL_UID・LOCAL_GID を変える（www-data は 33）
+    user: "${LOCAL_UID:-__UID__}:${LOCAL_GID:-__GID__}"
+    volumes:
+      # サイトの一番上（公開ディレクトリの外の設定ファイルなども見える）
+      - __SITE__:/srv/site
+    restart: "no"
+
+  nginx:
+    image: nginx:stable
+    depends_on: [php]
+    volumes:
+      # 公開ディレクトリだけを読む。PHP の側と同じパスにする（SCRIPT_FILENAME をそのまま渡すため）
+      - __SITE__/__DOCROOT__:/srv/site/__DOCROOT__:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      # TLS 無しの直の口。要らなければ消す
+      - "127.0.0.1:__HTTP_PORT__:80"
+    restart: "no"
+
+  caddy:
+    image: caddy:2
+    depends_on: [nginx]
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+    ports:
+      - "127.0.0.1:__HTTPS_PORT__:443"
+    restart: "no"

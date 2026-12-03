@@ -1,0 +1,17 @@
+{
+	# ホストのネットワークで動かす（compose の network_mode: host）。このマシンの中（127.0.0.1）にだけ出す
+	default_bind 127.0.0.1
+	https_port __HTTPS_PORT__
+	# HTTP から HTTPS へ転送するための 80 番を取らない（ホストの 80 番とぶつけない）
+	auto_https disable_redirects
+	# 管理用のポート（127.0.0.1:2019）をホストに出さない（ほかの Caddy とぶつけない）
+	admin off
+}
+
+# TLS を終え、ホストで動いているアプリのサーバ（127.0.0.1:__APP_PORT__）へ HTTP で渡す。
+# 証明書はホストの mkcert が発行したもの（../issue-certs.sh が certs/ に作る）
+__HOSTS__ {
+	tls /certs/local.pem /certs/local-key.pem
+	# Host はそのまま渡し、X-Forwarded-Proto: https などを付ける（reverse_proxy の既定）。WebSocket（開発サーバの HMR など）もそのまま通る
+	reverse_proxy 127.0.0.1:__APP_PORT__
+}

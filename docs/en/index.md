@@ -19,6 +19,10 @@ features:
     details: For people who want Claude Code to run Playwright E2E tests reliably, the same way every time.
     link: /en/setup-e2e-cli/
     linkText: Overview
+  - title: HTTPS skill (setup-local-https)
+    details: For people who want to open their local development environment over HTTPS, without warnings.
+    link: /en/setup-local-https/
+    linkText: Overview
 ---
 
 ## Names
@@ -28,6 +32,7 @@ The names are hard to say, so this documentation calls them as follows.
 - **Commit skill** — gen-commit-message
 - **Notes skill** — setup-maintainings together with the skill it deploys into a repository to write notes
 - **E2E skill** — setup-e2e-cli together with the E2E setup it generates (`e2e-cli.sh` and its assets)
+- **HTTPS skill** — setup-local-https
 
 ## Using them together
 

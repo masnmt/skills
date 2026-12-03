@@ -1,0 +1,22 @@
+# TLS を終え、公開ディレクトリを配信し、.php を PHP-FPM（php:9000）に直接渡す（Web サーバを挟まない）。
+# 証明書はホストの mkcert が発行したもの（../issue-certs.sh が certs/ に作る）
+__HOSTS__ {
+	tls /certs/local.pem /certs/local-key.pem
+	root * /srv/site/__DOCROOT__
+
+	# 送れる大きさ。php/local.ini の post_max_size とそろえる
+	request_body {
+		max_size __MAX_BODY__MB
+	}
+
+	# . で始まるもの（アプリが書き込みの途中に作る一時ファイル・.env・.git・.htaccess など）は出さない
+	@hidden path_regexp hidden /\.
+	respond @hidden 403
+
+	# Caddy が TLS を終えて自分で渡すので、PHP には HTTPS=on が届く（X-Forwarded-Proto: https も付く）。
+	# 無いファイルは 404 にする（レンタルサーバと同じ）。フレームワークのように、無いパスを index.php に集めるなら try_files の行を消す
+	php_fastcgi php:9000 {
+		try_files {path} {path}/index.php =404
+	}
+	file_server
+}
