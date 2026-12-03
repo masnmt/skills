@@ -1,0 +1,7 @@
+# TLS を終えて、後ろのアプリ（__UPSTREAM__）へ HTTP で渡す。
+# 証明書はホストの mkcert が発行したもの（../issue-certs.sh が certs/ に作る）。mkcert の認証局を信頼したブラウザなら、警告は出ない
+__HOSTS__ {
+	tls /certs/local.pem /certs/local-key.pem
+	# Host はそのまま渡し、X-Forwarded-Proto: https などを付ける（reverse_proxy の既定）
+	reverse_proxy __UPSTREAM__
+}

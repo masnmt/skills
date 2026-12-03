@@ -52,3 +52,11 @@ These are the terms used in this documentation, with links to the pages that exp
 | <span class="nowrap">shared viewer</span> | A Caddy that gathers the `report` and `ui` views onto one host port. One runs per repository ([Shared viewer and ui --vnc](/en/setup-e2e-cli/viewer)) |
 | <span class="nowrap">noVNC</span> | VNC viewed in a browser. Used with `ui --vnc` to watch the screen of the browser under test |
 
+## HTTPS skill
+
+| Term | Meaning |
+|---|---|
+| <span class="nowrap">HTTPS skill</span> | The name for setup-local-https ([HTTPS skill](/en/setup-local-https/)) |
+| <span class="nowrap">mkcert</span> | A tool that creates a local certificate authority and issues certificates from it. Once the authority is in the machine's trust store, browsers trust the certificates it issues |
+| <span class="nowrap">`*.localhost`</span> | Names that browsers and curl send to this machine without a DNS lookup. They open without editing `/etc/hosts` |
+| <span class="nowrap">terminate TLS</span> | Decrypt HTTPS and pass requests on over HTTP. In the HTTPS skill's environments, Caddy in front does this |

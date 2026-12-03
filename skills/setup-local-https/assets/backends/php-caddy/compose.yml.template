@@ -1,0 +1,27 @@
+# PHP の環境（Caddy ＋ PHP-FPM __PHP_VERSION__）。Caddy が TLS を終え、.php を PHP-FPM に直接渡す（Web サーバを挟まない）。使い方は README.md
+#
+#   __HTTPS_URL__  Caddy → PHP-FPM（証明書はホストの mkcert。issue-certs.sh が certs/ に作る）
+name: __PROJECT__
+
+services:
+  php:
+    build: ./php
+    # 共用のレンタルサーバの多くと同じく、PHP をファイルの持ち主と同じ利用者で動かす（suEXEC の形）。
+    # 持ち主と違う利用者で動かすときの書き込みの権限を見るなら、LOCAL_UID・LOCAL_GID を変える（www-data は 33）
+    user: "${LOCAL_UID:-__UID__}:${LOCAL_GID:-__GID__}"
+    volumes:
+      # サイトの一番上（公開ディレクトリの外の設定ファイルなども見える）
+      - __SITE__:/srv/site
+    restart: "no"
+
+  caddy:
+    image: caddy:2
+    depends_on: [php]
+    volumes:
+      # 公開ディレクトリだけを読む。PHP の側と同じパスにする（Caddy が渡すスクリプトのパスを、そのまま PHP が開けるように）
+      - __SITE__/__DOCROOT__:/srv/site/__DOCROOT__:ro
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+    ports:
+      - "127.0.0.1:__HTTPS_PORT__:443"
+    restart: "no"

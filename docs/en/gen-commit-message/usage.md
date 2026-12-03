@@ -4,7 +4,7 @@ This skill compares the working tree with HEAD, writes a commit message in the r
 
 ## Installation
 
-Steps to install all three skills at once are in [Installation](/en/guide/install). To install only this skill, run the following.
+Steps to install all four skills at once are in [Installation](/en/guide/install). To install only this skill, run the following.
 
 ```sh
 npx skills add masnmt/skills --skill gen-commit-message

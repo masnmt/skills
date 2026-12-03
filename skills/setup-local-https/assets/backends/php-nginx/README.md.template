@@ -1,0 +1,43 @@
+# __TITLE__
+
+__PURPOSE__
+nginx ＋ PHP-FPM __PHP_VERSION__ で配信し、前段の Caddy で TLS を終える（TLS をプロキシで終えるサーバと同じ形）。nginx は `.htaccess` を読まない。
+
+| URL | 経路 | 見るもの |
+| --- | --- | --- |
+| __HTTPS_URL__ | Caddy（TLS を終える）→ nginx → PHP-FPM | ふだんの確認。PHP には `X-Forwarded-Proto: https` で届く |
+| http://localhost:__HTTP_PORT__/ | nginx → PHP-FPM | TLS 無しで開いたときの振る舞い |
+
+どちらも、このマシンの中（127.0.0.1）からだけ開ける。
+
+## 使い方
+
+```sh
+__BUILD_COMMANDS__
+cd __ENV_DIR__
+bash issue-certs.sh                   # TLS の証明書（mkcert）。ホスト名を変えたときも流し直す
+docker compose up -d --build
+```
+
+__SERVE_NOTES__
+
+- 止める: `docker compose down`
+- PHP のエラー: `docker compose logs php`（画面には出さない。`php.ini-production` と同じ）
+
+__CERTS_SECTION__
+
+## 合わせてあるもの
+
+__PHP_SECTION__
+- **HTTPS の見分け方。** PHP には `HTTPS` を渡さず、`X-Forwarded-Proto` で見分けさせる（TLS をプロキシで終えるサーバと同じ）。
+- **接続元の IP アドレス。** 前段の Caddy が付けた `X-Forwarded-For` から戻すので、PHP の `$_SERVER['REMOTE_ADDR']` は本当の接続元になる。
+  TLS 無しの直の口からは `X-Forwarded-For` を偽れる（手元で確かめるための口なので、そのままにしている）。
+- **送れる大きさ。** PHP の `post_max_size`・`upload_max_filesize` と nginx の `client_max_body_size` を、__MAX_BODY__MB にそろえてある（nginx の既定の 1m では、1MB を超える要求が 413 になる）。
+- **PATH_INFO。** `/index.php/…` も PHP に渡す（Apache のレンタルサーバと同じ）。
+- **`.` で始まるもの**（書き込みの途中の一時ファイル・`.env`・`.htaccess` など）は出さない。
+- **`$_SERVER['HTTPS']` で HTTPS を見分けるアプリなら**、`nginx/default.conf` のコメントのとおりに渡す。
+
+## 合わせていないもの
+
+- **Apache と `.htaccess`。** `.htaccess` で守る作りは、ここでは確かめられない。
+- **サーバごとの PHP の設定の違い**（無効にした関数・拡張・上限の値）と、**実際の証明書**。ここで動いても、実際のサーバで一度は確かめる。

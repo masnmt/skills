@@ -88,6 +88,16 @@ const sections: Section[] = [
       ['contract', '環境変数の契約', 'Environment variable contract'],
     ],
   },
+  {
+    dir: 'setup-local-https',
+    name: { ja: 'HTTPS スキル', en: 'HTTPS skill' },
+    version: versionOf('setup-local-https'),
+    pages: [
+      ['', '概要', 'Overview'],
+      ['usage', '使い方', 'Usage'],
+      ['backends', '構成の選び方', 'Choosing a setup'],
+    ],
+  },
 ]
 
 // 表と、節のディレクトリにあるページのファイルが合わなければ build を止める。

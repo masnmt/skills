@@ -1,8 +1,8 @@
 # 導入方法
 
-[skills](https://github.com/vercel-labs/skills) CLI で、3 つのスキルをまとめて扱う例です。
+[skills](https://github.com/vercel-labs/skills) CLI で、4 つのスキルをまとめて扱う例です。
 スキルごとの入れ方は、各スキルの「使い方」にあります
-([コミットスキル](/gen-commit-message/usage)・[覚書スキル](/setup-maintainings/usage)・[E2E スキル](/setup-e2e-cli/usage))。
+([コミットスキル](/gen-commit-message/usage)・[覚書スキル](/setup-maintainings/usage)・[E2E スキル](/setup-e2e-cli/usage)・[HTTPS スキル](/setup-local-https/usage))。
 
 ## インストール
 
@@ -14,7 +14,7 @@ npx skills add masnmt/skills --skill '*' -g
 - **入れる先のエージェントを聞かれたら、Claude Code を選びます。** ほかのエージェントでは動きません ([動作環境](./requirements))
 - `-g` を付けると利用者のホームに入り、すべてのプロジェクトで使えます。
   Claude Code だけを選ぶと `~/.claude/skills/` に置かれます。ほかのエージェントも一緒に選ぶと `~/.agents/skills/` に置かれ、各エージェントのディレクトリから指されます
-- **覚書スキルと E2E スキルは `-g` で入れます。** どちらもほかのリポジトリに仕組みを置くスキルで、プロジェクトに入れると、スキル自体が置いた先のリポジトリの追跡ファイルになります。
+- **覚書スキル・E2E スキル・HTTPS スキルは `-g` で入れます。** どれもほかのリポジトリに仕組みを置くスキルで、プロジェクトに入れると、スキル自体が置いた先のリポジトリの追跡ファイルになります。
   コミットスキルは、プロジェクトにだけ入れることもできます
 
 入れたら、新しいセッションで `/gen-commit-message` のように、スキルの名前が補完に出ることを確かめます。
@@ -37,7 +37,7 @@ npx skills add 'masnmt/skills#gen-commit-message-v1.5.0' --skill gen-commit-mess
 ## アップデート
 
 ```sh
-npx skills update gen-commit-message setup-maintainings setup-e2e-cli -g
+npx skills update gen-commit-message setup-maintainings setup-e2e-cli setup-local-https -g
 ```
 
 - タグを付けずに入れたスキルは、main の先頭に上がります
@@ -45,6 +45,8 @@ npx skills update gen-commit-message setup-maintainings setup-e2e-cli -g
 - 覚書スキルと E2E スキルは、リポジトリに置いた仕組みの更新もスキルが行います。
   先にスキルをアップデートしてから、置いた先のリポジトリで呼び直します
   ([覚書スキルの更新の取り込み](/setup-maintainings/update)・[E2E スキルの資産の更新](/setup-e2e-cli/update))
+- HTTPS スキルが生成したファイルは、そのリポジトリのものです。スキルを上げても変わりません。
+  生成したリポジトリで呼び直すと、既にある環境を見て、直すかを聞きます ([使い方](/setup-local-https/usage))
 
 ### 更新を知らせる
 
@@ -88,8 +90,8 @@ Claude Code の SessionStart フックで週に 1 回 `npx skills check -g` を�
 ## アンインストール
 
 ```sh
-npx skills remove gen-commit-message setup-maintainings setup-e2e-cli -g
+npx skills remove gen-commit-message setup-maintainings setup-e2e-cli setup-local-https -g
 ```
 
-スキルを消しても、覚書スキルと E2E スキルがリポジトリに置いたものは残ります。
+スキルを消しても、覚書スキル・E2E スキル・HTTPS スキルがリポジトリに置いたものは残ります。
 置いたものはそのリポジトリの持ち物なので、要らなければリポジトリの側で消します。

@@ -14,7 +14,7 @@
 | macOS | Supported. The bundled scripts are tested in CI with the bash that ships with macOS and BSD commands |
 | Windows | **Use them inside WSL2.** Run Claude Code inside WSL2 too. Native Windows (Git Bash) is not supported |
 
-setup-e2e-cli has not yet been run end to end with Docker Desktop on macOS.
+setup-e2e-cli and setup-local-https have not yet been run end to end with Docker Desktop on macOS.
 
 ## gen-commit-message
 
@@ -32,3 +32,11 @@ Works with only the common requirements above.
   macOS does not have it, so install it with `brew install flock`
 
 On WSL2, run it with the Docker Engine inside WSL2, and you can open `*.e2e.localhost` from a browser on Windows ([Shared viewer](/en/setup-e2e-cli/viewer)).
+
+## setup-local-https
+
+- Docker (Compose v2)
+- mkcert. The skill guides you through making the browser trust its certificate authority ([Usage](/en/setup-local-https/usage))
+
+The `proxy` setup (placed in front of an app's server running on the host) runs Caddy on the host network.
+It has been checked with Docker on Linux (including the Docker Engine inside WSL2), but not yet with Docker Desktop (macOS and others) ([Choosing a setup](/en/setup-local-https/backends)).

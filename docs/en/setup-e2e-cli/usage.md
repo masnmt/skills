@@ -5,7 +5,7 @@ It folds the practice of calling compose directly into a single subcommand, and 
 
 ## Installation
 
-The steps for installing all three skills at once are in [Installation](/en/guide/install). To install only this skill:
+The steps for installing all four skills at once are in [Installation](/en/guide/install). To install only this skill:
 
 ```sh
 npx skills add masnmt/skills --skill setup-e2e-cli -g

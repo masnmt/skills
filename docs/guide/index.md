@@ -11,13 +11,14 @@ masnmt/skills は、ソフトウェア開発の作業で使う [Claude Code](htt
 | [コミットスキル (gen-commit-message)](/gen-commit-message/) | 作業ツリーの変更から、リポジトリの言語と様式でコミットメッセージを書き、確認を取ってからコミットする | `/gen-commit-message`、または「コミットして」と頼む |
 | [覚書スキル (setup-maintainings)](/setup-maintainings/) | コードの「なぜ」を書き残す覚書の仕組みを、リポジトリに用意する | `/setup-maintainings` (呼んだときだけ動く) |
 | [E2E スキル (setup-e2e-cli)](/setup-e2e-cli/) | Playwright の E2E を Docker で動かす環境と、それを回す `e2e-cli.sh` をリポジトリに用意する | `/setup-e2e-cli` (呼んだときだけ動く) |
+| [HTTPS スキル (setup-local-https)](/setup-local-https/) | ローカルの開発環境を HTTPS で開ける環境 (Docker の Caddy と、要るときだけ PHP など) をリポジトリに生成する | `/setup-local-https` (呼んだときだけ動く) |
 
 名前の付け方に決まりがあります。
 
 - **`gen-*`** は、使うたびに文章を作るスキルです (コミットメッセージなど)
 - **`setup-*`** は、リポジトリに仕組みを置き、後から同じスキルで更新するスキルです
 
-名前が言いにくいので、このドキュメントでは、gen-commit-message を「**コミットスキル**」、setup-maintainings と、それがリポジトリに展開して覚書を書くスキルをまとめて「**覚書スキル**」、setup-e2e-cli と、それが生成する E2E の仕組みをまとめて「**E2E スキル**」と呼んでいます。
+名前が言いにくいので、このドキュメントでは、gen-commit-message を「**コミットスキル**」、setup-maintainings と、それがリポジトリに展開して覚書を書くスキルをまとめて「**覚書スキル**」、setup-e2e-cli と、それが生成する E2E の仕組みをまとめて「**E2E スキル**」、setup-local-https を「**HTTPS スキル**」と呼んでいます。
 
 どのスキルも、引数を付けて呼ぶとその回の指示になります (`/gen-commit-message 英語で書いて` など)。
 

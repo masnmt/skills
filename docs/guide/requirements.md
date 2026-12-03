@@ -15,7 +15,7 @@
 | macOS | 対象です。同梱のスクリプトは、macOS 標準の bash と BSD のコマンドで CI にかけています |
 | Windows | **WSL2 の中で使います。** Claude Code も WSL2 の中で動かします。ネイティブの Windows (Git Bash) は対象外です |
 
-setup-e2e-cli を macOS の Docker Desktop で通しで動かしたことは、まだありません。
+setup-e2e-cli と setup-local-https を、macOS の Docker Desktop で通しで動かしたことは、まだありません。
 
 ## gen-commit-message
 
@@ -34,3 +34,11 @@ setup-e2e-cli を macOS の Docker Desktop で通しで動かしたことは、�
 
 WSL2 で使うときは、WSL2 の中の Docker Engine で動かし、Windows のブラウザから
 `*.e2e.localhost` を開けます ([共有 viewer](/setup-e2e-cli/viewer))。
+
+## setup-local-https
+
+- Docker (Compose v2)
+- mkcert。認証局をブラウザに信頼させるまでの手順は、スキルが案内します ([使い方](/setup-local-https/usage))
+
+`proxy` の構成 (ホストで動いているアプリのサーバの前に置く) は、Caddy をホストのネットワークで動かします。
+Linux の Docker (WSL2 の中の Docker Engine を含む) で確かめてあり、Docker Desktop (macOS など) ではまだ確かめていません ([構成の選び方](/setup-local-https/backends))。

@@ -19,6 +19,10 @@ features:
     details: Playwright の E2E を、Claude Code に毎回同じ手順で、確実に回させたい人向けのスキルです。
     link: /setup-e2e-cli/
     linkText: 概要はこちら
+  - title: HTTPS スキル (setup-local-https)
+    details: ローカルの開発環境を、警告の出ない HTTPS で開きたい人向けのスキルです。
+    link: /setup-local-https/
+    linkText: 概要はこちら
 ---
 
 ## 呼び方
@@ -28,6 +32,7 @@ features:
 - **コミットスキル** — gen-commit-message
 - **覚書スキル** — setup-maintainings と、それがリポジトリに展開して覚書を書くスキルをまとめて
 - **E2E スキル** — setup-e2e-cli と、それが生成する E2E の仕組み (`e2e-cli.sh` と資産) をまとめて
+- **HTTPS スキル** — setup-local-https
 
 ## 組み合わせ
 

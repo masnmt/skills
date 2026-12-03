@@ -52,3 +52,11 @@
 | <span class="nowrap">共有 viewer</span> | `report` と `ui` の画面をホストの 1 ポートに集める Caddy。リポジトリに 1 つ立つ ([共有 viewer と ui --vnc](/setup-e2e-cli/viewer)) |
 | <span class="nowrap">noVNC</span> | ブラウザで見る VNC。`ui --vnc` で、テスト中のブラウザの画面を見るのに使う |
 
+## HTTPS スキル
+
+| 言葉 | 意味 |
+|---|---|
+| <span class="nowrap">HTTPS スキル</span> | setup-local-https の呼び方 ([HTTPS スキル](/setup-local-https/)) |
+| <span class="nowrap">mkcert</span> | 手元に認証局を作り、そこから証明書を発行する道具。認証局をマシンの信頼ストアに入れると、発行した証明書をブラウザが信頼する |
+| <span class="nowrap">`*.localhost`</span> | ブラウザと curl が、DNS を引かずにこのマシンへ向ける名前。`/etc/hosts` に書かなくても開ける |
+| <span class="nowrap">TLS を終える</span> | HTTPS の暗号を解き、後ろへは HTTP で渡すこと。HTTPS スキルの環境では、前に立つ Caddy がする |

@@ -1,0 +1,12 @@
+; php.ini-production の上に重ねる、レンタルサーバでよく変えてある値
+
+; 送れる大きさ。PHP に渡す側の上限（Caddy の request_body・nginx の client_max_body_size）もそろえる。Apache は既定の 1GiB のまま
+post_max_size = __MAX_BODY__M
+upload_max_filesize = __MAX_BODY__M
+
+; エラーは画面に出さず、ログ（docker compose logs php）に出す（php.ini-production と同じ。念のため書いておく）
+display_errors = Off
+log_errors = On
+
+; PHP が読み書きできる場所を、置いたフォルダと一時ファイルに限るレンタルサーバもある。試すときは外す
+; open_basedir = /srv/site:/tmp
