@@ -111,8 +111,10 @@ for script in docs/guide/skills-update-check.sh docs/en/guide/skills-update-chec
   rm -f "$STUB_LOG/args"
   touch -d '3 days ago' "$cache/checked"; before=$(mtime "$cache/checked")
   out=$("$bash_bin" "$S")
-  if printf '%s' "$out" | jq -e '.systemMessage | contains("gen-commit-message, setup-e2e-cli") and contains("npx skills update -g")' >/dev/null 2>&1
-  then ok "更新のあるスキルを systemMessage で知らせる"; else ng "更新のあるスキルを systemMessage で知らせる" "$out"; fi
+  if printf '%s' "$out" | jq -e '.systemMessage | split("\n") | .[1] == "- gen-commit-message" and .[2] == "- setup-e2e-cli" and .[3] == "" and (.[4] | contains("npx skills update -g"))' >/dev/null 2>&1
+  then ok "更新のあるスキルを 1 行に 1 つ並べて systemMessage で知らせる"; else ng "更新のあるスキルを 1 行に 1 つ並べて systemMessage で知らせる" "$out"; fi
+  if printf '%s' "$out" | jq -e '.systemMessage | (split("\n") | length == 7 and .[5] == "" and (.[6] | contains("/setup-e2e-cli"))) and (contains("/gen-commit-message") | not)' >/dev/null 2>&1
+  then ok "setup- で始まるスキルにだけ、呼び出すコマンドを空行の後に添える"; else ng "setup- で始まるスキルにだけ、呼び出すコマンドを空行の後に添える" "$out"; fi
   expect "知らせた結果を消す" "" test ! -e "$cache/result"
   if [ "$(mtime "$cache/checked")" = "$before" ] && [ ! -e "$STUB_LOG/args" ]; then ok "7 日たっていなければ確かめない"
   else ng "7 日たっていなければ確かめない"; fi
@@ -142,7 +144,17 @@ for script in docs/guide/skills-update-check.sh docs/en/guide/skills-update-chec
   if printf '%s' "$out" | jq -e '.systemMessage | contains("a\"b\\c")' >/dev/null 2>&1
   then ok "名前の \\ と \" を逃がす"; else ng "名前の \\ と \" を逃がす" "$out"; fi
 
-  # 7. npx が無ければ何もしない
+  # 7. setup- で始まるスキルが無ければ添えず (途中に setup- を含む名前も添えない)、複数あれば 1 行ずつ添える
+  printf '↑ gen-commit-message has an update\n↑ my-setup-x has an update\n' > "$cache/result"
+  out=$("$bash_bin" "$S")
+  if printf '%s' "$out" | jq -e '.systemMessage | contains("my-setup-x") and (contains("/") | not) and (split("\n") | length == 5)' >/dev/null 2>&1
+  then ok "setup- で始まるスキルが無ければ添えない"; else ng "setup- で始まるスキルが無ければ添えない" "$out"; fi
+  printf '↑ setup-maintainings has an update\n↑ setup-e2e-cli has an update\n' > "$cache/result"
+  out=$("$bash_bin" "$S")
+  if printf '%s' "$out" | jq -e '.systemMessage | split("\n") | length == 8 and (.[6] | contains("/setup-maintainings")) and (.[7] | contains("/setup-e2e-cli"))' >/dev/null 2>&1
+  then ok "setup- で始まるスキルが複数あれば 1 行ずつ添える"; else ng "setup- で始まるスキルが複数あれば 1 行ずつ添える" "$out"; fi
+
+  # 8. npx が無ければ何もしない
   rm -rf "$cache"
   out=$(PATH=$tmp/nonpx "$bash_bin" "$S"); rc=$?
   if [ "$rc" -eq 0 ] && [ -z "$out" ] && [ ! -e "$cache/checked" ]; then ok "npx が無ければ何もしない"

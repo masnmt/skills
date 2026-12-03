@@ -9,12 +9,30 @@ mkdir -p "$dir" 2>/dev/null || exit 0
 
 # 前に確かめた結果に更新があれば知らせる。知らせるのは 1 回だけ
 if [ -f "$dir/result" ]; then
-  names=$(awk '/ has an update$/ { sub(/ has an update$/, ""); sub(/^[^ ]* /, ""); printf "%s%s", sep, $0; sep = ", " }' "$dir/result")
+  # 更新のあるスキルの名前を 1 行に 1 つ
+  names=$(awk '/ has an update$/ { sub(/ has an update$/, ""); sub(/^[^ ]* /, ""); print }' "$dir/result")
   rm -f "$dir/result"
   if [ -n "$names" ]; then
-    # JSON の文字列に入れるので、\ と " を逃がす
-    names=$(printf '%s' "$names" | sed 's/[\\"]/\\&/g')
-    printf '{"systemMessage": "スキルに更新があります: %s (npx skills update -g で上げます)"}\n' "$names"
+    list='' setups=''
+    while IFS= read -r n; do
+      list="${list}
+- ${n}"
+      # setup- で始まるスキルは、設定したリポジトリに置いたものを、そこで呼び出したときに更新する
+      case $n in
+        setup-*) setups="${setups}
+${n} を設定したリポジトリで /${n} を呼び出すと、そこに置いたものも更新されます。" ;;
+      esac
+    done <<EOF
+$names
+EOF
+    text="以下のスキルに更新があります:${list}
+
+npx skills update -g で更新されます。"
+    [ -z "$setups" ] || text="${text}
+${setups}"
+    # JSON の文字列に入れるので、\ と " を逃がし、改行を \n にする
+    text=$(printf '%s\n' "$text" | sed 's/[\\"]/\\&/g' | awk '{ printf "%s%s", sep, $0; sep = "\\n" }')
+    printf '{"systemMessage": "%s"}\n' "$text"
   fi
 fi
 
