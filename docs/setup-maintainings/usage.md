@@ -5,7 +5,7 @@
 
 ## 導入方法
 
-4 つのスキルをまとめて入れる手順は [導入方法](/guide/install) にあります。このスキルだけを入れるなら、次のとおりです。
+5 つのスキルをまとめて入れる手順は [導入方法](/guide/install) にあります。このスキルだけを入れるなら、次のとおりです。
 
 ```sh
 npx skills add masnmt/skills --skill setup-maintainings -g

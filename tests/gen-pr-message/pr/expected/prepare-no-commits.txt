@@ -1,0 +1,10 @@
+base=main
+base_remote=origin/main
+source=origin/HEAD
+confirm=0
+branch=main
+gh=1
+push=0
+commits=0
+files=0
+exit=6

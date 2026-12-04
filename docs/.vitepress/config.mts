@@ -58,6 +58,15 @@ const sections: Section[] = [
     ],
   },
   {
+    dir: 'gen-pr-message',
+    name: { ja: 'PR スキル', en: 'PR skill' },
+    version: versionOf('gen-pr-message'),
+    pages: [
+      ['', '概要', 'Overview'],
+      ['usage', '使い方', 'Usage'],
+    ],
+  },
+  {
     dir: 'setup-maintainings',
     name: { ja: '覚書スキル', en: 'notes skill' },
     version: versionOf('setup-maintainings'),

@@ -1,0 +1,6 @@
+upstream_differs=upstream/main
+base=main
+base_remote=origin/main
+source=argument
+confirm=1
+exit=0

@@ -1,0 +1,6 @@
+title_bytes=8
+pull request create failed: already exists
+
+rotated=.git/PR_MESSAGE.<stamp>.txt
+file=.git/PR_MESSAGE.txt
+exit=3

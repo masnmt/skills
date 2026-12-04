@@ -20,6 +20,15 @@ setup-e2e-cli and setup-local-https have not yet been run end to end with Docker
 
 Works with only the common requirements above.
 
+## gen-pr-message
+
+- [gh (GitHub CLI)](https://cli.github.com/). Without it, the skill does not open the pull request and writes the title and description to `.git/PR_MESSAGE.txt`
+- git 2.22 or later
+- `origin` is a repository on GitHub
+
+Retrying over HTTPS when SSH cannot push works only when `origin` is on github.com.
+It assumes gh's credentials are registered with git (`gh auth setup-git`).
+
 ## setup-maintainings
 
 - git 2.13 or later

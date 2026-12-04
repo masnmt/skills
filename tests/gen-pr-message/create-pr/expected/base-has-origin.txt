@@ -1,0 +1,2 @@
+base に origin/ を含めないこと: origin/main
+exit=64

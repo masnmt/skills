@@ -15,6 +15,14 @@
 revert しやすい単位でコミットを分けることを提案し、直前のコミットの続きなら amend を提案します。
 → [ドキュメント](https://masnmt.github.io/skills/gen-commit-message/)
 
+### gen-pr-message (PR スキル)
+
+base branch からのコミットと差分を読み、PR のタイトルと本文を書いて、確認を取ってから push して GitHub に PR を作ります。
+ローカルではなくリモートの最新の base と比べ、リポジトリに PR テンプレートがあればその構成で書きます。
+「なぜ」は会話とコミットメッセージから取り、推測では埋めません。
+報告・タイトル・本文は日本語です。
+→ [ドキュメント](https://masnmt.github.io/skills/gen-pr-message/)
+
 ### setup-maintainings (覚書スキル)
 
 コードの「なぜ」を書き残す覚書の仕組みを、リポジトリに用意します。
@@ -43,9 +51,10 @@ E2E は `run` / `ui` / `report` と、コミットの後に裏で回す `check` 
 コミットスキル・覚書スキル・E2E スキルは、作者が業務で使いながら育ててきたものを、個人の dotfiles から移したスキルです。
 gen-commit-message は 2026 年 4 月に Claude Code のカスタムコマンド (`commands/`) として書き始め、6 月からはスキルとして dotfiles で管理してきました。
 E2E スキルと覚書スキルは、2026 年 9 月から業務のリポジトリで使い続けています。
+PR スキルは、2026 年 9 月に dotfiles でスキルとして書き始め、12 月に移しました。
 HTTPS スキルは、2026 年 12 月に、あるリポジトリで手で作った環境から起こしたスキルです。
 公開前に何にぶつかって直してきたかは、各スキルの変更記録の末尾の「前史」にあります
-([gen-commit-message](skills/gen-commit-message/CHANGELOG.md)・[setup-maintainings](skills/setup-maintainings/CHANGELOG.md)・[setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md)・[setup-local-https](skills/setup-local-https/CHANGELOG.md))。
+([gen-commit-message](skills/gen-commit-message/CHANGELOG.md)・[gen-pr-message](skills/gen-pr-message/CHANGELOG.md)・[setup-maintainings](skills/setup-maintainings/CHANGELOG.md)・[setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md)・[setup-local-https](skills/setup-local-https/CHANGELOG.md))。
 
 ## インストール
 
@@ -53,6 +62,7 @@ HTTPS スキルは、2026 年 12 月に、あるリポジトリで手で作っ�
 
 ```sh
 npx skills add masnmt/skills --skill gen-commit-message
+npx skills add masnmt/skills --skill gen-pr-message
 npx skills add masnmt/skills --skill setup-maintainings -g
 npx skills add masnmt/skills --skill setup-e2e-cli -g
 npx skills add masnmt/skills --skill setup-local-https -g
@@ -63,7 +73,7 @@ npx skills add masnmt/skills --skill setup-local-https -g
 
 ## 動作環境
 
-Claude Code v2.1.69 以降・git・bash 3.2 以降 (macOS 標準の bash で動きます)。setup-e2e-cli と setup-local-https には Docker (Compose v2) も、setup-local-https には mkcert も要ります。
+Claude Code v2.1.69 以降・git・bash 3.2 以降 (macOS 標準の bash で動きます)。gen-pr-message には gh (GitHub CLI) も、setup-e2e-cli と setup-local-https には Docker (Compose v2) も、setup-local-https には mkcert も要ります。
 Linux と macOS で使えます。Windows では WSL2 の中で使います。
 詳しくは [動作環境](https://masnmt.github.io/skills/guide/requirements) にあります。
 

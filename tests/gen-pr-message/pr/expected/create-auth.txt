@@ -1,0 +1,10 @@
+git@github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+prefix=git@github.com:
+title_bytes=33
+rotated=.git/PR_MESSAGE.<stamp>.txt
+file=.git/PR_MESSAGE.txt
+exit=3

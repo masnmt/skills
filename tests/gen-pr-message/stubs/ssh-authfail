@@ -1,0 +1,5 @@
+#!/bin/sh
+# 認証で落ちる ssh。GIT_SSH_COMMAND に渡して git push を失敗させる。
+# 文言は is_auth_error が拾う形にしてある。
+echo "git@github.com: Permission denied (publickey)." >&2
+exit 255

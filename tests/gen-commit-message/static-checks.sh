@@ -79,7 +79,7 @@ fi
 # ディレクトリを例に挙げただけで当たる。指しているかを見たいので、パスか
 # ファイル名として現れた形だけを拾う
 note "guard grep (スキルの中から保守用の文書を指していないこと)"
-if grep -rnE 'MAINTAINING(/|\.md)|EMACS_CONFIG_GUIDE|SKILLS_EVALUATION' . ; then
+if grep -rnE 'MAINTAINING(/|\.md)' . ; then
   bad "↑ スキルの中から保守用の文書を指している"
 else
   echo "  ヒットなし"

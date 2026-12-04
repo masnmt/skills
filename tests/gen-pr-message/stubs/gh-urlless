@@ -1,0 +1,4 @@
+#!/bin/sh
+# 成功したが URL を含まない出力。create-pr.sh の url_unknown=1 経路を見る。
+cat >/dev/null
+echo "created"

@@ -1,8 +1,8 @@
 # Installation
 
-This page shows how to handle all four skills together with the [skills](https://github.com/vercel-labs/skills) CLI.
+This page shows how to handle all five skills together with the [skills](https://github.com/vercel-labs/skills) CLI.
 How to install each skill is on its "Usage" page
-([Commit skill](/en/gen-commit-message/usage), [Notes skill](/en/setup-maintainings/usage), [E2E skill](/en/setup-e2e-cli/usage), [HTTPS skill](/en/setup-local-https/usage)).
+([Commit skill](/en/gen-commit-message/usage), [PR skill](/en/gen-pr-message/usage), [Notes skill](/en/setup-maintainings/usage), [E2E skill](/en/setup-e2e-cli/usage), [HTTPS skill](/en/setup-local-https/usage)).
 
 ## Install
 
@@ -15,7 +15,7 @@ npx skills add masnmt/skills --skill '*' -g
 - With `-g`, they are installed in your home directory and are available in every project.
   If you choose only Claude Code, they are placed in `~/.claude/skills/`. If you choose other agents too, they are placed in `~/.agents/skills/` and linked from each agent's directory
 - **Install the notes skill, the E2E skill, and the HTTPS skill with `-g`.** All of them place a setup in other repositories, and if you install them in a project, the skill itself becomes a tracked file of the repository it places the setup in.
-  The commit skill can also be installed in a single project only
+  The commit skill and the PR skill can also be installed in a single project only
 
 After installing, start a new session and check that the skill's name, like `/gen-commit-message`, appears in completion.
 
@@ -37,7 +37,7 @@ npx skills add 'masnmt/skills#gen-commit-message-v1.5.0' --skill gen-commit-mess
 ## Update
 
 ```sh
-npx skills update gen-commit-message setup-maintainings setup-e2e-cli setup-local-https -g
+npx skills update gen-commit-message gen-pr-message setup-maintainings setup-e2e-cli setup-local-https -g
 ```
 
 - Skills installed without a tag move up to the head of main
@@ -92,7 +92,7 @@ It is called with `bash`, so the script does not need execute permission.
 ## Uninstall
 
 ```sh
-npx skills remove gen-commit-message setup-maintainings setup-e2e-cli setup-local-https -g
+npx skills remove gen-commit-message gen-pr-message setup-maintainings setup-e2e-cli setup-local-https -g
 ```
 
 Removing the skills leaves what the notes skill, the E2E skill, and the HTTPS skill placed in your repositories.

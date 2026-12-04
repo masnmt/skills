@@ -21,6 +21,15 @@ setup-e2e-cli と setup-local-https を、macOS の Docker Desktop で通しで�
 
 上の共通のものだけで動きます。
 
+## gen-pr-message
+
+- [gh (GitHub CLI)](https://cli.github.com/)。無ければ PR は作らず、タイトルと本文を `.git/PR_MESSAGE.txt` に書き出します
+- git 2.22 以降
+- `origin` が GitHub のリポジトリであること
+
+SSH で push できないときに HTTPS でやり直せるのは、`origin` が github.com のときだけです。
+gh の資格情報を git に登録してあること (`gh auth setup-git`) が前提です。
+
 ## setup-maintainings
 
 - git 2.13 以降

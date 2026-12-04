@@ -11,7 +11,7 @@ Its reports and the files it generates (the README and the comments in the confi
 
 ## Installation
 
-The steps to install all four skills at once are in [Installation](/en/guide/install). To install only this skill:
+The steps to install all five skills at once are in [Installation](/en/guide/install). To install only this skill:
 
 ```sh
 npx skills add masnmt/skills --skill setup-local-https -g

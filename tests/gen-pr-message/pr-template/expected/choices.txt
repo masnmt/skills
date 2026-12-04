@@ -1,0 +1,3 @@
+choice=.github/PULL_REQUEST_TEMPLATE/bug.md
+choice=.github/PULL_REQUEST_TEMPLATE/feature.md
+exit=0

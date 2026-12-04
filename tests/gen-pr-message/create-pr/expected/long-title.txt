@@ -1,0 +1,4 @@
+title_bytes=120
+警告: タイトルが 72 バイトを超えている。超えた分は本文の先頭に挿入される
+url=https://github.com/o/r/pull/7
+exit=0

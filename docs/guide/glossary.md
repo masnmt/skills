@@ -39,6 +39,16 @@
 | <span class="nowrap">attribution</span> | Claude Code がコミットの末尾に付けるよう指示してくる `Co-Authored-By:` などの行 ([attribution の扱い](/gen-commit-message/attribution)) |
 | <span class="nowrap">印</span> | `/simplify` や `/code-review` の結果をコミットした位置に置く ref (`refs/simplify/last`) ([/simplify と /code-review を促す](/gen-commit-message/simplify)) |
 
+## PR スキル
+
+| 言葉 | 意味 |
+|---|---|
+| <span class="nowrap">PR スキル</span> | gen-pr-message の呼び方 ([PR スキル](/gen-pr-message/)) |
+| <span class="nowrap">base branch</span> | PR を入れる先のブランチ。ブランチの `gh-merge-base` の設定か、`origin/HEAD` から決める ([使い方](/gen-pr-message/usage)) |
+| <span class="nowrap">リモート追跡ブランチ</span> | リモートのブランチを手元に写した ref (`origin/main` など)。fetch で更新される。PR スキルは、ローカルの base ではなくこちらと比べる |
+| <span class="nowrap">PR テンプレート</span> | リポジトリに置く PR の本文の雛形 (`.github/pull_request_template.md` など)。あれば PR スキルはその構成で書く |
+| <span class="nowrap">`.git/PR_MESSAGE.txt`</span> | PR を作らなかったときに、PR スキルがタイトルと本文を書き出すファイル。そのまま流し込んで出し直せる |
+
 ## E2E スキル
 
 | 言葉 | 意味 |

@@ -1,0 +1,5 @@
+base=main
+base_remote=origin/main
+source=gh-merge-base
+confirm=0
+exit=0

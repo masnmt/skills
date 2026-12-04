@@ -80,7 +80,7 @@ for t in tests/*/run-tests.sh; do bash "$t" || echo "NG: $t"; done
 ```
 
 - テストは `tests/<名前>/` に置く。スキルのディレクトリの中に置くと、`npx skills add` で入れた人にも配られる
-- 要るもの: bash 4 以降・git・shellcheck・GNU の coreutils と sed。setup-e2e-cli のテストは docker をスタブするので、Docker は要らない
+- 要るもの: bash 4 以降・git・shellcheck・GNU の coreutils と sed。setup-e2e-cli のテストは docker をスタブするので、Docker は要らない。gen-pr-message のテストは gh と ssh をスタブし、push は使い捨てのリポジトリに向けるので、GitHub には出ない
 - `tests/gen-commit-message/run-tests.sh --update` は期待値を書き換える。差分を確かめてから使う
 
 ### 配るスクリプトは macOS で動くように書く
@@ -133,4 +133,4 @@ cd docs && npm ci && npm run dev
 - ページが 1 対 1 かは `tests/docs/` が見る。訳の中身のずれは見られない
 - 日本語のページがドキュメントの外のファイルを `<!--@include: …-->` で取り込んでいたら (E2E スキルの「環境変数の契約」は資産の `CONTRACT.md`)、英語のページにはその訳を書き、`<!-- source: <元のパス> <git hash-object> -->` を 1 行で書く。印が無いか、元が変わると `tests/docs/` が落ちるので、訳を直してハッシュも直す
 - README は `README.md` (英語) と `README.ja.md` (日本語) の両方を直す
-- 英語での呼び方は commit skill・notes skill・E2E skill。覚書スキルと E2E スキルの出力は日本語なので、英語のページでも出力の例は日本語のまま載せる
+- 英語での呼び方は commit skill・PR skill・notes skill・E2E skill。PR スキル・覚書スキル・E2E スキルの出力は日本語なので、英語のページでも出力の例は日本語のまま載せる

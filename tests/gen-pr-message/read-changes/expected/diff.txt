@@ -1,0 +1,30 @@
+commits=2
+files=2
+=== commits ===
+commit <sha>
+Author: テスト <t@example.com>
+Date:   Thu Jan 1 00:00:00 2026 +0900
+
+    2 つめの変更
+
+commit <sha>
+Author: テスト <t@example.com>
+Date:   Thu Jan 1 00:00:00 2026 +0900
+
+    1 つめの変更
+=== diff ===
+diff --git a/a.txt b/a.txt
+index <hash>..<hash> 100644
+--- a/a.txt
++++ b/a.txt
+@@ -1 +1,2 @@
+ a
++c
+diff --git a/b.txt b/b.txt
+new file mode 100644
+index <hash>..<hash>
+--- /dev/null
++++ b/b.txt
+@@ -0,0 +1 @@
++b
+exit=0

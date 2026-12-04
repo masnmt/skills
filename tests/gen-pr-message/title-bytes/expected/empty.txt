@@ -1,0 +1,2 @@
+stdin が空
+exit=64
