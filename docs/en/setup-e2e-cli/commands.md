@@ -45,7 +45,7 @@ Call the generated `e2e-cli.sh` in the form `<command> [options] [-- playwright 
 ## Exit codes
 
 - `run` returns Playwright's exit code as is. If any spec fails, it is not 0
-- Usage errors (`--vnc` given to something other than `ui`, `check` called with `E2E_BUILD_MODE=0`, etc.) stop with 2, because 1 could not be told apart from "a test failed"
+- Usage errors (`--vnc` given to something other than `ui`, `--port` given without a number, `check` called with `E2E_BUILD_MODE=0`, etc.) stop with 2, because 1 could not be told apart from "a test failed"
 - `result` is 0 only when that commit's `check` passed
 
 ## Concurrency limits

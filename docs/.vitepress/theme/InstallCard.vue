@@ -11,13 +11,13 @@ const t = computed(() => ({
   root: {
     link: '/guide/install',
     title: '導入方法',
-    details: 'skills CLI の 1 行で、3 つのスキルをまとめて入れられます。アップデートとアンインストールの手順もここにあります。',
+    details: 'skills CLI の 1 行で、全てのスキルをまとめて入れたり、個別に入れたりできます。アップデートとアンインストールの手順もここにあります。',
     more: '導入方法へ',
   },
   en: {
     link: '/en/guide/install',
     title: 'Installation',
-    details: 'Install all three skills with a single skills CLI command. Updating and uninstalling are covered there too.',
+    details: 'With a single skills CLI command, you can install all the skills at once or pick them one by one. Updating and uninstalling are covered there too.',
     more: 'Go to Installation',
   },
 }[localeIndex.value === 'en' ? 'en' : 'root']))

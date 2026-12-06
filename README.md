@@ -27,7 +27,7 @@ Its reports, titles, and descriptions are in Japanese.
 
 Sets up a place in your repository to record the "why" behind the code.
 For people who leave long-term maintenance to an agent and have been hurt when "why is it like this" got lost.
-It deploys a skill that writes these notes, asks about disclosure and layout, and goes on to adapt it to the repository.
+It deploys a skill that writes these notes, asks about layout and disclosure, and goes on to adapt it to the repository.
 For the layout, you choose whether the notes live in the same repository as the code, or in a separate private repo layered on the same working tree.
 The layered layout suits public repositories, or existing ones you do not want to clutter.
 Its reports and the files it places are in Japanese.

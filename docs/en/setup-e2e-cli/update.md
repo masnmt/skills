@@ -41,6 +41,7 @@ If you want to keep local edits, the proper place for those changes is the skill
 
 - **If you upgraded from 1.5.2 or earlier, take the viewer down.** From 1.5.3 the viewer is published only on loopback, but a running viewer stays published the old way and is not taken down even by `clean --all`. If nobody is using it, run `clean --viewer`
 - **The update script does not touch the E2E section in CLAUDE.md.** If the template has gained subsections (such as "E2E の仕組みで詰まったら" (when stuck on the E2E setup), a subsection of the generated section added in 1.5.3), it asks whether to add them. It shows you the diff and gets your approval
+- If the test directory has no `.gitignore`, it asks whether to place one (generations from 1.5.4 or earlier did not have it; it hides the npm and Chromium caches and the test outputs from git)
 - For features that were added, check only those
 
 ## MAJOR updates
