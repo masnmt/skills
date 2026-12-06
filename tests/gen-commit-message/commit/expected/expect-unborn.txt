@@ -1,0 +1,9 @@
+exit=0
+--- HEAD
+最初のコミット
+- a と b
+
+--- HEAD のファイル
+A	a
+A	b
+--- status

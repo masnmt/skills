@@ -22,6 +22,9 @@
 #
 # 基準をコミットに固定するのは、束を順にコミットして HEAD が動いても、残りの束の対象が
 # 変わらないようにするため。commit.sh は指紋の前半から基準を取る。
+# まだコミットが無い repo では、基準は空の tree になる。--base はそれも受け付けること。
+# 受け付けないと、最初のコミットでは commit.sh が取り直せずに必ず 66 で止まり、確認の
+# 出し直しを繰り返す。
 #
 # --index でも作業ツリーの中身で見る。index だけを比べると、hunk の束を組むたびに変わるうえ、
 # 利用者がファイルを編集しても変わらない (後の束の hunk に混ざる)。
@@ -38,10 +41,15 @@ if [[ "${1:-}" == --base ]]; then
     echo "fingerprint.sh: --base にコミットを渡す" >&2
     exit 2
   fi
-  base=$(git rev-parse --verify -q "$2^{commit}") || {
-    echo "fingerprint.sh: 基準のコミットが無い: $2" >&2
-    exit 1
-  }
+  empty=$(git hash-object -t tree /dev/null)
+  if [[ "$2" == "$empty" ]]; then
+    base=$empty
+  else
+    base=$(git rev-parse --verify -q "$2^{commit}") || {
+      echo "fingerprint.sh: 基準のコミットが無い: $2" >&2
+      exit 1
+    }
+  fi
   shift 2
 fi
 if [[ -z "$base" ]]; then
