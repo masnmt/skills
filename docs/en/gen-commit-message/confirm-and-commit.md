@@ -74,6 +74,8 @@ That repo's changes do not show up in the main repo's `git status`.
   If they share a subject with a bundle in the main repo, they are lined up as the same subject
 - The confirmation covers all repos at once, with a message and a list for each repo
 - The main repo's bundles are committed first and the layered repo's after. It commits by passing paths and does not use `-a`
+- The author of a layered repo's commit is the one in that repo's config (`user.name` and `user.email`) if it has one, and otherwise the main repo's author. A layered repo does not read the main repo's `.git/config`.
+  If this differs from the author a manual commit in that repo would get, it adds a line to the confirmation. It does not write into the layered repo's config
 - Tools that keep the git dir outside the working tree (git-side, vcsh, etc.) cannot be found. If the repository's instructions (CLAUDE.md, etc.) point to one, it is handled the same way
 
 ## Hook failures

@@ -45,7 +45,7 @@ Deployment places files in `.claude/skills/`, and in the layered layout it also 
 
 When called, it looks at the state and does one of the following.
 
-- **First deployment** — Asks about disclosure and the layout (how the notes are kept; [Layouts](./layouts)), places the files, and carries on through adapting them to the repository ([First deployment](./deploy))
+- **First deployment** — Asks about the layout (how the notes are kept; [Layouts](./layouts)) and disclosure, places the files, and carries on through adapting them to the repository ([First deployment](./deploy))
 - **Update** — If already deployed, places the new version of the template (the set of files this skill carries and deploys from) in an inbox (`_version-<version>/`) and takes it in following the change log ([Taking in updates](./update))
 - **Overlay the notes** — In a repository with the layered layout (the notes kept in a separate repo), overlays the notes from the notes repo onto a clone or worktree that doesn't have them yet ([Team members and worktrees](./team))
 
