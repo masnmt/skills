@@ -32,6 +32,22 @@ rg -l '@smoke' <テストコードの場所>
   入れれば dev モードは成立する** — 「dev server が無いから使えない」と読まないこと。
   **ドット付きホスト名か確かめる。** Chromium は単一ラベル名を
   HTTPS へ強制アップグレードするので、`app` では繋がらず `app.test` なら通る。
+  **アプリが secure context でしか使えない API（`crypto.randomUUID`・Service Worker・
+  クリップボードなど）を使うなら、dev モードも HTTPS にする。** `localhost` 以外の HTTP は、
+  ドット付きの名前でも secure context にならない。`crypto.randomUUID` が無いままページが何も
+  描かず、全件が落ちた（`TypeError: crypto.randomUUID is not a function`）。Chromium の
+  `--unsafely-treat-insecure-origin-as-secure=` を launchOptions に足しても効かなかった（実機利用）。
+  開発サーバの前に Caddy を置き（資産の `Caddyfile` の build モードと同じ形）、ドット付きの
+  名前の HTTPS を `E2E_DEV_BASE_URL` にする:
+
+  ```text
+  app.test {
+  	tls internal
+  	reverse_proxy dev:5173
+  }
+  ```
+
+  自己署名は、build モードと同じく Playwright の `--ignore-certificate-errors` で受ける。
   **`*.localhost` なら `E2E_CONNECT_TO` が要る** — curl（8.22）も Chromium も DNS を引かずに
   ループバックへ解決するので、ネットワーク上のコンテナからは届かない（alias を足しても
   引かれない。curl は exit 7、Chromium は空の DOM になった）。Chromium 側は

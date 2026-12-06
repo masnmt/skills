@@ -6,7 +6,7 @@
 exit=0
 --- docker の呼び出し
 docker image inspect e2e-runner:<hash>
-docker run --rm --network t_default curlimages/curl:latest -s -o /dev/null -k --max-time 3 http://app.test:5173/
+docker run --rm --network t_default curlimages/curl:latest -s -o /dev/null -w %{http_code} -k --max-time 3 http://app.test:5173/
 docker port t-e2e-viewer 80/tcp
 docker rm -f t-e2e-viewer
 docker run -d --name t-e2e-viewer --network t_default -p 127.0.0.1:9323:80 -e E2E_VIEWER_PREFIX=t -e E2E_VIEWER_UPSTREAM_PORT=9323 -l e2e-cli.viewer=t -l e2e-cli.viewer-conf=<hash> -v <assets>/Caddyfile.viewer:/etc/caddy/Caddyfile:ro caddy:2-alpine

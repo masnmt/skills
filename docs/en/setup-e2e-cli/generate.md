@@ -24,6 +24,8 @@ If any of the following applies, it sets `E2E_BUILD_MODE=0` for a dev-mode-only 
 
 It does not work around this by adding compose services to the assets, because they would be overwritten the next time the assets are updated. If something is missing, it tells you, along with what is needed.
 
+**Whether there is a compose to piggyback on.** If the dev server just runs on the host and there is no compose, it designs and adds an E2E-only dev stack (compose and Dockerfile) on the spot. The assets have no template for it.
+
 **Whether dev mode can piggyback on the existing dev server.** In a setup that uses mocks (MSW, etc.), if the dev server points at the real API, only E2E fails, on CORS.
 In that case it leaves the existing dev server alone and adds an E2E-only dev service plus a per-mode env that empties the API base URL.
 
@@ -33,6 +35,7 @@ Network and volume names are fixed to their **actual names**, including the comp
 Names written from guesses make E2E fail, because it cannot find what it piggybacks on.
 
 It also looks at the dev server URL, where `node_modules` sits inside the volume, `.gitignore`d files that the build reads, whether `@smoke` tags exist, and so on.
+If the app uses APIs available only in a secure context (`crypto.randomUUID`, Service Worker, etc.), dev mode also uses HTTPS (it puts Caddy in front of the dev server).
 
 ### 3. Place the assets and write `e2e-cli.sh`
 
@@ -40,6 +43,7 @@ It also looks at the dev server URL, where `node_modules` sits inside the volume
 - Exports the measured values in `e2e-cli.sh`
 - Writes a README next to `e2e-cli.sh`. The usage list is taken from the output of `help`
 - Adds a section on how to run E2E to the root `CLAUDE.md`. **Before writing it, it shows you the diff and gets your approval**
+- Places a `.gitignore` in the test directory (npm and Chromium caches, test outputs)
 - Places `.worktrees/.gitignore` if build mode is used
 
 If you point it at a location inside an existing E2E environment, it does not rewrite anything and only shows the diff.

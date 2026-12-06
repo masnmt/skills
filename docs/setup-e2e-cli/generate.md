@@ -24,6 +24,8 @@
 
 資産に compose のサービスを足して回避することはしません。次に資産を更新したときに上書きされるためです。足りなければ、何が要るかを添えて伝えます。
 
+**相乗りできる compose があるか。** 開発サーバーをホストで動かしているだけで compose が無いなら、E2E 専用の開発スタック (compose と Dockerfile) をその場で組んで足します。資産には雛形がありません。
+
 **dev モードが既存の dev サーバーに相乗りできるか。** mock (MSW など) を使う構成で、dev サーバーが実 API を指していると、E2E だけが CORS で落ちます。
 その場合は既存の dev サーバーには触らず、E2E 専用の dev サービスと、API のベース URL を空にする mode 別の env を足します。
 
@@ -33,6 +35,7 @@
 推測で書くと、相乗りする先が見つからずに落ちます。
 
 ほかに、dev サーバーの URL、volume の中の `node_modules` の位置、build が読む `.gitignore` されたファイル、`@smoke` のタグの有無などを見ます。
+アプリが secure context でしか使えない API (`crypto.randomUUID`・Service Worker など) を使うなら、dev モードも HTTPS にします (開発サーバーの前に Caddy を置きます)。
 
 ### 3. 資産を置き、`e2e-cli.sh` を書く
 
@@ -40,6 +43,7 @@
 - `e2e-cli.sh` に、実測した値を export します
 - `e2e-cli.sh` の隣に README を書きます。使い方の一覧は `help` の出力から取ります
 - ルートの `CLAUDE.md` に E2E の回し方の節を足します。**書き込む前に差分を見せて了承を取ります**
+- テストのディレクトリに `.gitignore` を置きます (npm と Chromium のキャッシュ・テストの成果物)
 - build モードを使うなら `.worktrees/.gitignore` を置きます
 
 既存の E2E 環境の中を置き場所に指されたときは、書き換えずに差分を見せるだけにします。

@@ -139,13 +139,17 @@ CLI
 CASE_ENV=()
 run_cli() { # $1: ケース名, $2: リポジトリ名, 以降: CLI の引数。追加の環境は CASE_ENV で渡す
   local name=$1 repo=$2; shift 2
-  : >"$tmp/stub.log"
+  : >"$tmp/stub.log"; rm -f "$tmp/stub.log.fd9"
   (cd "$tmp/$repo" && PATH="$STUBS:$PATH" \
      env E2E_STUB_LOG="$tmp/stub.log" "${CASE_ENV[@]}" ./e2e-cli.sh "$@") >"$tmp/out" 2>&1
   printf 'exit=%d\n' "$?" >>"$tmp/out"
   # docker への頼み方が主題のケースだけ、呼び出しの記録を出力に足す
   if [ -n "${SHOW_LOG:-}" ]; then
     { echo '--- docker の呼び出し'; cat "$tmp/stub.log"; } >>"$tmp/out"
+  fi
+  # ロック (fd 9) を持ったまま呼ばれた docker があれば、どのケースでも出力に足す (期待値には無い)
+  if [ -s "$tmp/stub.log.fd9" ]; then
+    { echo '--- fd 9 を持ったまま呼ばれた docker'; cat "$tmp/stub.log.fd9"; } >>"$tmp/out"
   fi
   mask "$tmp/out"
   compare "$name" "expected/$name.txt" "$tmp/out"
@@ -176,12 +180,18 @@ CASE_ENV=(E2E_BUILD_MODE=0); run_cli buildmode-run-build main run --build
 CASE_ENV=(E2E_BUILD_MODE=0); run_cli buildmode-check main check
 CASE_ENV=(E2E_BUILD_MODE=0); run_cli buildmode-result main result
 run_cli vnc-not-ui main run --vnc
+# --port の値が無い・数字でない。set -u の unbound variable で落とさず、終了 2 で理由を出す
+run_cli port-missing main run --port
+run_cli port-not-number main run --port=abc
 
 # --- status (agent の自己診断。E2E_BUILD_MODE=0 で volume の行が消えること) ----
 CASE_ENV=(E2E_STUB_VIEWER_PORT=9323)
 run_cli status main status
 CASE_ENV=(E2E_STUB_VIEWER_PORT=9323 E2E_BUILD_MODE=0)
 run_cli status-no-build main status
+# 前段のプロキシだけが起きていて 502 を返すときは、応答ありとしない (curl は 0 で終わる)
+CASE_ENV=(E2E_STUB_VIEWER_PORT=9323 E2E_STUB_HTTP_CODE=502)
+run_cli status-app-502 main status
 
 # --- viewer の公開先 (IP を付けない -p は LAN から届く。認証の無い UI mode まで開く) ----
 # 起動するときは 127.0.0.1 にだけ出す

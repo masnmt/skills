@@ -20,10 +20,13 @@ grep --line-buffered -v '^Listening on ...' <"$FIFO" &
 FILTER_PID=$!
 "$@" >"$FIFO" 2>&1 &
 CHILD_PID=$!
+# …子と grep を wait した後で
 rm -f "$FIFO"
 ```
 
 `--line-buffered` は進捗表示を遅らせないため。
+**FIFO は 2 つを起動した直後に消さない。** 裏の 2 つが開くのは fork の後なので、開く前に
+消えることがある（まれだが実測）。片方が開けないと、もう片方の open が相手を待ち続けて止まる。
 
 ## 2. `wait` を `while kill -0` で囲まない
 

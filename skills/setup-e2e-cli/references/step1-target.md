@@ -42,6 +42,29 @@ dev モード（run / ui / report）だけの構成にします。
   - <テスト用の DB をどう分けるか>
 ```
 
+## 足切り: 相乗りできる compose があるか
+
+資産は、対象のリポジトリの compose に相乗りする形で書いてある（Step 2 で、その
+ネットワークと node_modules の volume の実名を測る）。**開発サーバをホストで動かしている
+だけで compose が無いなら、E2E 専用の開発スタックを足す。** 資産には雛形が無いので、
+その場で組む。足すものはリポジトリの持ち物で、資産の外（`e2e/` の下など）に置く。
+
+組むときに要るもの（実機利用で、どれも欠けると動かなかった）:
+
+- **node のイメージは `E2E_NODE_IMAGE` と同じ libc のもの**（alpine なら alpine）。
+  node_modules の volume を E2E のコンテナと分け合うので、libc が違うとネイティブの依存が読めない
+- **名前付き volume の置き場を、Dockerfile で `mkdir` と `chown` しておく。** 無いと volume は
+  root の持ち物で作られ、uid 1000 で動く `npm ci` が書けない
+- **`package-lock.json` が変わったときだけ `npm ci` をやり直す起動にする**（lock の sha を
+  volume の中に書いておき、起動のたびに比べる など）。毎回だと起動が遅く、比べないと lock を
+  変えても古い依存のまま動く
+- **ネットワークにドット付きの別名を付ける**（Step 2 の「dev の URL」）
+
+アプリが secure context でしか使えない API を使うなら、開発サーバの前に Caddy も置く
+（Step 2 の「dev の URL」）。
+足すファイル（compose.yml・Dockerfile・env・README）は **Write ツールで書く**
+（Step 3 の「ファイルを書くとき」）。
+
 ## 足切り: dev モードが既存の dev server に相乗りできるか
 
 mock（MSW 等）を使う構成なら、ここを見ないと移行が完了しない。dev モードは
@@ -71,6 +94,8 @@ API のベース URL を空にする env を追跡対象で置く。**既存の 
 | `E2E_DEV_UP_CMD` | その専用サービスを起こすコマンド |
 | `E2E_DEV_BASE_URL` | その専用サービスの URL（ドット付き alias + 専用ポート） |
 
+足すファイル（env・compose の差分）は **Write ツールで書く**（Step 3 の「ファイルを書くとき」）。
+
 **env が `.gitignore` に飲まれていないか必ず確かめる。** `.env.*` のような行があると
 新しい env も無視され、**生成した本人の手元だけ通って他の全員が落ちる。**
 
@@ -93,7 +118,7 @@ compose に足すなら別の compose プロジェクトに属するので、`cl
 対象: <リポジトリのパス>
 既存の E2E: <あり（docker/docker-compose.e2e.yml 等）／なし>
 build モード / check: <使える／使えない（<理由>）>
-dev モード: <既存の dev server に相乗り／専用サービスを足す（<理由>）>
+dev モード: <既存の dev server に相乗り／専用サービスを足す（<理由>）／E2E 専用の開発スタックを足す（相乗りできる compose が無い）>
 
 資産の置き場所をどうしますか？
   1. リポジトリ内（既定）… <repo>/e2e/lib/。clone すれば走る。CI もそのまま動く
