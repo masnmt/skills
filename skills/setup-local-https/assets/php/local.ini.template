@@ -1,6 +1,6 @@
 ; php.ini-production の上に重ねる、レンタルサーバでよく変えてある値
 
-; 送れる大きさ。PHP に渡す側の上限（Caddy の request_body・nginx の client_max_body_size）もそろえる。Apache は既定の 1GiB のまま
+__BODY_LIMIT_NOTE__
 post_max_size = __MAX_BODY__M
 upload_max_filesize = __MAX_BODY__M
 

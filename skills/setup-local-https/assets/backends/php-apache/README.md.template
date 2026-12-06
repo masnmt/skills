@@ -33,7 +33,7 @@ __PHP_SECTION__
 - **接続元の IP アドレス。** 前段の Caddy が付けた `X-Forwarded-For` から戻すので、PHP の `$_SERVER['REMOTE_ADDR']` は本当の接続元になる。
   TLS 無しの直の口からは `X-Forwarded-For` を偽れる（手元で確かめるための口なので、そのままにしている）。
 - **`.htaccess`。** 公開ディレクトリで `.htaccess` を読む（`AllowOverride All`）。`mod_rewrite`・`mod_headers`・`mod_expires` も使える。
-- **送れる大きさ。** PHP の `post_max_size`・`upload_max_filesize`（__MAX_BODY__MB）で決まる（Apache の `LimitRequestBody` の既定は 1GiB）。
+- **送れる大きさ。** PHP の `post_max_size`・`upload_max_filesize`（__MAX_BODY__MB）で決まる（Apache の `LimitRequestBody` の既定はこれより大きい。2.4.54 から 1GiB）。
 - **PATH_INFO。** `/index.php/…` も PHP に渡す。
 - **`.` で始まるもの。** Apache の既定のとおり、`.ht` で始まるもの（`.htaccess`・`.htpasswd`）だけを出さない。ほかの `.` で始まるものは出る。
 - **`.htaccess` の `php_value`・`php_flag` は効かない。** PHP-FPM で動かすので、PHP の設定は `.user.ini` で変える。
