@@ -9,7 +9,7 @@
 #   1   通らない項目がある
 #
 # Docker と mkcert は要らない。生成は使い捨ての場所に行い、mkcert は差し替える。
-# 見るのは、構成ごとに置くファイル・埋め残しが無いこと・README の節の差し込み・終了コード (0・1・3)・
+# 見るのは、構成ごとに置くファイル・埋め残しが無いこと・README と php/local.ini への差し込み・終了コード (0・1・3)・
 # 値の中の sed の文字 (\ & |)・issue-certs.sh が認証局の無いときに発行しないこと。
 # macOS の CI では、テストされる側を macOS 標準の bash と BSD のコマンドで動かす (tests/macos/bash)。
 set -u
@@ -83,6 +83,17 @@ have: $have" test "$have" = "$want"
   case $b in
     php-*) expect "$b: README に PHP の節を差し込む" "" grep -qF '**PHP の設定。**' "$d/README.md" ;;
     *) expect "$b: README に PHP の節を差し込まない" "" lacks '**PHP の設定。**' "$d/README.md" ;;
+  esac
+  # php/local.ini の送れる大きさのコメントは、その構成にあるファイルだけを指す
+  case $b in
+    php-caddy)
+      expect "$b: local.ini の送れる大きさは Caddyfile とそろえると書く" "" grep -qF '（caddy/Caddyfile）とそろえる' "$d/php/local.ini"
+      expect "$b: local.ini は nginx に触れない" "" lacks 'nginx' "$d/php/local.ini" ;;
+    php-nginx)
+      expect "$b: local.ini の送れる大きさは nginx/default.conf とそろえると書く" "" grep -qF '（nginx/default.conf）とそろえる' "$d/php/local.ini" ;;
+    php-apache)
+      expect "$b: local.ini の送れる大きさは、ここの値が先に効くと書く" "" grep -qF 'ここの値が先に効く' "$d/php/local.ini"
+      expect "$b: local.ini は nginx に触れない" "" lacks 'nginx' "$d/php/local.ini" ;;
   esac
   expect "$b: issue-certs.sh にホスト名を埋める" "$(grep -n '^HOSTS=' "$d/issue-certs.sh")" grep -qx 'HOSTS=(t.localhost localhost)' "$d/issue-certs.sh"
 done

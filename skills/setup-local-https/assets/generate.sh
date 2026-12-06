@@ -28,6 +28,11 @@ shift 2
 b="$assets/backends/$backend"
 if [ ! -d "$b" ]; then echo "backend がありません: ${backend}（$(cd "$assets/backends" && echo *)）" >&2; exit 1; fi
 if [ -e "$env" ]; then echo "既にあります: ${env}（上書きしません）" >&2; exit 1; fi
+# php/local.ini の送れる大きさのコメントは、そろえる先が構成で違う (nginx・Caddy・どこにも無い) ので、構成ごとに持つ
+note="$assets/php/body-limit/$backend.ini"
+case "$backend" in
+  php-*) if [ ! -f "$note" ]; then echo "送れる大きさのコメントがありません: $note" >&2; exit 1; fi ;;
+esac
 
 # 置き換えの式を KEY=VALUE から組み立てる。値の中の sed の置き換えの文字 \ & | は逃がす
 # （bash の ${v//…/…} では逃がさない。置き換えの文字列の & の扱いが bash 5.2 の patsub_replacement から変わった）。
@@ -65,14 +70,18 @@ esac
   render "$b/$f" "${out%.template}"
 done
 
-# README に、証明書の節と（PHP の構成なら）PHP の節を差し込む。その行を、ファイルの中身で置き換える
+# ファイル $1 の行 $2 を、ファイル $3 の中身で置き換える
 splice() {
-  awk -v line="$1" -v src="$2" '$0 == line { while ((getline l < src) > 0) print l; close(src); next } { print }' \
-    "$env/README.md" > "$env/README.md.tmp"
-  mv "$env/README.md.tmp" "$env/README.md"
+  awk -v line="$2" -v src="$3" '$0 == line { while ((getline l < src) > 0) print l; close(src); next } { print }' \
+    "$1" > "$1.tmp"
+  mv "$1.tmp" "$1"
 }
-splice __CERTS_SECTION__ "$assets/front/certs-section.md"
-splice __PHP_SECTION__ "$assets/php/README-section.md"
+# README に、証明書の節と（PHP の構成なら）PHP の節を差し込む
+splice "$env/README.md" __CERTS_SECTION__ "$assets/front/certs-section.md"
+splice "$env/README.md" __PHP_SECTION__ "$assets/php/README-section.md"
+case "$backend" in
+  php-*) splice "$env/php/local.ini" __BODY_LIMIT_NOTE__ "$note" ;;
+esac
 
 echo "生成しました: ${env}（backend: ${backend}）"
 left="$(grep -rnE '__[A-Z_]+__' "$env" | grep -vE "README\.md:[0-9]+:.*__(${readme_only})__" || true)"

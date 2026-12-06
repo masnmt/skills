@@ -9,7 +9,7 @@ allowed-tools: ["Bash", "Read", "Write", "Edit"]
 disable-model-invocation: true
 # 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # ローカルの HTTPS 環境の生成
