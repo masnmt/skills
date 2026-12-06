@@ -322,6 +322,35 @@ run_cm expect-bad cm-expect-bad --expect <<'MSG'
 - a だけ
 MSG
 
+# まだコミットが無い repo では、指紋の基準が空の tree になる。commit.sh が取り直すときも
+# それを受け付けて通ること (受け付けないと、最初のコミットが必ず 66 で止まる)
+for c in expect-unborn expect-unborn-bundles; do
+  mkdir -p "$tmp/cm-$c" && git -C "$tmp/cm-$c" init -q -b main 2>/dev/null
+  git -C "$tmp/cm-$c" config user.email t@example.com
+  git -C "$tmp/cm-$c" config user.name テスト
+  printf 'a\n' > "$tmp/cm-$c/a"; printf 'b\n' > "$tmp/cm-$c/b"
+  git -C "$tmp/cm-$c" add a b
+done
+t=$(cd "$tmp/cm-expect-unborn" && "$BASE/$REF/read-status.sh" | sed -n 's/^fingerprint: //p')
+run_cm expect-unborn cm-expect-unborn --expect "$t" -a <<'MSG'
+最初のコミット
+
+- a と b
+MSG
+
+# 束を順にコミットして HEAD ができた後も、残りの束は空の tree を基準に比べて通る
+t1=$(fp cm-expect-unborn-bundles a); t2=$(fp cm-expect-unborn-bundles b)
+(cd "$tmp/cm-expect-unborn-bundles" && "$BASE/$REF/commit.sh" -q --expect "$t1" -- a) >/dev/null 2>&1 <<'MSG'
+束1
+
+- a だけ
+MSG
+run_cm expect-unborn-bundles cm-expect-unborn-bundles --expect "$t2" -- b <<'MSG'
+束2
+
+- b だけ
+MSG
+
 
 # --- hunk の束 ---------------------------------------------------------------
 # commit-amend.md の「hunk の束」の手順をそのまま流す。手順は「index に当てて、パスを
