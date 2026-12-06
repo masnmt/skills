@@ -43,3 +43,9 @@ The names are hard to say, so this documentation calls them as follows.
 
 Install both the notes skill and the E2E skill, and the traps found when E2E fails are kept in the notes, and the notes make the next fix faster and more correct.
 The longer you use them, the more the effects multiply ([Using them together](/en/guide/combine)).
+
+If you don't yet have the Docker environment the E2E skill needs, create one with the HTTPS skill first. The E2E skill can piggyback on the compose that the HTTPS skill creates (setups for PHP sites or static files).
+
+## Update notifications
+
+The skills CLI has no automatic updates, so see [Getting notified of updates](/en/guide/install#getting-notified-of-updates) for how to get notified when an update is available.

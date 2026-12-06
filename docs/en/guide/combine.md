@@ -33,6 +33,17 @@ Changes to the notes do not appear in the original repository's `git status`, bu
 When it finds one, it splits the changes in the original repository and in the notes by subject, writes the messages, shows the confirmations side by side, and commits the notes with the alias that operates on the notes (`git mt`).
 Code changes and the notes that record their "why" line up in the same units, even across separate repos ([Confirmation and committing](/en/gen-commit-message/confirm-and-commit)).
 
+## Combining with the HTTPS skill (setup-local-https)
+
+**If you don't have the Docker environment the E2E skill needs, create one with the HTTPS skill first.**
+The E2E skill runs E2E by piggybacking on the Docker compose that the target app runs in.
+If the app doesn't run in Docker yet, create an environment for a PHP site or static files with the HTTPS skill, and the E2E skill can piggyback on that compose.
+
+- **The E2E skill cannot piggyback on the HTTPS skill's `proxy` setup (Caddy in front of a dev server running on the host).** Caddy runs on the host network, so there is no compose network for the E2E containers to join.
+  If the dev server runs on the host, the E2E skill designs an E2E-only dev stack on the spot ([Generation flow](/en/setup-e2e-cli/generate))
+- The HTTPS skill's environment is opened with `*.localhost` names and mkcert certificates. The settings for connecting from the E2E containers (redirecting the connection target, accepting the certificate warning) are adjusted when the E2E skill generates its setup ([Environment variable contract](/en/setup-e2e-cli/contract))
+- Piggybacking the E2E skill on an environment created by the HTTPS skill has not been run end to end yet
+
 ## Installation order
 
 You can install them in any order. If you already have an E2E setup, installing the notes skill first lets you keep the story behind each E2E failure from the start.
