@@ -5,15 +5,16 @@
 # 個々の判断は既存のスクリプトが持ち、ここは合成だけを行う。
 #
 # 使い方:
-#   pr.sh prepare [--fetch] [<branch>]
+#   pr.sh prepare [--fetch] [--head <branch>] [<base>]
 #   pr.sh create [--https|--save] < メッセージ
 #
 # prepare: base の決定 (+fetch)・テンプレート検出・変更の読み出し・gh の有無・
-# push の要否を 1 回で出す。stdout は base-branch.sh の出力 (base= base_remote=
-# source= confirm= ほか) に続けて:
-#   branch=<今のブランチ>
+# push の要否を 1 回で出す。<base> は PR 先 (無ければ gh-merge-base か origin/HEAD)、
+# --head は PR 元で、今いるブランチと違うときに渡す (ローカルのブランチだけ)。
+# stdout は base-branch.sh の出力 (base= base_remote= source= confirm= ほか) に続けて:
+#   branch=<PR 元のブランチ。--head が無ければ今のブランチ>
 #   gh=0|1
-#   push=0|1            今のブランチに push が要るか (origin に無い / 一致しない)
+#   push=0|1            PR 元に push が要るか (origin に無い / 一致しない)
 #   template= / choice=  pr-template.sh の出力 (無ければ出ない)
 #   commits= files= と === commits === / === diff ===  (read-changes.sh)
 #
@@ -22,7 +23,7 @@
 #   1/2/3/4  base-branch.sh のまま (1 ブランチを聞く / 2 broken-head.md /
 #            3 fetch が認証で失敗 / 4 fetch がそれ以外で失敗)
 #   6   コミットが無い (PR にするものが無い)
-#   64  引数の誤り
+#   64  引数の誤り、または --head のブランチがローカルに無い
 #
 # create: stdin の書式は create-pr.sh (= .git/PR_MESSAGE.txt) と同じ。
 # 書式を検査してから、upstream が無ければ push し、PR を作成する。
@@ -45,7 +46,7 @@ set -eu
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
-  echo "使い方: pr.sh prepare [--fetch] [<branch>] | pr.sh create [--https|--save]" >&2
+  echo "使い方: pr.sh prepare [--fetch] [--head <branch>] [<base>] | pr.sh create [--https|--save]" >&2
 }
 
 # push が要るかを origin/<branch> の実在と一致で決める。**ローカルの upstream 設定では
@@ -74,13 +75,32 @@ shift || true
 case "$cmd" in
 prepare)
   args=()
-  for a in "$@"; do
-    case "$a" in
-      --fetch) args+=("$a") ;;
-      -*) echo "不明な引数: $a" >&2; exit 64 ;;
-      *) args+=("$a") ;;
+  head=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --fetch) args+=("$1") ;;
+      --head)
+        if [ $# -lt 2 ] || [ -z "$2" ]; then echo "--head にブランチ名を渡すこと" >&2; exit 64; fi
+        head="${2#origin/}"; shift ;;
+      -*) echo "不明な引数: $1" >&2; exit 64 ;;
+      *) args+=("$1") ;;
     esac
+    shift
   done
+
+  # PR 元。今いるブランチと違う PR (別のブランチから頼まれた・重ねた PR) は --head で受ける。
+  # **ローカルのブランチだけを受け付ける。** origin にだけあるブランチは fetch していない
+  # 手元の origin/<branch> を読むことになり、PR に出る差分とずれても気付けない。
+  # fetch より前に見るので、ここで止まればネットワークにも触れていない
+  head_ref=HEAD
+  if [ -n "$head" ]; then
+    if ! git rev-parse --verify -q "refs/heads/$head" >/dev/null; then
+      echo "ローカルにブランチが無い: $head (origin にだけあるなら、git switch $head で手元に作ってから)" >&2
+      exit 64
+    fi
+    head_ref="refs/heads/$head"
+    args+=(--head "$head")
+  fi
 
   # base の決定と fetch。stdout はそのまま通す (終了が 0 以外でも base= は出ていて、
   # 終了 3/4 で続行するときに要る)。stderr (missing= dangling= や git の出力) は
@@ -97,7 +117,7 @@ prepare)
 
   # gh は決定論的な有無だけをここで見る (認証の可否は試すまで分からないので見ない)。
   # push= は確認ゲートの「push して」の行の分岐に要る
-  branch="$(git branch --show-current)"
+  branch="${head:-$(git branch --show-current)}"
   echo "branch=$branch"
   if command -v gh >/dev/null 2>&1; then echo "gh=1"; else echo "gh=0"; fi
   push=1
@@ -112,7 +132,7 @@ prepare)
   "$here/pr-template.sh" || true
 
   rc=0
-  "$here/read-changes.sh" --diff "$base_remote" || rc=$?
+  "$here/read-changes.sh" --diff --head "$head_ref" "$base_remote" || rc=$?
   case "$rc" in
     0) exit 0 ;;
     # 「コミットが無い」を base-branch.sh の 1 (ブランチを聞く) と区別する

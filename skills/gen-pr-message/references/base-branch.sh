@@ -2,8 +2,12 @@
 # PR の base branch を決める。gen-pr-message の Step 1 から呼ばれる。
 #
 # 使い方:
-#   base-branch.sh            決定だけ（読み取りのみ。ネットワークに触らない）
-#   base-branch.sh --fetch    決定してから git fetch origin <base> まで行う
+#   base-branch.sh [--head <branch>] [<base>]           決定だけ（読み取りのみ。ネットワークに触らない）
+#   base-branch.sh --fetch [--head <branch>] [<base>]   決定してから git fetch origin <base> まで行う
+#
+#   <base>           利用者が指定した base。無ければ gh-merge-base か origin/HEAD から決める
+#   --head <branch>  PR 元のブランチ。gh-merge-base はこのブランチの設定を読む。
+#                    無ければ今のブランチ
 #
 # stdout (1 行 1 つ。決まれば終了ステータスに関わらず先に出す):
 #   base=main
@@ -17,7 +21,8 @@
 #   0  決まった（--fetch なら fetch も成功）
 #   1  base branch が決まらない              → 利用者にブランチ名を聞く
 #      候補が無かった場合と、候補の ref が origin に無い場合の両方。後者は
-#      stderr に missing=<ref> と from=<source> が出る
+#      stderr に missing=<ref> と from=<source> が出る。そのブランチがローカルには
+#      あるなら local=<base> も出る (origin に push してもらう)
 #   2  origin/HEAD が実在しないブランチを指す → references/broken-head.md
 #      **source=origin/HEAD のときだけ。** 他の由来で 2 を返すと、
 #      broken-head.md が無関係な修復を案内することになる
@@ -36,12 +41,17 @@ set -eu
 
 do_fetch=0
 want=""
-for a in "$@"; do
-  case "$a" in
+head=""
+while [ $# -gt 0 ]; do
+  case "$1" in
     --fetch) do_fetch=1 ;;
-    -*) echo "不明な引数: $a" >&2; exit 64 ;;
-    *) want="$a" ;;
+    --head)
+      if [ $# -lt 2 ] || [ -z "$2" ]; then echo "--head にブランチ名を渡すこと" >&2; exit 64; fi
+      head="$2"; shift ;;
+    -*) echo "不明な引数: $1" >&2; exit 64 ;;
+    *) want="$1" ;;
   esac
+  shift
 done
 
 if [ -n "$want" ]; then
@@ -49,7 +59,8 @@ if [ -n "$want" ]; then
   base="${want#origin/}"
   source="argument"
 else
-  cur="$(git branch --show-current)"
+  # gh-merge-base は PR 元のブランチの設定。今いるブランチと違う PR では --head で渡される
+  cur="${head:-$(git branch --show-current)}"
   # `git config --get` はキーが無くても空文字列を返すことがあるので、
   # 終了ステータスではなく値の空判定で分岐する
   base="$(git config --get "branch.$cur.gh-merge-base" 2>/dev/null || true)"
@@ -78,6 +89,13 @@ if ! git rev-parse --verify -q "refs/remotes/origin/$base" >/dev/null; then
   if [ "$source" = "origin/HEAD" ]; then
     echo "dangling=origin/$base" >&2
     exit 2
+  fi
+  # ローカルにだけある (重ねた PR の下のブランチをまだ push していないなど)。
+  # **ローカルの <base> と比べて進めないこと。** GitHub は remote に無いブランチを base に
+  # できないので PR を作る時点で落ち、base の push は確認の承認にも入っていない。
+  # 呼び出し側が、先に push してもらうよう利用者に伝える
+  if git rev-parse --verify -q "refs/heads/$base" >/dev/null; then
+    echo "local=$base" >&2
   fi
   exit 1
 fi

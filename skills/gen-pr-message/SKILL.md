@@ -17,12 +17,12 @@ allowed-tools: ["Bash", "Read"]
 #
 # 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # PR 作成
 
-引数が指定されていたら、その回の指示として扱う (base にするブランチなど)。
+引数が指定されていたら、その回の指示として扱う (PR 先や PR 元にするブランチなど)。
 
 `references/` は `${CLAUDE_SKILL_DIR}/references/` を指す。作業ディレクトリからの相対パスではない。
 `references/` の文書のコマンドにある `<スキルのディレクトリ>` は `${CLAUDE_SKILL_DIR}` に置き換えて実行する。

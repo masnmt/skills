@@ -31,6 +31,7 @@ gh の認証情報を使えば HTTPS 経路で push できます。
   読み替え: github-host: → https://github.com/
 
 push してよいですか？
+自分で push してから続けることもできます（push したら、そう伝えてください）。
 ```
 
 ## 承諾されたら
@@ -53,3 +54,18 @@ push してよいですか？
   （スクリプトが `-c` で渡している。実測で確認済み）
 - **`gh` が無いときは終了 4 になり、ここには来ない。** 借りる認証情報が無いので
   再試行しても意味がない
+
+## 利用者が自分で push したとき
+
+承諾の代わりに「push した」と返ってきたら、**`--https` を付けずに**流し直す。
+`create` は `origin/<branch>` がローカルと一致していれば push を飛ばすので、
+PR の作成だけが起きる。
+
+```bash
+"<スキルのディレクトリ>/references/pr.sh" create < .git/PR_MESSAGE.txt
+```
+
+終了の扱いは `references/step3-create.md` の表のとおり。
+**また終了 3 になったら、手元の `origin/<branch>` が古い** (別の clone や端末から
+push した)。この clone で `git fetch origin <branch>` を流してもらうか、上の承諾を
+取り直す。fetch を自分で組み立てて流さないこと。
