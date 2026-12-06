@@ -53,17 +53,51 @@ confirmation, and pass it to `--expect` when committing. `D` and `W` are as in "
 GIT_DIR="$D" GIT_WORK_TREE="$W" "<skill directory>/references/fingerprint.sh" <bundle paths>
 ```
 
+**Settle each layered repository's author before showing the confirmation.** Use the author in that
+repository's own config (`--local`) if it has one, otherwise the main repository's.
+A layered repository does not read the main repository's `.git/config`. With the author set only
+there, its commit stops with `Author identity unknown`; with another author in the global config,
+the commit silently goes in under that one.
+
+```bash
+N=$(<op> config --local user.name || git config user.name)
+E=$(<op> config --local user.email || git config user.email)
+printf '%s <%s>\n%s <%s>\n' "$N" "$E" "$(<op> config user.name)" "$(<op> config user.email)"
+```
+
+The first line is the author passed when committing; the second is the one a commit with `<op>`
+by hand would use (` <>` when there is none). If they differ, add one line after that repository's
+list. With `git mt` as `<op>`, the first is for no author, the second for another author:
+
+```
+作者は元の repo と同じ Main User <main@example.com> にする。git mt の config には作者が無く、手で git mt commit するなら user.name と user.email の設定が要る
+作者は元の repo と同じ Main User <main@example.com> にする。git mt の config だけでは Other <other@example.com> になり、手で git mt commit するとそちらで入る
+```
+
+In English: "Author: Main User <main@example.com>, as in the main repository. git mt's config has no
+author; to commit with git mt by hand, set user.name and user.email." /
+"Author: Main User <main@example.com>, as in the main repository. git mt's config alone gives
+Other <other@example.com>, which a commit with git mt by hand would use."
+
+Do not write the author into the layered repository's config. Whether to set it is the user's call.
+
 ## Committing
 
 Commit the main repository's bundles first and the layered repository's bundles after.
 
 For a commit with paths, run `commit.sh` pointed at the layered repository.
-Take `GIT_DIR` and `GIT_WORK_TREE` from that repository's operation.
+Take `GIT_DIR` and `GIT_WORK_TREE` from that repository's operation, and pass the author settled in
+"Confirmation" through `GIT_AUTHOR_*` and `GIT_COMMITTER_*`. Pass it even when the two lines matched;
+the values are then the ones git would use anyway.
 
 ```bash
 D=$(<op> rev-parse --absolute-git-dir)
 W=$(<op> rev-parse --show-toplevel)
-GIT_DIR="$D" GIT_WORK_TREE="$W" "<skill directory>/references/commit.sh" --expect <bundle fingerprint> -- <bundle paths> <<'MSG'
+N=$(<op> config --local user.name || git config user.name)
+E=$(<op> config --local user.email || git config user.email)
+GIT_DIR="$D" GIT_WORK_TREE="$W" GIT_AUTHOR_NAME="$N" GIT_AUTHOR_EMAIL="$E" \
+  GIT_COMMITTER_NAME="$N" GIT_COMMITTER_EMAIL="$E" \
+  "<skill directory>/references/commit.sh" --expect <bundle fingerprint> -- <bundle paths> <<'MSG'
 (bundle title)
 
 (bundle change details and notes)
@@ -78,6 +112,8 @@ MSG
   Run `apply-hunks.sh` and `commit.sh` with the same `GIT_DIR` and `GIT_WORK_TREE`.
   Empty the index and take the hunks again with that repository's operation
   (`<op> reset -q`, `<op> diff HEAD -U0 -- <file>`)
+- Every `commit.sh` run against the layered repository gets the author variables, hunk bundles and
+  amend included (amend keeps the commit's author and takes only the committer)
 - Check the file count with `<op> show --stat --oneline HEAD | tail -1`
 
 ## After committing
