@@ -18,7 +18,7 @@ allowed-tools: ["Bash", "Read", "Edit", "Write"]
 # 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
 # 雛形の版 (template/edit-maintainings/VERSION。展開先が比べる版) とは別。
 metadata:
-  version: "1.0.2"
+  version: "1.1.0"
 ---
 
 # edit-maintainings の展開と更新
@@ -50,14 +50,8 @@ ls -d "$(git rev-parse --show-toplevel)/.claude/skills/edit-maintainings"
 
 ## 2. 初回の展開
 
-**公開範囲と構成を利用者に聞く (1 回にまとめて聞いてよい)。どちらも勝手に決めないこと。**
-
-公開範囲は、覚書に固有用語 (顧客・取引先・社内のプロジェクトやホストの名前・人名など) を書いてよいかを決める。
-答えに合わせた段落が、展開するスキルの `references/step2-write.md` の「書かないもの」に入る。
-
-- **公開している (公開する予定がある)** → `--public`。覚書にも固有用語を書かず、一般用語に置き換える。
-  レイヤー構成で覚書を private repo に持つ場合も同じ
-- **公開していない** → `--private`。固有用語をそのまま書いてよい。公開することになったら、その前に覚書の扱いを決める
+**先に構成を聞き、通常構成かレイヤー構成が選ばれたら公開範囲を聞く。どちらも勝手に決めないこと。**
+「チームの覚書 repo に加わる」なら展開しないので、公開範囲は聞かない (聞いても答えの使い道が無い)。
 
 構成は後から変えられない (通常構成からレイヤー構成への移行は扱わない。覚書が公開の履歴に残るので隠せない)。
 
@@ -68,6 +62,13 @@ ls -d "$(git rev-parse --show-toplevel)/.claude/skills/edit-maintainings"
   覚書のコミットは `git mt` で別に行い、覚書を置く private repo を利用者が用意する
 - **チームの覚書 repo に加わる** — 誰かがこのリポジトリをレイヤー構成で使い始めているなら、展開はしない。4 へ。
   手元の clone からは見分けられない (公開側には目印を置かない) ので、この選択肢を必ず出す
+
+公開範囲は、覚書に固有用語 (顧客・取引先・社内のプロジェクトやホストの名前・人名など) を書いてよいかを決める。
+答えに合わせた段落が、展開するスキルの `references/step2-write.md` の「書かないもの」に入る。
+
+- **公開している (公開する予定がある)** → `--public`。覚書にも固有用語を書かず、一般用語に置き換える。
+  レイヤー構成で覚書を private repo に持つ場合も同じ
+- **公開していない** → `--private`。固有用語をそのまま書いてよい。公開することになったら、その前に覚書の扱いを決める
 
 答えに合わせて流す (公開範囲は `--public` か `--private` のどちらかが要る。レイヤー構成なら `--layer` も付ける)。
 
@@ -82,7 +83,8 @@ ls -d "$(git rev-parse --show-toplevel)/.claude/skills/edit-maintainings"
 - 「注意:」で始まる行 (別のフックがあって入れなかった など) は、報告に含める
 
 **コミットと push は利用者の確認を取ってから。** 通常構成では置いたファイルを公開側でコミットする。
-レイヤー構成は `.claude/skills/edit-maintainings/references/layout.md` の「展開した後にやること」に従う (`git mt` でコミットし、覚書 repo へ push する)。
+レイヤー構成は `.claude/skills/edit-maintainings/references/layout.md` の「展開した後にやること」に従う
+(remote を足し、チェックリストを消してから `git mt` でコミットする。覚書 repo への push はその後で、報告の利用者に残る作業に挙げる)。
 
 ## 3. 更新
 

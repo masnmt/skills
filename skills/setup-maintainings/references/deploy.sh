@@ -292,5 +292,5 @@ echo "次にやること: .claude/skills/MAINTAINING/edit-maintainings.md の「
 if [ "$layer" = 1 ]; then
   echo
   echo "置いたものは覚書レイヤーの持ち物なので、公開側の git status には出ない (git mt status で見る)。"
-  echo "覚書レイヤーの最初のコミットと push 先の設定は、チェックリストの項目にある。"
+  echo "push 先の設定と覚書レイヤーの最初のコミットは、チェックリストの最後の項目にある (チェックリストも覚書レイヤーの持ち物なので、消してからコミットする)。"
 fi

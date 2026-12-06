@@ -9,6 +9,7 @@
 #   2. リンク形式の参照 `](file.md)` の切れ
 #   3. 引用参照 `](file.md) の「引用」` の切れ (ファイルが無い / 引用した文字列が無い)
 #   4. アンカー形式のリンク `](file.md#…)` (規約外。切れても 2 と 3 のどちらにも掛からない)
+#      2〜4 はコードの中 (コードフェンスと、`](` を含むコードスパン) を見ない。書式の説明や例で、参照ではない
 #   5. 「まだ決まっていないこと」の後に別の節が続いていないか
 #   6. 300 行以上のファイルの行数 (合否ではなく報告。畳む候補 — step2 の「畳む規則」)
 #   7. リポジトリ直下の CLAUDE.md が 100 行以上のときの行数 (合否ではなく報告。
@@ -85,10 +86,46 @@ check_listing() { # $1: dir。README の一覧 (最初のコードフェンス) 
     | print_findings '実在するが README の一覧に無いファイル'
 }
 
+code_free() { # $1: file。検査 2〜4 が読む本文 (コードの中を外したもの) を出す
+  # コードの中のリンクの形は書式の説明や例で、参照ではない。拾うと、立ち上げたばかりの
+  # README.md の「リンクの形 (`[<領域>.md](<領域>.md)`) で書く」が切れたリンクとして出る (実測)。
+  # 外すのはコードフェンスの中の行と、`](` を含むコードスパンだけ。引用した見出しに
+  # コードスパンが入っていることがあり (「`--force` の扱い」など)、スパンを全部外すと
+  # 引用の照合が崩れる。スパンの対は CommonMark と同じく、開きと同じ数のバッククォートの
+  # 並びで閉じる (`` `a` `` のような入れ子があり、正規表現 1 つでは対を取り違える)
+  awk '
+    function strip(s,    out, run, after, tail, body, closed) {
+      out = ""
+      while (match(s, /`+/)) {
+        out = out substr(s, 1, RSTART - 1)
+        run = substr(s, RSTART, RLENGTH)
+        after = substr(s, RSTART + RLENGTH)
+        tail = after; body = ""; closed = 0
+        while (match(tail, /`+/)) {
+          if (RLENGTH == length(run)) {
+            body = body substr(tail, 1, RSTART - 1)
+            tail = substr(tail, RSTART + RLENGTH)
+            closed = 1
+            break
+          }
+          body = body substr(tail, 1, RSTART + RLENGTH - 1)
+          tail = substr(tail, RSTART + RLENGTH)
+        }
+        if (!closed) { out = out run; s = after; continue }
+        if (index(body, "](") == 0) out = out run body run
+        s = tail
+      }
+      return out s
+    }
+    /^[ \t]*```/ { fence = !fence; next }
+    !fence { print strip($0) }
+  ' "$1"
+}
+
 check_links() { # $1: dir, $2: file。`](file.md)` のリンク先が実在するか
   local dir="$1" f="$2" base link
   base=$(basename "$f")
-  grep -oE '\]\([^)#]+\.md' "$f" | sed 's/^](//' | sort -u \
+  code_free "$f" | grep -oE '\]\([^)#]+\.md' | sed 's/^](//' | sort -u \
     | while IFS= read -r link; do
         case "$link" in *://*) continue ;; esac
         if [ ! -e "$dir/$link" ]; then
@@ -103,7 +140,7 @@ check_quotes() { # $1: dir, $2: file。`](file.md) の「引用」` の引用が
   # 見出しだけに限定しない。宿題の項目や本文の一節を引用する実例があり (実測)、
   # 守りたい不変条件は「引用した文字列が指す先で rg に当たること」の方。
   # 引用の中の引用は『』に変わる規約なので、照合の前に「」へ正規化する
-  grep -oE '\]\([^)#]+\.md\) の「[^」]+」' "$f" | sort -u \
+  code_free "$f" | grep -oE '\]\([^)#]+\.md\) の「[^」]+」' | sort -u \
     | while IFS= read -r ref; do
         target=${ref#*](}
         target=${target%%)*}
@@ -124,7 +161,7 @@ check_anchors() { # $1: file。アンカー形式 `](file.md#…)` は規約外
   # 見出しへの参照は「リンク + 見出し名の引用」で書く規約。アンカーは日本語見出しで
   # 処理系ごとに揺れる上、`[^)#]` で除外されて検査 2 にも 3 にも掛からず素通りする。
   # 照合できない形式を許すとそこだけ網の外になるので、形式自体を指摘する
-  grep -oE '\]\([^)]*\.md#[^)]*\)' "$f" | sort -u \
+  code_free "$f" | grep -oE '\]\([^)]*\.md#[^)]*\)' | sort -u \
     | while IFS= read -r link; do
         printf '%s: %s\n' "$base" "$link"
       done

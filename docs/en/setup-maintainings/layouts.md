@@ -90,7 +90,9 @@ git mt push
 ```
 
 - Changes to the notes don't show in the public side's `git status`
-- **Don't add files in bulk with `git mt add .` or `-A`.** Negation patterns in the public side's `.gitignore` (such as `!.env.example`) take precedence over the notes layer's exclude, and public-side files can show up as untracked
+- **Before writing notes, bring the notes layer up to date with its remote** (`git mt fetch`, then `git mt pull --rebase --autostash` if it is behind). The notes are a separate repo, so pulling on the public side doesn't update them
+- **Don't add files in bulk with `git mt add .` or `-A`.** Negation patterns in the public side's `.gitignore` (such as `!.env.example`) take precedence over the notes layer's exclude, and public-side files can show up as untracked.
+  If a negation pattern exists only to bring back a file the public side already tracks, deleting that line on the public side makes it disappear (git doesn't ignore tracked files, so it stays tracked)
 - Notes and code can't go into the same commit or PR. Share the notes with the team by pushing to the notes repo
 - If you ask the [commit skill (gen-commit-message)](/en/gen-commit-message/) to commit, it finds the notes layer on its own, splits the public-side changes and the notes changes topic by topic, and commits the notes side with `git mt`
 
