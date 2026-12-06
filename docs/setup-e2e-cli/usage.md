@@ -28,7 +28,9 @@ E2E を回したいリポジトリで `/setup-e2e-cli` を呼びます。**呼�
 | `e2e-cli.sh` の隣の `README.md` | 人が読む手順 |
 | ルートの `CLAUDE.md` に足す節 | Claude への E2E の回し方の指示 ([Claude Code での回し方](./with-claude)) |
 | `.worktrees/.gitignore` | `check` がコミットのスナップショットを作る場所を git から隠す (build モードを使う構成だけ) |
+| テストのディレクトリの `.gitignore` | コンテナの中の `HOME` (npm と Chromium のキャッシュ) とテストの成果物を git から隠す |
 | E2E 専用の dev サービスと mode 別の env | mock (MSW など) を使う構成だけ。既存の compose とアプリに足す |
+| E2E 専用の開発スタック | 相乗りできる compose が無い構成だけ。その場で組んでリポジトリに足す |
 
 資産は書き換えずにコピーします。リポジトリごとの違いは `e2e-cli.sh` の環境変数で受けます ([環境変数の契約](./contract))。
 

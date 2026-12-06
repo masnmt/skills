@@ -78,6 +78,10 @@
 動いている viewer は前の公開（LAN から届く）のまま残り、`clean --all` でも落ちない。
 使っている人がいなければ `<cli> clean --viewer` を流す（`run` / `ui` / `report` も警告を出す）。
 
+**テストのディレクトリに `.gitignore` が無ければ、置くかを利用者に聞く**（1.5.4 以前の生成には
+無かった）。中身は `references/step3-generate.md` の「テストのディレクトリの .gitignore を置く」。
+既にあれば、足りない行だけを示す。
+
 **`CLAUDE.md` の E2E の節はスクリプトが触らない。** `assets/claude-md-section.template` に、
 生成先の節に無い小節があれば（1.5.3 の「E2E の仕組みで詰まったら」など）、`__CLI__` を埋めて
 足すかを利用者に聞く。差分を見せて了承を取る。生成のときに消した小節（`E2E_BUILD_MODE=0` の

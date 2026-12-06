@@ -28,7 +28,9 @@ If the repository already has E2E tests running on compose, it reads them first 
 | `README.md` next to `e2e-cli.sh` | Instructions for people to read |
 | A section added to the root `CLAUDE.md` | Instructions telling Claude how to run E2E ([Running E2E with Claude Code](./with-claude)) |
 | `.worktrees/.gitignore` | Hides from git the place where `check` creates commit snapshots (only in setups that use build mode) |
+| `.gitignore` in the test directory | Hides from git the container's `HOME` (npm and Chromium caches) and the test outputs |
 | An E2E-only dev service and per-mode env files | Only in setups that use mocks (MSW, etc.). Added to the existing compose and app |
+| An E2E-only dev stack | Only in setups with no compose to piggyback on. Designed on the spot and added to the repository |
 
 The assets are copied without changes. Per-repository differences come in through environment variables in `e2e-cli.sh` ([Environment variable contract](./contract)).
 

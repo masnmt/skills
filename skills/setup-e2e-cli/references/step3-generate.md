@@ -1,5 +1,12 @@
 # Step 3: 資産を配置して e2e-cli.sh を書く
 
+## ファイルを書くとき
+
+**新しく書くファイル（`e2e-cli.sh`・README・`.gitignore`・足す compose.yml / Dockerfile / env）は
+Write ツールで書く。** Bash のヒアドキュメント（`cat > ファイル <<'EOF'`）で書くと、Claude Code の
+安全確認が中身までコマンドとして読み、`chown` や `docker compose … down` のような行で利用者に
+確認を求め、手が止まる（実機利用で起きた）。資産は `cp` で写す（こちらは確認なしで通る）。
+
 ## 資産を置く
 
 `<スキルのディレクトリ>/assets/` から Step 1 で決めた置き場所へコピーする
@@ -54,6 +61,24 @@ shellcheck <cli>
 既にあれば上書きしない。`git check-ignore .worktrees/e2e-<E2E_ID>` が通ることだけを確かめる。
 
 アプリのディレクトリがルートなら、Step 2 で見つけた除外の差分をここで示す。
+
+## テストのディレクトリの .gitignore を置く
+
+コンテナの中の `HOME` はテストのディレクトリ（`E2E_WORKDIR` を bind mount した先）なので、
+最初の `run` の後に npm と Chromium がそこへ書く。テストの成果物もそこにできる。
+テストのディレクトリに `.gitignore` を置き、次の行を入れる。
+
+```text
+/.cache/
+/.local/
+/.npm/
+/test-results/
+/playwright-report/
+/node_modules/
+```
+
+既にあれば上書きしない。足りない行だけを示して足す。
+`E2E_OUTPUT_DIR` / `E2E_REPORT_DIR` を既定から変えたなら、その名前に合わせる。
 
 ## README を書く
 

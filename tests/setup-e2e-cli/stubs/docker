@@ -5,7 +5,8 @@
 #   E2E_STUB_VIEWER_PORT   空でなければ viewer が「動いている」(docker port が返す番号)
 #   E2E_STUB_VIEWER_ADDR   docker port が返す公開先 (既定 127.0.0.1。0.0.0.0 なら古い資産の viewer)
 #   E2E_STUB_IMAGE_ABSENT  1 なら image inspect が「無い」を返す
-#   E2E_STUB_APP_DOWN      1 なら疎通待ちの curl が失敗する
+#   E2E_STUB_APP_DOWN      1 なら疎通待ちの curl が失敗する (繋がらない)
+#   E2E_STUB_HTTP_CODE     疎通待ちの curl が返す HTTP のステータス (既定 200。502 なら前段だけが起きている)
 #   E2E_STUB_PS            docker ps の出力 (空白区切り → 1 行ずつ)
 #   E2E_STUB_TEST_RC       playwright を回すコンテナの終了コード
 #   E2E_STUB_TEST_HOLD     指されていれば、テスト実行が <値>.running を置いて
@@ -13,6 +14,11 @@
 set -u
 if [ -n "${E2E_STUB_LOG:-}" ]; then
   printf 'docker %s\n' "$*" >>"$E2E_STUB_LOG"
+  # ロック (fd 9) を持ったまま呼ばれたら、別のファイルに残す。common.sh は docker の CLI に
+  # fd 9 を渡さない約束で、渡すと bash が先に死んだときに CLI がロックを握り続ける
+  if { : >&9; } 2>/dev/null; then
+    printf 'docker %s\n' "$*" >>"$E2E_STUB_LOG.fd9"
+  fi
 fi
 
 case "${1:-}" in
@@ -42,7 +48,10 @@ case "${1:-}" in
     exit 0 ;;
   run) # 2 系統ある: wait_http の使い捨て curl と、ensure_viewer の起動
     case "$*" in
-      *curlimages/curl*) exit "${E2E_STUB_APP_DOWN:-0}" ;;
+      *curlimages/curl*)
+        # wait_http は -w '%{http_code}' の出力で判断する。繋がらなければ curl と同じく 000
+        if [ "${E2E_STUB_APP_DOWN:-0}" != 0 ]; then printf '000'; exit 7; fi
+        printf '%s' "${E2E_STUB_HTTP_CODE:-200}"; exit 0 ;;
       *" -d --name "*)   printf 'cid\n'; exit 0 ;;
       *)                 exit 0 ;;
     esac ;;

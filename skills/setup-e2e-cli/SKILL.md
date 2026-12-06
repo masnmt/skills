@@ -12,7 +12,7 @@ disable-model-invocation: true
 # 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
 # 資産の版 (assets/VERSION。生成先が突き合わせる契約の版) とは別。
 metadata:
-  version: "1.2.1"
+  version: "1.2.2"
 ---
 
 # E2E 実行 CLI の生成
@@ -35,7 +35,9 @@ Docker で Playwright を動かす環境を作り、利用者接点を `e2e-cli.
 | ルートの `CLAUDE.md` に足す節 | このリポジトリ固有。E2E の回し方の指示。雛形は `assets/claude-md-section.template` |
 | `e2e-cli.sh` の隣の `README.md` | このリポジトリ固有。人が読む手順。**`e2e-cli.sh` がこれを指しているので、作らないと宛先の無い案内になる** |
 | `.worktrees/.gitignore` | `check` がコミットのスナップショットを作る場所を git から隠す（build モードを使う構成だけ） |
+| テストのディレクトリの `.gitignore` | コンテナの中の `HOME`（npm と Chromium のキャッシュ）とテストの成果物を git から隠す |
 | E2E 専用の dev サービスと mode 別の env | 既存の compose とアプリに足す。mock を使う構成だけ（Step 1 の足切り） |
+| E2E 専用の開発スタック | 相乗りできる compose が無い構成だけ（Step 1 の足切り）。資産に雛形は無く、その場で組む |
 
 **dev モード（`run` / `ui` / `report`）はどんなアプリでも動くが、build モード（`--build`）と
 その上に乗る `check` は「dist を作って 1 つのコンテナで配信する」形のアプリ（Vite の SPA）
