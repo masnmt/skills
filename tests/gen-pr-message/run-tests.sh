@@ -126,6 +126,13 @@ for mode in plain diff; do
          -e 's/^index [0-9a-f]\{7,\}\.\.[0-9a-f]\{7,\}/index <hash>..<hash>/' "$tmp/out"
   compare "read-changes/$mode" "read-changes/expected/$mode.txt" "$tmp/out"
 done
+# 今いるブランチ (main) と違う PR 元を --head で渡す。plain と同じ 2 コミットが出ること
+git -C "$r" checkout -q main
+(cd "$r" && "$PRREF/read-changes.sh" --head refs/heads/feature main) > "$tmp/out" 2>&1
+printf 'exit=%d\n' "$?" >> "$tmp/out"
+sed -i -e 's/^commit [0-9a-f]\{40\}$/commit <sha>/' "$tmp/out"
+compare "read-changes/head" "read-changes/expected/head.txt" "$tmp/out"
+git -C "$r" checkout -q feature
 
 # --- 外に触れる 4 本と pr.sh の共通 -----------------------------------------
 # `gh` と `ssh` だけをスタブし、**git は本物を使う**。使い捨ての bare リポジトリを
@@ -262,8 +269,14 @@ run_bb fetch --fetch
 git -C "$W" checkout -qb feature
 git -C "$W" config branch.feature.gh-merge-base main
 run_bb gh-merge-base
-git -C "$W" config --unset branch.feature.gh-merge-base
 git -C "$W" checkout -q main
+# 今いるブランチ (main) と違う PR 元の gh-merge-base を --head で読む
+run_bb head-gh-merge-base --head feature
+git -C "$W" config --unset branch.feature.gh-merge-base
+
+# base がローカルにだけある (重ねた PR の下のブランチをまだ push していない) → exit 1 と local=
+run_bb local-only feature
+git -C "$W" branch -q -D feature
 
 # origin/HEAD が実在しない ref を指す → exit 2 (broken-head.md への分岐)
 git -C "$W" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/gone
@@ -474,6 +487,10 @@ run_pr prepare-ok '' prepare --fetch
 # コミットが無いときは 6 (base-branch.sh の 1 と衝突させない)
 git -C "$PW2" checkout -q main
 run_pr prepare-no-commits '' prepare
+# 今いるブランチ (main) と違う PR 元を --head で渡す。branch= と commits= が PR 元のもの
+run_pr prepare-head '' prepare --head feature
+# --head のブランチがローカルに無ければ 64 (fetch もしない)
+run_pr prepare-head-missing '' prepare --fetch --head nosuch
 git -C "$PW2" checkout -q feature
 
 # FILE の口。push も PR も起きない

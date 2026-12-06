@@ -18,6 +18,7 @@ Opening the pull request needs [gh (GitHub CLI)](https://cli.github.com/). Witho
 
 - Call it with `/gen-pr-message`, or ask it to "open a PR"
 - An argument becomes an instruction for that run (`/gen-pr-message develop に向けて`, "target develop")
+- It can also open a pull request for a branch other than the one you are on (`/gen-pr-message feature-x の PR を作って`, "open a PR for feature-x"). The source branch must exist locally
 
 ## Flow
 
@@ -41,7 +42,7 @@ feat: ログイン画面を追加した
 …
 ```
 
-- The first line is the direction of the pull request (`<base> <- <current branch>`). The base is the branch name only
+- The first line is the direction of the pull request (`<base> <- <source branch>`). The base is the branch name only
 - Next is the title, and the description starts after that
 
 Below it come the counts, notes, and what you can enter.
@@ -66,11 +67,12 @@ FILE を入力すると .git/PR_MESSAGE.txt に出力します。
 | What happened | What the skill does |
 |---|---|
 | The base branch cannot be decided | Asks for the name of the branch the pull request goes into |
+| The target branch is not on origin and exists only locally (such as the lower branch of stacked pull requests) | Tells you to push it first, and stops. The skill does not push the target branch |
 | `origin/HEAD` points to a branch that is not on the remote | Shows the command that fixes it (`git remote set-head origin --auto`) and stops. The skill does not run it |
 | Cannot fetch from origin | Asks whether to continue with what was last fetched |
 | There are no commits | Says there is nothing to open a pull request for, and stops |
 | The content does not fit the pull request template's structure | Stops instead of using a different format |
-| SSH cannot push (when the remote is on github.com) | Asks whether it may push over HTTPS with gh's credentials. It switches only for that one push and does not change the repository's settings |
+| SSH cannot push (when the remote is on github.com) | Asks whether it may push over HTTPS with gh's credentials. It switches only for that one push and does not change the repository's settings. If you push yourself and say so, it only opens the pull request |
 | The pull request could not be opened | Tells you why, and that the description was written to `.git/PR_MESSAGE.txt`. If a previous file exists, it keeps it under a name with its date and time |
 
 It writes under `.git/` so the file does not show up in `git status` or slip into the next commit.

@@ -1,0 +1,2 @@
+ローカルにブランチが無い: nosuch (origin にだけあるなら、git switch nosuch で手元に作ってから)
+exit=64

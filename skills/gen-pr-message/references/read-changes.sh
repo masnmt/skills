@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# base から現在のブランチまでの変更を読む。Step 1 と Step 2 の両方から呼ばれる。
+# base から PR 元のブランチまでの変更を読む。pr.sh prepare から呼ばれる。
 #
 # 使い方:
-#   read-changes.sh <base-remote>          コミットだけ（Step 1）
-#   read-changes.sh --diff <base-remote>   コミットと差分（Step 2）
+#   read-changes.sh [--head <ref>] <base-remote>          コミットだけ
+#   read-changes.sh --diff [--head <ref>] <base-remote>   コミットと差分
+#
+#   --head <ref>  PR 元 (refs/heads/<branch> など)。無ければ HEAD (今のブランチ)
 #
 # **`..` と `...` の使い分けをここに閉じ込めてある。**
 #   git log  は二点 `..`   その範囲のコミット
@@ -27,12 +29,17 @@ set -eu
 
 want_diff=0
 base_remote=""
-for a in "$@"; do
-  case "$a" in
+head=HEAD
+while [ $# -gt 0 ]; do
+  case "$1" in
     --diff) want_diff=1 ;;
-    -*) echo "不明な引数: $a" >&2; exit 64 ;;
-    *) base_remote="$a" ;;
+    --head)
+      if [ $# -lt 2 ] || [ -z "$2" ]; then echo "--head に ref を渡すこと" >&2; exit 64; fi
+      head="$2"; shift ;;
+    -*) echo "不明な引数: $1" >&2; exit 64 ;;
+    *) base_remote="$1" ;;
   esac
+  shift
 done
 
 if [ -z "$base_remote" ]; then
@@ -43,19 +50,23 @@ if ! git rev-parse --verify -q "$base_remote" >/dev/null; then
   echo "$base_remote が見つからない" >&2
   exit 64
 fi
+if ! git rev-parse --verify -q "$head" >/dev/null; then
+  echo "$head が見つからない" >&2
+  exit 64
+fi
 
-commits="$(git rev-list --no-merges --count "$base_remote..HEAD")"
+commits="$(git rev-list --no-merges --count "$base_remote..$head")"
 # BSD の wc (macOS) は数の前に空白を付ける。算術展開で数だけにする
-files=$(( $(git diff --name-only "$base_remote...HEAD" | wc -l) ))
+files=$(( $(git diff --name-only "$base_remote...$head" | wc -l) ))
 echo "commits=$commits"
 echo "files=$files"
 
 [ "$commits" -gt 0 ] || exit 1
 
 echo "=== commits ==="
-git log --no-merges "$base_remote..HEAD"
+git log --no-merges "$base_remote..$head"
 
 [ "$want_diff" -eq 1 ] || exit 0
 
 echo "=== diff ==="
-git diff "$base_remote...HEAD"
+git diff "$base_remote...$head"
