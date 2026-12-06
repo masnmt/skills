@@ -22,6 +22,7 @@ Everything else goes somewhere else.
 | Spec (what is set up and how, known limitations), procedures, commands | The README of that directory |
 | Visual rules and the reasons for them | A visual design document such as DESIGN.md |
 | Working cautions for Claude | CLAUDE.md. Tell them apart by asking "does it change what the reader (Claude) does next?" |
+| Documents that are neither notes nor spec (such as an article draft) | Not in the notes; it asks you where to put them. An outdated explanation mixed in would be read by the agent as the current implementation |
 
 If there are both a rule and its rationale, put the rule in CLAUDE.md and the rationale in the notes, and point to the rationale from next to the rule.
 **Don't create spec that is written only in the notes.** When unsure, ask "if this disappeared, would the spec become unclear?"

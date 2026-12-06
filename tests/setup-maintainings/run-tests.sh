@@ -15,11 +15,13 @@
 # 出力の全体ではなく要所だけを見る)。
 #
 # 見るのは 3 つの経路。
-#   - 通常構成: 初回の展開 (公開範囲の指定が要る)・同版の再実行・更新の受け箱・版の矛盾
-#   - レイヤー構成: 初回の展開・公開側に言及があるときに止まること
+#   - 通常構成: 初回の展開 (公開範囲の指定が要る)・同版の再実行・更新の受け箱・版の矛盾・
+#     展開したスキルの手順で立ち上げた直後の MAINTAININGS/ が検査を通ること
+#   - レイヤー構成: 初回の展開・公開側に言及があるときに止まること・
+#     公開側の .gitignore の否定パターンで公開側のファイルが見えるときの警告
 #   - チームメンバーと worktree: 覚書 repo の clone からの attach・worktree での案内
-# 見ないもの: SKILL.md の手順 (Claude の振る舞い)・maintainings-checks.sh・attach.sh の
-# 例外的な場面 (core.hooksPath・別のフック・.gitignore の否定パターン)。
+# 見ないもの: SKILL.md の手順 (Claude の振る舞い)・maintainings-checks.sh の検査の一つ一つ・
+# attach.sh の例外的な場面 (core.hooksPath・別のフック)。
 #
 # **利用者の git の設定を読まない** (GIT_CONFIG_GLOBAL=/dev/null・GIT_CONFIG_NOSYSTEM=1)。
 # core.hooksPath などがあると attach.sh がフックを入れずに警告だけ出し、結果が環境で変わる。
@@ -110,6 +112,24 @@ check "normal/検査スクリプトは実行できる" test -x "A/$SK/references
 check "normal/公開範囲を報告する" out_has '公開範囲 非公開'
 check "normal/次にやることを出す" out_has '次にやること: .claude/skills/MAINTAINING/edit-maintainings.md'
 
+# new-app-template.md の README.md の骨格を写して立ち上げた直後に、検査が何も出さないこと。
+# 骨格の規則の段落は削らずに写す決まりなので、そのまま写す。一覧の領域の行だけは、
+# 領域のファイルがまだ無いので消す
+mkdir -p A/MAINTAININGS
+awk '/^````markdown/ { f = 1; next } /^````/ { f = 0 } f' "A/$SK/references/new-app-template.md" \
+  | sed -e 's/<対象>/テスト/' -e '/^  <領域>\.md /d' > A/MAINTAININGS/README.md
+(cd A && "$SK/references/maintainings-checks.sh" MAINTAININGS) > out 2>&1
+check "bootstrap/骨格を写した README.md がある" grep -qF 'ファイル自体への参照はリンクの形' A/MAINTAININGS/README.md
+check "bootstrap/立ち上げた直後は検査が何も出さない" test "$(grep -vc '^=== ' out)" = 0
+# コードの中のリンクの形は拾わず、地の文の切れたリンクは拾うこと
+# バッククォートは文字として書き込む (展開させない)
+# shellcheck disable=SC2016
+printf '%s\n' '例は `[x.md](gone-code.md)` の形。本物は [y.md](gone-prose.md)。' >> A/MAINTAININGS/README.md
+(cd A && "$SK/references/maintainings-checks.sh" MAINTAININGS) > out 2>&1
+check "bootstrap/コードの中のリンクの形は拾わない" sh -c '! grep -qF gone-code.md out'
+check "bootstrap/地の文の切れたリンクは拾う" out_has 'README.md: ](gone-prose.md)'
+rm -rf A/MAINTAININGS
+
 "$DEPLOY" A > out 2>&1; rc=$?
 check "normal/同版の再実行は 0" test "$rc" = 0
 check "normal/同版と言う" out_has "同版 ($VER)"
@@ -163,6 +183,19 @@ git -C C add README.md && git -C C commit -qm readme
 check "layer/公開側に言及があれば 1" test "$rc" = 1
 check "layer/言及があれば覚書レイヤーを作らない" test ! -e C/.git/layers
 check "layer/言及があればスキルを置かない" test ! -e C/.claude
+
+# 公開側の .gitignore の否定パターンで、公開側の追跡ファイルが覚書レイヤーから見えるとき
+newrepo D
+mkdir -p D/storage
+printf '*\n!.gitignore\n' > D/storage/.gitignore
+git -C D add storage/.gitignore && git -C D commit -qm storage
+"$DEPLOY" --layer --public D > out 2>&1; rc=$?
+check "layer/否定パターンがあっても 0" test "$rc" = 0
+check "layer/否定パターンで見えるファイルを挙げる" out_has '  storage/.gitignore'
+check "layer/否定パターンの行を公開側で消せると案内する" out_has '公開側でその行を消すと出なくなる (追跡は続く)'
+printf '*\n' > D/storage/.gitignore
+check "layer/否定の行を消すと git mt status に出ない" sh -c '! git -C D mt status --porcelain --untracked-files=all | grep -qF storage/.gitignore'
+check "layer/否定の行を消しても公開側の追跡は続く" git -C D ls-files --error-unmatch storage/.gitignore
 
 # --- チームメンバーと worktree -----------------------------------------------
 # B の覚書レイヤーの持ち物を全部コミットし、覚書 repo と公開 repo の remote へ push する

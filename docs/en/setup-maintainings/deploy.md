@@ -4,14 +4,15 @@ Calling `/setup-maintainings` in a repository where edit-maintainings has not be
 
 ## What you are asked
 
-You are asked everything in one go. Neither answer is decided for you.
+You are asked for the layout first, and then for the disclosure only when it deploys (the standard or layered layout). Neither answer is decided for you.
 
-- **Disclosure** — whether the repository is public (or will be) or not ([Disclosure](./disclosure))
 - **Layout** — choose one of these three ([Layouts](./layouts))
   - Standard layout. When the notes may go into the same history as the code
   - Layered layout (you prepare a private repo for the notes). For a public repository, or when you don't want to clutter an existing repository
   - **Join the team's notes repo** — If someone has already started using this repository with the layered layout, it overlays the notes instead of deploying ([Team members and worktrees](./team)).
     A local clone can't tell whether that is the case, so this option is always offered
+- **Disclosure** — whether the repository is public (or will be) or not ([Disclosure](./disclosure)).
+  If you choose "Join the team's notes repo," you aren't asked, because nothing is deployed
 
 ## Deployment script
 
@@ -31,7 +32,8 @@ They are the checklist in `.claude/skills/MAINTAINING/edit-maintainings.md`.
 - Decide where `MAINTAININGS/` goes, and set it up if it doesn't exist (starting from `README.md`)
 - Set up a mechanism that enforces the rule on where the notes may be referred to (the standard layout writes a test; the layered layout already has the hook)
 - Check that the conventions the check script assumes match how this repository writes things
-- In the layered layout, make the first commit in the notes layer, add the notes repo as a remote, and push
+- Last, in the layered layout, add the notes repo as a remote, delete the checklist, and then make the first commit in the notes layer.
+  The checklist belongs to the notes layer too, so if it were left in place it would go into that commit. Pushing is listed in the report as work left for you
 
 You are asked about things that depend on the repository's circumstances, such as where `MAINTAININGS/` goes and the URL of the notes repo.
 

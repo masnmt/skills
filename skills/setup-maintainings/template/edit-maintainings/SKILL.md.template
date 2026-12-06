@@ -41,6 +41,7 @@ allowed-tools: ["Bash", "Read", "Edit", "Write"]
 **Step 1 の前に `references/layout.md` を読む。**
 覚書の持ち方 (構成) で変わる決まり — ガードレールを置くファイル・参照規律の止め方・
 覚書のコミットの仕方 — はそこにだけ書いてある。
+layout.md に「書く前にやること」の節があれば、それを行ってから Step 1 に進む (構成によって違う)。
 
 対象の場所に `MAINTAININGS/` がまだ無ければ、Step 1 の前に
 `references/new-app-template.md` を読んで立ち上げる。

@@ -348,6 +348,11 @@ if [ -n "$visible" ]; then
   warn "公開側の .gitignore の否定パターンで、公開側のファイルが覚書レイヤーから未追跡に見えている"
   warn "(git mt status に出る)。git mt add . でまとめて足さないこと (覚書レイヤーのフックが止める):"
   printf '%s\n' "$visible" | head -n 20 | sed 's/^/  /' >&2
+  # 覚書レイヤーの info/exclude では消せない (作業ツリーの .gitignore の方が強い)。
+  # 追跡済みのファイルは ignore されないので、公開側で否定の行を消しても追跡は続く (実測)
+  warn "覚書レイヤーの側では消せない。否定パターンがこの追跡済みのファイルを戻すためだけにあるなら、"
+  warn "公開側でその行を消すと出なくなる (追跡は続く)。公開側のコミットになり、取り込んだ資産の文書が"
+  warn "その行を求めていることもあるので、消すかは利用者に聞くこと"
 fi
 # 覚書レイヤーの持ち物が公開側から未追跡として見えていたら、公開側の exclude が効いていない
 leak=$(LC_ALL=C comm -12 <(git -C "$target" ls-files -o --exclude-standard | LC_ALL=C sort) \
