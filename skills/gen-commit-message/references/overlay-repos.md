@@ -6,7 +6,14 @@ A layer that holds only notes (operated with an alias such as `git mt`), git-dup
 only those changes are left out of the commit.
 
 Follow this document for each line `overlay-repos.sh` printed (`<op>\t<git dir>`).
-`<op>` is the head of the command that operates that repository (`git mt`, `git dupe`).
+`<op>` is the head of the command that operates that repository (`git mt`, `git dupe`,
+`git --git-dir='<git dir>'`).
+
+`git --git-dir='<git dir>'` appears when no alias definition contains that git dir's path.
+An alias that builds the path when it runs (`git mt` in a linked worktree) does not match.
+It is plain git on that repository and works, because the repository has its own `core.worktree`.
+If the repository's instructions name another operation for it, use that one.
+`overlay-repos.sh` only reads alias definitions and never runs them.
 
 **If `<op>` is empty, first check whether the repository's instructions (CLAUDE.md, `.claude/rules/`)
 say how to handle it.** If not, tell the user that repository exists, and ask whether to include it

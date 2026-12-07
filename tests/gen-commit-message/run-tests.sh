@@ -609,7 +609,18 @@ run_ov none "$OV"
 
 # 覚書だけを別に持つレイヤーと同じ形: 共通の git dir の下に置き、core.worktree で同じ作業ツリーを指す
 overlay_dir "$OV/.git/layers/notes.git" ../../..
+# alias が無ければ、素の git でその repo を操作する形を出す
 run_ov layer-no-alias "$OV"
+# alias は流さない。流すと印のファイルができる alias を置き、流した後に無いことを見る
+# shellcheck disable=SC2016
+git -C "$OV" config alias.boom '!touch "$(git rev-parse --git-common-dir)/alias-ran"; : --git-dir'
+(cd "$OV" && bash "$BASE/$REF/overlay-repos.sh") >/dev/null 2>&1
+if [ -e "$OV/.git/alias-ran" ]; then
+  echo "  NG overlay-repos/alias を流さない"; fail=$((fail+1))
+else
+  pass=$((pass+1))
+fi
+git -C "$OV" config --unset alias.boom
 # alias の中身は、呼ばれたときに git が展開する (ここで展開させない)
 # shellcheck disable=SC2016
 git -C "$OV" config alias.nt '!git --git-dir="$(git rev-parse --git-common-dir)/layers/notes.git"'
