@@ -12,7 +12,7 @@ disable-model-invocation: true
 # 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
 # 資産の版 (assets/VERSION。生成先が突き合わせる契約の版) とは別。
 metadata:
-  version: "1.2.2"
+  version: "1.2.3"
 ---
 
 # E2E 実行 CLI の生成

@@ -17,7 +17,7 @@ allowed-tools: ["Bash", "Read"]
 #
 # 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
 metadata:
-  version: "1.3.0"
+  version: "1.3.1"
 ---
 
 # PR 作成

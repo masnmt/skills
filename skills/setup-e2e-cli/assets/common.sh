@@ -7,7 +7,7 @@
 
 set -euo pipefail
 
-CONTRACT_VERSION_REQUIRED=1.5.5
+CONTRACT_VERSION_REQUIRED=1.5.6
 
 # --- 小物 --------------------------------------------------------------------
 msg()  { printf '  \033[36m%s\033[0m %s\n' "→" "$*" >&2; }
