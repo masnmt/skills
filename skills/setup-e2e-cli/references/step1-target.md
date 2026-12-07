@@ -76,8 +76,8 @@ URL に値が入っていると API の URL が絶対＝別オリジンになり
 飛ぶ。dev で実 API を叩く運用があるリポジトリでは、その値が既定で入っている。
 
 ```bash
-# アプリが読む env に API のベース URL が入っているか（値が入っていれば該当）
-rg -n 'BASE_URL|API_URL' <アプリのディレクトリ>/.env <アプリのディレクトリ>/.env.* 2>/dev/null
+# アプリが読む env に API のベース URL の値が入っているか（名前が出れば該当）。値そのものは出さない
+rg -o -r '$1' "^\s*(?:export\s+)?(\w*(?:BASE_URL|API_URL)\w*)\s*=\s*[\"']?[^\s\"'#]" <アプリのディレクトリ>/.env <アプリのディレクトリ>/.env.* 2>/dev/null
 # mock を使うか、その起動条件は何か
 rg -n 'setupWorker|msw' <アプリのディレクトリ>/src --glob '!*.test.*'
 ```
