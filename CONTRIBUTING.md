@@ -125,6 +125,8 @@ cd docs && npm ci && npm run dev
 
 `docs/` の VitePress です。main に入ると `docs.yml` が GitHub Pages に出します。
 各スキルの版は、build のたびに `SKILL.md` から読みます。ドキュメントの側には書きません。
+Node 22.12 以上が要ります (VitePress 2 と Vite 8 の要件。`docs/package.json` の `engines`)。
+`<!--@include: …-->` で取り込んだ文書の見出しが検索の索引に入っていなければ、build が止まります。
 
 ドキュメントと README は、日本語と英語の両方を持ちます。**日本語が正で、英語は日本語から訳します。**
 

@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { defineConfig, type DefaultTheme } from 'vitepress'
+import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { defineConfig, type DefaultTheme, type SiteConfig } from 'vitepress'
 
 // スキルの版は skills/<名前>/SKILL.md の frontmatter の metadata.version だけにある (CONTRIBUTING.md の「版」)。
 // build のたびにそこから読む。読めなければ build を止める (古い版を出し続けないため)
@@ -122,6 +124,47 @@ for (const s of sections) {
   }
 }
 
+// markdown の見出しの文字。検索の索引のタイトルと同じく、バッククォートを外す。コードブロックの中の # の行は見出しではない
+const headingsOf = (text: string) => {
+  const headings: string[] = []
+  let inFence = false
+  for (const line of text.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) { inFence = !inFence; continue }
+    const m = inFence ? null : line.match(/^#{1,6}\s+(.+?)\s*$/)
+    if (m) headings.push(m[1].replaceAll('`', ''))
+  }
+  return headings
+}
+
+// ページが <!--@include: --> で取り込んだ文書の見出しが、検索の索引に全部入っているかを、build の最後に確かめる。
+// 入っていなければ build を止める。下の search.options._render を md.render に戻すと、
+// build は通り警告も出ないまま、取り込んだ文書が索引から抜ける (VitePress 2 は include を renderAsync の中で展開する)
+const checkIncludesInSearch = async (siteConfig: SiteConfig) => {
+  const chunks = join(siteConfig.outDir, 'assets/chunks')
+  const files = readdirSync(chunks)
+  for (const page of siteConfig.pages) {
+    const pagePath = join(siteConfig.srcDir, page)
+    for (const [, target] of readFileSync(pagePath, 'utf-8').matchAll(/<!--\s*@include:\s*(.+?)\s*-->/g)) {
+      const p = target.replace(/[#{].*$/, '')
+      const included = p.startsWith('@/') ? join(siteConfig.srcDir, p.slice(2)) : join(dirname(pagePath), p)
+      const locale = Object.keys(siteConfig.site.locales).find((k) => k !== 'root' && page.startsWith(`${k}/`)) ?? 'root'
+      const indexFile = files.find((f) => f.startsWith(`@localSearchIndex${locale}.`))
+      if (!indexFile) throw new Error(`検索の索引 (@localSearchIndex${locale}) が ${chunks} に無い`)
+      const index = JSON.parse((await import(pathToFileURL(join(chunks, indexFile)).href)).default)
+      // 索引の ID は、VitePress 2 では base (/skills/) を含まない (1.6.4 では含んでいた)。どちらでも比べられるよう base を外す
+      const { base } = siteConfig.site
+      const route = '/' + page.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+      const titles = new Set(Object.entries(index.documentIds as Record<string, string>)
+        .filter(([, id]) => (id.startsWith(base) ? `/${id.slice(base.length)}` : id).startsWith(`${route}#`))
+        .map(([n]) => index.storedFields[n].title as string))
+      const missing = headingsOf(readFileSync(included, 'utf-8')).filter((h) => !titles.has(h))
+      if (missing.length) {
+        throw new Error(`${page} が取り込んだ ${target} の見出しが検索の索引に無い: ${missing.join(' / ')} (search.options._render が renderAsync で描いているか見ること)`)
+      }
+    }
+  }
+}
+
 const prefixOf = (lang: Lang) => (lang === 'en' ? '/en' : '')
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 // スキルの節の見出し。サイドバーと、概要 (index.md) のタブの名前に使う
@@ -190,6 +233,9 @@ export default defineConfig({
       : `${pageData.title} (${s.name[lang]})`
   },
 
+  // 取り込んだ文書が検索の索引から抜けていたら build を止める (checkIncludesInSearch)
+  buildEnd: checkIncludesInSearch,
+
   // 英語の入口 (/en/) と lang の既定 (上の ja-JP) は VitePress がキーから補うので書かない
   locales: {
     root: {
@@ -235,15 +281,15 @@ export default defineConfig({
       options: {
         // h1 の上の表示 (「gen-commit-message v1.6.0」「全体のガイド」) を索引に入れない。
         // 入れると検索結果のタイトルが「GuideInstallation」のように繋がる。中身は VitePress 2.0.0-alpha.21 の既定の描き方と同じ。
-        // md.render にしないこと。<!--@include: --> は renderAsync の中で展開されるので、取り込んだ文書が黙って索引から抜ける
+        // md.render にしないこと。<!--@include: --> は renderAsync の中で展開されるので、取り込んだ文書が索引から抜ける
+        // (抜けると buildEnd の checkIncludesInSearch が build を止める)。
+        // 検索は既定の OR のままにする。日本語の検索語は語に分けられるので、AND にすると
+        // 「版を固定する」の「する」のような、活用や助詞の語を含まない節まで結果から落ちる
         async _render(src, env, md) {
           env.forSearch = true
           const html = await md.renderAsync(src, env)
           return env.frontmatter?.search === false ? '' : html
         },
-        // 日本語は語に分けて索引に入れるので、「作業ツリー」は「作業」と「ツリー」の 2 語で引かれる。
-        // 既定の OR では片方だけを含むページも当たるので、全部を含むページに絞る
-        miniSearch: { searchOptions: { combineWith: 'AND' } },
         locales: {
           root: {
             translations: {
