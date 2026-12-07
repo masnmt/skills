@@ -161,10 +161,12 @@ const files = computed<Entry[]>(() => props.kind === 'layer'
 .foot {
   margin-top: 8px;
 }
+/* 一覧は見出しより字下げする。VitePress 1 系では .vp-doc ul の字下げがこの指定に勝って付いていたが、
+   2 系ではこちらが勝つので、字下げもここに書く */
 ul {
   list-style: none;
   margin: 8px 0 0;
-  padding: 0;
+  padding: 0 0 0 1.25rem;
 }
 li {
   margin: 4px 0 !important;
