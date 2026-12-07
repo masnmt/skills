@@ -103,7 +103,7 @@ echo "形で分かるもの"
 run "$tmp" <<'FEEDBACK'
 起きたこと: /home/someone/work/x で落ちた。https://intra.example.co.jp/wiki を見た
 連絡は someone@example.co.jp、ラベルは com.example.e2e.id、10.0.12.5 に繋いだ
-token=abc123def と ghp_abcdefghijklmnop が出た
+token=abc123def と ghp_abcdefghijklmnop が出た。設定は password: hunter2xyz
 FEEDBACK
 check "形で拾うと 1" rc_is 1
 check "ホームの絶対パス" out_has "ホームの絶対パス: /home/someone/work/x"
@@ -111,8 +111,12 @@ check "URL" out_has "URL: https://intra.example.co.jp/wiki"
 check "メールアドレス" out_has "メールアドレス: someone@example.co.jp"
 check "逆ドメイン" out_has "逆ドメイン: com.example.e2e.id"
 check "IPv4" out_has "IPv4: 10.0.12.5"
-check "秘密らしい値 (代入の形)" out_has "秘密らしい値: token=abc123def"
-check "秘密らしい値 (トークンの形)" out_has "秘密らしい値: ghp_abcdefghijklmnop"
+check "秘密らしい値 (代入の形)" out_has "秘密らしい値: token=<伏せた>"
+check "秘密らしい値 (空白を挟む代入の形)" out_has "秘密らしい値: password: <伏せた>"
+check "秘密らしい値 (トークンの形)" out_has "秘密らしい値: ghp_<伏せた>"
+check "秘密らしい値の値は出さない (代入の形)" out_lacks "abc123def"
+check "秘密らしい値の値は出さない (空白を挟む代入の形)" out_lacks "hunter2xyz"
+check "秘密らしい値の値は出さない (トークンの形)" out_lacks "abcdefghijklmnop"
 
 echo "拾わないもの"
 run "$repo" <<'FEEDBACK'
