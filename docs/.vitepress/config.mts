@@ -234,12 +234,16 @@ export default defineConfig({
       provider: 'local',
       options: {
         // h1 の上の表示 (「gen-commit-message v1.6.0」「全体のガイド」) を索引に入れない。
-        // 入れると検索結果のタイトルが「GuideInstallation」のように繋がる。中身は VitePress 1.6.4 の既定の描き方と同じ
-        _render(src, env, md) {
+        // 入れると検索結果のタイトルが「GuideInstallation」のように繋がる。中身は VitePress 2.0.0-alpha.21 の既定の描き方と同じ。
+        // md.render にしないこと。<!--@include: --> は renderAsync の中で展開されるので、取り込んだ文書が黙って索引から抜ける
+        async _render(src, env, md) {
           env.forSearch = true
-          const html = md.render(src, env)
+          const html = await md.renderAsync(src, env)
           return env.frontmatter?.search === false ? '' : html
         },
+        // 日本語は語に分けて索引に入れるので、「作業ツリー」は「作業」と「ツリー」の 2 語で引かれる。
+        // 既定の OR では片方だけを含むページも当たるので、全部を含むページに絞る
+        miniSearch: { searchOptions: { combineWith: 'AND' } },
         locales: {
           root: {
             translations: {
