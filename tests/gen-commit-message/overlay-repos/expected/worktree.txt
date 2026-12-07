@@ -1,2 +1,2 @@
-	<tmp>/ov/.git/layers/worktrees/ov-wt.git
+git --git-dir='<tmp>/ov/.git/layers/worktrees/ov-wt.git'	<tmp>/ov/.git/layers/worktrees/ov-wt.git
 exit=0

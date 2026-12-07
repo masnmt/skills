@@ -1,2 +1,2 @@
-	<tmp>/ov/.git/layers/notes.git
+git --git-dir='<tmp>/ov/.git/layers/notes.git'	<tmp>/ov/.git/layers/notes.git
 exit=0
