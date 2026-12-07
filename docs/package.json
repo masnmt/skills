@@ -2,6 +2,9 @@
   "name": "skills-docs",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vitepress dev",
     "build": "vitepress build",
