@@ -56,6 +56,9 @@ git diff HEAD --stat
 
 **Do not use `git diff` alone.**
 
+If untracked files make the status too long to read, use `git status` without `-uall` (one line per
+untracked directory).
+
 If `overlay-repos.sh` prints any line, read `references/overlay-repos.md`.
 Changes in another git repository layered on the same working tree (`git mt` for a layer
 that holds only notes, `git dupe` for git-dupe, etc.) do not appear in `git status`.
@@ -207,7 +210,7 @@ Do not reuse an earlier result.
 ```
 
 It prints two groups, "goes into this commit" and "not this time", followed by the output of
-`git status -uall`. **Pass the same paths you will pass to `git commit`.** Otherwise the list
+`git status`. **Pass the same paths you will pass to `git commit`.** Otherwise the list
 shown for confirmation and the commit's contents diverge.
 
 If a conflict group appears, the commit cannot be made. Do not show the confirmation; ask for
@@ -216,8 +219,9 @@ the conflict to be resolved first.
 ### Untracked files
 
 Of the untracked files, include without asking those created by this session's work.
-List only those of unknown origin and ask whether to include them (ask before `git add`;
-after adding, the state no longer shows they were untracked). If included, `git add` them first.
+List only those of unknown origin (by directory when there are many) and ask whether to include them
+(ask before `git add`; after adding, the state no longer shows they were untracked). If included,
+`git add` them first.
 To include everything use `git add -A`; when bundles are split or some files are excluded,
 **`git add` only that bundle's untracked files.** `-A` puts untracked files outside the bundle into the index too.
 
@@ -236,6 +240,11 @@ prose. Outside a fence, the exact string that will be committed cannot be read.
 
 Then **copy the two groups the script printed as they are.** Do not recount the numbers, marks,
 or paths, and do not rebuild them. Long tool output gets folded, so do not leave the list to it.
+
+In "not this time", a directory with more than 20 untracked files is one line with their number
+(`? .tool/ (1631 untracked files, folded)`); the heading still counts files. Copy that line as is too.
+If the user wants another limit, give them `git config --global gen-commit-message.foldUntracked <n>`
+(without `--global`, this repository only; 0 never folds). Do not set it yourself.
 
 Do not copy the script's last `fingerprint:` line; keep it and pass it to `--expect` when committing.
 If what goes into the commit changed after the confirmation, `commit.sh` stops.

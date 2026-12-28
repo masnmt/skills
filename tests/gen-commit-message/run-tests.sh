@@ -146,6 +146,48 @@ git -C "$CF" merge -q other >/dev/null 2>&1
 run_rs conflict conflict
 RS_LANG=en run_rs conflict-en conflict
 
+# 未追跡が 1 つのフォルダに 20 件より多ければ 1 行にまとめる。見出しの件数はファイルの数のまま。
+# 中身が全部未追跡のフォルダ (.tool/) は、深さによらず一番上で、追跡しているファイルのある
+# フォルダ (src/) は直下で数える。src/ の並びは src/gen/ を挟むので、続いていなくても 1 行になること
+new_status_repo fold
+FD="$tmp/fold"
+mkfiles() { # $1: フォルダ, $2: 接頭辞, $3: 件数
+  local i
+  mkdir -p "$1"
+  for ((i = 1; i <= $3; i++)); do : > "$1/$2$i"; done
+}
+mkfiles "$FD/src" s 1; git -C "$FD" add -A; git -C "$FD" commit -qm 'src'
+printf 'a2\n' > "$FD/a"
+mkfiles "$FD/.tool/x/y" t 20; mkfiles "$FD/.tool/空白 入り" t 10
+mkfiles "$FD/src" a 11; mkfiles "$FD/src/gen" g 2; mkfiles "$FD/src" z 10
+mkfiles "$FD/twenty" w 20
+printf 'memo\n' > "$FD/memo"
+run_rs fold fold
+RS_LANG=en run_rs fold-en fold
+# 束に入る分はまとめず、まとめた行の件数は残りだけになる
+run_rs fold-bundle fold a .tool/x
+# hunk の束の確認でも同じ
+git -C "$FD" add a; run_rs fold-index fold --index; git -C "$FD" reset -q
+
+# 件数は git config で変えられる。その clone の設定が、利用者の設定より強い
+git config --file "$GIT_CONFIG_GLOBAL" gen-commit-message.foldUntracked 1
+run_rs fold-global fold
+git -C "$FD" config gen-commit-message.foldUntracked 30
+run_rs fold-local fold
+# 0 ならまとめない。読めない値は既定で進めて知らせる (コミットは止めない)
+git -C "$FD" config gen-commit-message.foldUntracked 0
+run_rs fold-zero fold
+git -C "$FD" config gen-commit-message.foldUntracked many
+run_rs fold-bad fold
+git -C "$FD" config gen-commit-message.foldUntracked -1
+run_rs fold-negative fold
+git config --file "$GIT_CONFIG_GLOBAL" --unset gen-commit-message.foldUntracked
+
+# リポジトリの直下は ./ にまとめる
+new_status_repo fold-root
+mkfiles "$tmp/fold-root" r 21
+run_rs fold-root fold-root
+
 # --- commit.sh -------------------------------------------------------------
 # 形が違うメッセージは git を呼ばずに 65 で止め、HEAD が動かないこと。通る形では
 # タイトル (%s) が 1 行目そのものになること。引数は git commit にそのまま渡ること

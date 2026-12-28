@@ -1,0 +1,18 @@
+このコミットに入る 1 件
+  M a
+
+今回は入らない 74 件
+  ? .tool/ (未追跡 30 件をまとめた)
+  ? memo
+  ? src/ (未追跡 21 件をまとめた)
+  ? src/gen/ (未追跡 2 件をまとめた)
+  ? twenty/ (未追跡 20 件をまとめた)
+
+fingerprint: <指紋>
+=== status ===
+On branch main
+Changes not staged for commit:
+	modified:   a
+
+no changes added to commit
+exit=0

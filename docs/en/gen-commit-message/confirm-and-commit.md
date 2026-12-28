@@ -26,6 +26,30 @@ If anything needs fixing, tell me what to change.
 - Files created by that session's work are included without asking
 - For untracked files of unknown origin, it asks before the confirmation whether to include them
 
+### The list when there are many
+
+In "Not this time", a directory with more than 20 untracked files is folded into one line.
+The number in the heading counts files, including the folded ones. "Goes into this commit" is never folded.
+
+```
+Not this time: 1633
+  ? .tool/ (1631 untracked files, folded)
+  ? memo.txt
+  ? src/new1
+```
+
+You can change the number at which folding starts in your git config. `0` turns folding off.
+
+```sh
+# In all your repositories, fold when there are more than 50
+git config --global gen-commit-message.foldUntracked 50
+
+# In this repository only, list everything without folding
+git config gen-commit-message.foldUntracked 0
+```
+
+The setting affects only your machine and does not go into any commit. If you set both, the repository's value wins.
+
 ## Splitting commits (bundles)
 
 When not every change hangs from a single "why", it proposes splitting them. Each unit of the split is called a "bundle".

@@ -1,0 +1,38 @@
+このコミットに入る 1 件
+  M a
+
+今回は入らない 74 件
+  ? .tool/ (未追跡 30 件をまとめた)
+  ? memo
+  ? src/ (未追跡 21 件をまとめた)
+  ? src/gen/g1
+  ? src/gen/g2
+  ? twenty/w1
+  ? twenty/w10
+  ? twenty/w11
+  ? twenty/w12
+  ? twenty/w13
+  ? twenty/w14
+  ? twenty/w15
+  ? twenty/w16
+  ? twenty/w17
+  ? twenty/w18
+  ? twenty/w19
+  ? twenty/w2
+  ? twenty/w20
+  ? twenty/w3
+  ? twenty/w4
+  ? twenty/w5
+  ? twenty/w6
+  ? twenty/w7
+  ? twenty/w8
+  ? twenty/w9
+
+fingerprint: <指紋>
+=== status ===
+On branch main
+Changes to be committed:
+	modified:   a
+
+Untracked files not listed
+exit=0

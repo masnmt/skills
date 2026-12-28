@@ -1,0 +1,10 @@
+このコミットに入るものがありません
+
+今回は入らない 21 件
+  ? ./ (未追跡 21 件をまとめた)
+
+fingerprint: <指紋>
+=== status ===
+On branch main
+nothing to commit
+exit=0

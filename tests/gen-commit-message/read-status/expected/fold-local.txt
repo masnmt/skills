@@ -1,0 +1,163 @@
+このコミットに入る 1 件
+  M a
+
+今回は入らない 74 件
+  ? .tool/x/y/t1
+  ? .tool/x/y/t10
+  ? .tool/x/y/t11
+  ? .tool/x/y/t12
+  ? .tool/x/y/t13
+  ? .tool/x/y/t14
+  ? .tool/x/y/t15
+  ? .tool/x/y/t16
+  ? .tool/x/y/t17
+  ? .tool/x/y/t18
+  ? .tool/x/y/t19
+  ? .tool/x/y/t2
+  ? .tool/x/y/t20
+  ? .tool/x/y/t3
+  ? .tool/x/y/t4
+  ? .tool/x/y/t5
+  ? .tool/x/y/t6
+  ? .tool/x/y/t7
+  ? .tool/x/y/t8
+  ? .tool/x/y/t9
+  ? .tool/空白 入り/t1
+  ? .tool/空白 入り/t10
+  ? .tool/空白 入り/t2
+  ? .tool/空白 入り/t3
+  ? .tool/空白 入り/t4
+  ? .tool/空白 入り/t5
+  ? .tool/空白 入り/t6
+  ? .tool/空白 入り/t7
+  ? .tool/空白 入り/t8
+  ? .tool/空白 入り/t9
+  ? memo
+  ? src/a1
+  ? src/a10
+  ? src/a11
+  ? src/a2
+  ? src/a3
+  ? src/a4
+  ? src/a5
+  ? src/a6
+  ? src/a7
+  ? src/a8
+  ? src/a9
+  ? src/gen/g1
+  ? src/gen/g2
+  ? src/z1
+  ? src/z10
+  ? src/z2
+  ? src/z3
+  ? src/z4
+  ? src/z5
+  ? src/z6
+  ? src/z7
+  ? src/z8
+  ? src/z9
+  ? twenty/w1
+  ? twenty/w10
+  ? twenty/w11
+  ? twenty/w12
+  ? twenty/w13
+  ? twenty/w14
+  ? twenty/w15
+  ? twenty/w16
+  ? twenty/w17
+  ? twenty/w18
+  ? twenty/w19
+  ? twenty/w2
+  ? twenty/w20
+  ? twenty/w3
+  ? twenty/w4
+  ? twenty/w5
+  ? twenty/w6
+  ? twenty/w7
+  ? twenty/w8
+  ? twenty/w9
+
+fingerprint: <指紋>
+=== status ===
+On branch main
+Changes not staged for commit:
+	modified:   a
+
+Untracked files:
+	.tool/x/y/t1
+	.tool/x/y/t10
+	.tool/x/y/t11
+	.tool/x/y/t12
+	.tool/x/y/t13
+	.tool/x/y/t14
+	.tool/x/y/t15
+	.tool/x/y/t16
+	.tool/x/y/t17
+	.tool/x/y/t18
+	.tool/x/y/t19
+	.tool/x/y/t2
+	.tool/x/y/t20
+	.tool/x/y/t3
+	.tool/x/y/t4
+	.tool/x/y/t5
+	.tool/x/y/t6
+	.tool/x/y/t7
+	.tool/x/y/t8
+	.tool/x/y/t9
+	.tool/空白 入り/t1
+	.tool/空白 入り/t10
+	.tool/空白 入り/t2
+	.tool/空白 入り/t3
+	.tool/空白 入り/t4
+	.tool/空白 入り/t5
+	.tool/空白 入り/t6
+	.tool/空白 入り/t7
+	.tool/空白 入り/t8
+	.tool/空白 入り/t9
+	memo
+	src/a1
+	src/a10
+	src/a11
+	src/a2
+	src/a3
+	src/a4
+	src/a5
+	src/a6
+	src/a7
+	src/a8
+	src/a9
+	src/gen/g1
+	src/gen/g2
+	src/z1
+	src/z10
+	src/z2
+	src/z3
+	src/z4
+	src/z5
+	src/z6
+	src/z7
+	src/z8
+	src/z9
+	twenty/w1
+	twenty/w10
+	twenty/w11
+	twenty/w12
+	twenty/w13
+	twenty/w14
+	twenty/w15
+	twenty/w16
+	twenty/w17
+	twenty/w18
+	twenty/w19
+	twenty/w2
+	twenty/w20
+	twenty/w3
+	twenty/w4
+	twenty/w5
+	twenty/w6
+	twenty/w7
+	twenty/w8
+	twenty/w9
+
+no changes added to commit
+exit=0
