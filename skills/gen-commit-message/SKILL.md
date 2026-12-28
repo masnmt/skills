@@ -18,7 +18,7 @@ allowed-tools: ["Bash", "Read"]
 # The version lives only here. When raising it, add a section to CHANGELOG.md in the same PR
 # (CONTRIBUTING.md, "版").
 metadata:
-  version: "1.6.2"
+  version: "1.7.0"
 ---
 
 # Commit message
