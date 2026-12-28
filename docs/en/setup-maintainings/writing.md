@@ -42,7 +42,7 @@ Agents don't read straight through; they `rg` (ripgrep) for a symptom or an iden
 
 - Paragraphs take the form of a bold lead sentence followed by the reason
 - Don't wrap sentences at a column width; break lines at the ends of sentences (one sentence per line)
-- Don't append new sections at the end; insert them near related sections. Only "not yet decided" (まだ決まっていないこと) always comes last in the file
+- Don't append new sections at the end; insert them near related sections. Only "Not yet decided" (まだ決まっていないこと in Japanese notes) always comes last in the file
 
 #### What not to write
 
@@ -52,7 +52,7 @@ Whether identifying terms may be written depends on the repository's disclosure 
 #### How to write references
 
 - A reference to a file takes the form of a link: `[shop.md](shop.md)`
-- A reference to a section is "link + quoted heading": ``[`common.md`](common.md) の「テストの DB」``. Copy the heading without changing a single character
+- A reference to a section is "link + quoted heading": ``[`common.md`](common.md), "Test DB"``, or ``[`common.md`](common.md) の「テストの DB」`` in Japanese notes. Copy the heading without changing a single character
 - Don't use the anchor form (`](file.md#見出し)`). Anchors for Japanese headings vary from processor to processor, and when they break, the checks can't verify them
 
 #### Condensing
@@ -69,7 +69,7 @@ Whether identifying terms may be written depends on the repository's disclosure 
 - Broken links
 - Broken quoted references
 - Links in the anchor form (against the convention)
-- Whether "not yet decided" is the last section
+- Whether "Not yet decided" is the last section
 - Line counts of files with 300 lines or more (not pass or fail, but a report of candidates for condensing)
 - The line count of `CLAUDE.md` at the repository root when it has 100 lines or more (likewise)
 - Broken pointers from files that hold the guardrail (the rules told to the agent every session)

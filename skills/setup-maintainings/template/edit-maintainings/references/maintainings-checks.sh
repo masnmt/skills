@@ -7,10 +7,11 @@
 # 検査 (指摘があるときだけ出す):
 #   1. README.md の一覧と実ファイルの突き合わせ (載っているのに無い / あるのに載っていない)
 #   2. リンク形式の参照 `](file.md)` の切れ
-#   3. 引用参照 `](file.md) の「引用」` の切れ (ファイルが無い / 引用した文字列が無い)
+#   3. 引用参照 `](file.md) の「引用」` の切れ (ファイルが無い / 引用した文字列が無い)。
+#      英語で書く覚書の形 `](file.md), "引用"` も同じに見る
 #   4. アンカー形式のリンク `](file.md#…)` (規約外。切れても 2 と 3 のどちらにも掛からない)
 #      2〜4 はコードの中 (コードフェンスと、`](` を含むコードスパン) を見ない。書式の説明や例で、参照ではない
-#   5. 「まだ決まっていないこと」の後に別の節が続いていないか
+#   5. 「まだ決まっていないこと」(英語では「Not yet decided」) の後に別の節が続いていないか
 #   6. 300 行以上のファイルの行数 (合否ではなく報告。畳む候補 — step2 の「畳む規則」)
 #   7. リポジトリ直下の CLAUDE.md が 100 行以上のときの行数 (合否ではなく報告。
 #      毎セッション文脈に載る恒久的な税で、規則が増えるほど 1 つ 1 つの効き目も薄まる)
@@ -18,7 +19,10 @@
 #      見るのは、あるものの全部 — 隣の CLAUDE.md (MAINTAININGS の親ディレクトリにあるもの)
 #      からの `MAINTAININGS/file.md` の「引用」と、リポジトリ直下の .claude/rules/*.md からの
 #      `<ルートからの道筋>/MAINTAININGS/file.md` の「引用」。どちらも Claude Code が指示として
-#      読む場所で、構成は判定しない
+#      読む場所で、構成は判定しない。英語の形 `MAINTAININGS/file.md`, "引用" も同じに見る
+#
+# 書式の言語は判定せず、いつも両方の形を見る。片方だけにすると、もう片方で書いた参照は
+# 切れていても何も出ず、検査が通ったのと見分けが付かない。
 #
 # 出力はディレクトリごとに `=== <dir> ===` を先に出し、指摘があるときだけ下に続ける。
 # `=== ` が 1 つも無ければ検査が走っていない (md-checks.sh と同じ規約)。
@@ -134,10 +138,19 @@ check_links() { # $1: dir, $2: file。`](file.md)` のリンク先が実在す�
       done
 }
 
-unquote() { # $1: 参照の引用の部分 (` の「…」`)。照合する文字列を出す
-  # 引用の中の引用は『』に変わる規約なので「」へ戻す
-  local q=${1#*「}
-  printf '%s' "${q%」}" | sed 's/『/「/g; s/』/」/g'
+unquote() { # $1: 参照の引用の部分 (` の「…」` か `, "…"`)。照合する文字列を出す
+  local q
+  case "$1" in
+    ', "'*)
+      q=${1#', "'}
+      printf '%s' "${q%\"}"
+      ;;
+    *)
+      # 引用の中の引用は『』に変わる規約なので「」へ戻す
+      q=${1#*「}
+      printf '%s' "${q%」}" | sed 's/『/「/g; s/』/」/g'
+      ;;
+  esac
 }
 
 has_quote() { # $1: 指す先のファイル, $2: 参照の引用の部分。引用した文字列があるか
@@ -154,7 +167,7 @@ check_quotes() { # $1: dir, $2: file。`](file.md) の「引用」` の引用が
   base=$(basename "$f")
   # 見出しだけに限定しない。宿題の項目や本文の一節を引用する実例があり (実測)、
   # 守りたい不変条件は「引用した文字列が指す先で rg に当たること」の方
-  code_free "$f" | grep -oE '\]\([^)#]+\.md\) の「[^」]+」' | sort -u \
+  code_free "$f" | grep -oE '\]\([^)#]+\.md\)( の「[^」]+」|, "[^"]+")' | sort -u \
     | while IFS= read -r ref; do
         target=${ref#*](}
         target=${target%%)*}
@@ -193,15 +206,15 @@ check_size() { # $1: dir。行数の多いファイルの報告。合否では�
 check_pointers() { # $1: dir, $2: ガードレールファイル, $3: そこから見た dir の道筋, $4: 表示名
   # ガードレールファイルから指す <道筋>/file.md と「引用」。書式は references/layout.md の
   # 「ガードレールファイル」。バッククォートで囲む形 (`MAINTAININGS/db.md` の「…」) と
-  # リンクの形 ([…](MAINTAININGS/db.md) の「…」) のどちらも拾う。引用の無いファイルだけの
-  # 参照もファイルの有無は見る。
+  # リンクの形 ([…](MAINTAININGS/db.md) の「…」) のどちらも拾う (英語の形も同じ)。
+  # 引用の無いファイルだけの参照もファイルの有無は見る。
   # 直前がパスの文字なら別の場所の MAINTAININGS (../other/MAINTAININGS/ や、ルートの
   # ガードレールファイルから見た apps/web/MAINTAININGS/ など) なので除く。
   local dir="$1" guard="$2" prefix="$3" name="$4" re hit lineno ref target rest
   [ -f "$guard" ] || return 0
   # 道筋は正規表現に埋めるので、ディレクトリ名に現れうるメタ文字を逃がす
   re=$(printf '%s' "$prefix" | sed 's/[][\.*^$+?(){}|]/\\&/g')
-  grep -noE "(^|[^A-Za-z0-9_./-])$re/[A-Za-z0-9_.-]+\\.md(\`?\\)? の「[^」]+」)?" "$guard" \
+  grep -noE "(^|[^A-Za-z0-9_./-])$re/[A-Za-z0-9_.-]+\\.md(\`?\\)?( の「[^」]+」|, \"[^\"]+\"))?" "$guard" \
     | while IFS= read -r hit; do
         lineno=${hit%%:*}
         ref=${hit#*:}
@@ -238,13 +251,14 @@ check_rules_pointers() { # $1: dir。リポジトリ直下の .claude/rules/*.md
   done
 }
 
-check_pending_last() { # $1: file。「まだ決まっていないこと」が最後の節か
+check_pending_last() { # $1: file。「まだ決まっていないこと」(Not yet decided) が最後の節か
   local f="$1" last
-  grep -q '^## まだ決まっていないこと' "$f" || return 0
+  grep -qE '^## (まだ決まっていないこと|Not yet decided)' "$f" || return 0
   last=$(grep '^## ' "$f" | tail -1 | sed 's/[[:space:]]*$//')
-  if [ "$last" != '## まだ決まっていないこと' ]; then
-    printf '%s (最後の節は「%s」)\n' "$(basename "$f")" "${last#\#\# }"
-  fi
+  case "$last" in
+    '## まだ決まっていないこと' | '## Not yet decided') ;;
+    *) printf '%s (最後の節は「%s」)\n' "$(basename "$f")" "${last#\#\# }" ;;
+  esac
 }
 
 for dir in "$@"; do
@@ -271,7 +285,7 @@ for dir in "$@"; do
 
   for f in "$dir"/*.md; do
     check_pending_last "$f"
-  done | print_findings '「まだ決まっていないこと」の後に別の節がある'
+  done | print_findings '「まだ決まっていないこと」(Not yet decided) の後に別の節がある'
 
   check_pointers "$dir" "$(dirname "$dir")/CLAUDE.md" MAINTAININGS CLAUDE.md \
     | print_findings '隣の CLAUDE.md からの切れたポインタ'

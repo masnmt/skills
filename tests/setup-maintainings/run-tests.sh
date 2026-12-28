@@ -16,11 +16,12 @@
 #
 # 見るのは 3 つの経路。
 #   - 通常構成: 初回の展開 (公開範囲の指定が要る)・同版の再実行・更新の受け箱・版の矛盾・
-#     展開したスキルの手順で立ち上げた直後の MAINTAININGS/ が検査を通ること
+#     展開したスキルの手順で立ち上げた直後の MAINTAININGS/ が検査を通ること・
+#     日本語と英語の書式の参照と節の順を、検査がどちらも拾うこと
 #   - レイヤー構成: 初回の展開・公開側に言及があるときに止まること・
 #     公開側の .gitignore の否定パターンで公開側のファイルが見えるときの警告
 #   - チームメンバーと worktree: 覚書 repo の clone からの attach・worktree での案内
-# 見ないもの: SKILL.md の手順 (Claude の振る舞い)・maintainings-checks.sh の検査の一つ一つ・
+# 見ないもの: SKILL.md の手順 (Claude の振る舞い)・maintainings-checks.sh のほかの検査の一つ一つ・
 # attach.sh の例外的な場面 (core.hooksPath・別のフック)。
 #
 # **利用者の git の設定を読まない** (GIT_CONFIG_GLOBAL=/dev/null・GIT_CONFIG_NOSYSTEM=1)。
@@ -130,20 +131,28 @@ check "bootstrap/コードの中のリンクの形は拾わない" sh -c '! grep
 check "bootstrap/地の文の切れたリンクは拾う" out_has 'README.md: ](gone-prose.md)'
 rm -rf A/MAINTAININGS
 
-# 参照の検査。生きた参照は何も出ず、切れたものは出ること。
-# 自分のファイルを指す参照は、引用が参照の行自身に当たって通りやすい
-notes() { # 覚書 2 つと隣の CLAUDE.md を A に作る
+# 参照と節の順の検査を、日本語と英語の書式の両方で見る。生きた参照は何も出ず、切れたものは出ること。
+# 片方の書式を見なくなると、その言語の覚書では検査が黙って通る
+notes() { # $1: 言語 (ja か en)。覚書 2 つと隣の CLAUDE.md を A に作る
   rm -rf A/MAINTAININGS; mkdir -p A/MAINTAININGS
   printf '%s\n' '# x' '' '```' 'a.md' 'b.md' '```' > A/MAINTAININGS/README.md
-  printf '%s\n' '# b' '' '## 「--force」の扱い' '' '## テストの DB' > A/MAINTAININGS/b.md
-  printf '%s\n' '# a' '' '## ある見出し' '' '[b.md](b.md) の「テストの DB」と [b.md](b.md) の「『--force』の扱い」。' \
-    '[a.md](a.md) の「ある見出し」。' '' '## まだ決まっていないこと' > A/MAINTAININGS/a.md
-  # shellcheck disable=SC2016
-  printf '%s\n' '理由は `MAINTAININGS/b.md` の「テストの DB」' > A/CLAUDE.md
+  if [ "$1" = ja ]; then
+    printf '%s\n' '# b' '' '## 「--force」の扱い' '' '## テストの DB' > A/MAINTAININGS/b.md
+    printf '%s\n' '# a' '' '## ある見出し' '' '[b.md](b.md) の「テストの DB」と [b.md](b.md) の「『--force』の扱い」。' \
+      '[a.md](a.md) の「ある見出し」。' '' '## まだ決まっていないこと' > A/MAINTAININGS/a.md
+    # shellcheck disable=SC2016
+    printf '%s\n' '理由は `MAINTAININGS/b.md` の「テストの DB」' > A/CLAUDE.md
+  else
+    printf '%s\n' '# b' '' '## The "why" of --force' '' '## Test DB (shared)' > A/MAINTAININGS/b.md
+    printf '%s\n' '# a' '' '## A heading' '' 'See [b.md](b.md), "Test DB (shared)" and [b.md](b.md), "of --force".' \
+      'See [a.md](a.md), "A heading".' '' '## Not yet decided' > A/MAINTAININGS/a.md
+    # shellcheck disable=SC2016
+    printf '%s\n' 'Why: `MAINTAININGS/b.md`, "Test DB (shared)"' > A/CLAUDE.md
+  fi
 }
 run_checks() { (cd A && "$SK/references/maintainings-checks.sh" MAINTAININGS) > out 2>&1; }
 
-notes; run_checks
+notes ja; run_checks
 check "refs-ja/生きた参照は何も出さない" test "$(grep -vc '^=== ' out)" = 0
 printf '%s\n' '' '## 後から足した節' '' '[b.md](b.md) の「無い見出し」。[a.md](a.md) の「自分に無い見出し」。' >> A/MAINTAININGS/a.md
 # shellcheck disable=SC2016
@@ -153,6 +162,17 @@ check "refs-ja/切れた参照を拾う" out_has 'a.md: ](b.md) の「無い見�
 check "refs-ja/自分のファイルへの切れた参照を拾う" out_has 'a.md: ](a.md) の「自分に無い見出し」 (引用した文字列が指す先に無い)'
 check "refs-ja/CLAUDE.md からの切れたポインタを拾う" out_has 'の「無い規則」 (引用した文字列が指す先に無い)'
 check "refs-ja/宿題の節の後の節を拾う" out_has 'a.md (最後の節は「後から足した節」)'
+
+notes en; run_checks
+check "refs-en/生きた参照は何も出さない" test "$(grep -vc '^=== ' out)" = 0
+printf '%s\n' '' '## Added later' '' 'See [b.md](b.md), "Gone heading". See [a.md](a.md), "Gone from here".' >> A/MAINTAININGS/a.md
+# shellcheck disable=SC2016
+printf '%s\n' 'Why: `MAINTAININGS/b.md`, "Gone rule"' >> A/CLAUDE.md
+run_checks
+check "refs-en/切れた参照を拾う" out_has 'a.md: ](b.md), "Gone heading" (引用した文字列が指す先に無い)'
+check "refs-en/自分のファイルへの切れた参照を拾う" out_has 'a.md: ](a.md), "Gone from here" (引用した文字列が指す先に無い)'
+check "refs-en/CLAUDE.md からの切れたポインタを拾う" out_has ', "Gone rule" (引用した文字列が指す先に無い)'
+check "refs-en/宿題の節の後の節を拾う" out_has 'a.md (最後の節は「Added later」)'
 rm -rf A/MAINTAININGS A/CLAUDE.md
 
 "$DEPLOY" A > out 2>&1; rc=$?
