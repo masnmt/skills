@@ -130,6 +130,31 @@ check "bootstrap/コードの中のリンクの形は拾わない" sh -c '! grep
 check "bootstrap/地の文の切れたリンクは拾う" out_has 'README.md: ](gone-prose.md)'
 rm -rf A/MAINTAININGS
 
+# 参照の検査。生きた参照は何も出ず、切れたものは出ること。
+# 自分のファイルを指す参照は、引用が参照の行自身に当たって通りやすい
+notes() { # 覚書 2 つと隣の CLAUDE.md を A に作る
+  rm -rf A/MAINTAININGS; mkdir -p A/MAINTAININGS
+  printf '%s\n' '# x' '' '```' 'a.md' 'b.md' '```' > A/MAINTAININGS/README.md
+  printf '%s\n' '# b' '' '## 「--force」の扱い' '' '## テストの DB' > A/MAINTAININGS/b.md
+  printf '%s\n' '# a' '' '## ある見出し' '' '[b.md](b.md) の「テストの DB」と [b.md](b.md) の「『--force』の扱い」。' \
+    '[a.md](a.md) の「ある見出し」。' '' '## まだ決まっていないこと' > A/MAINTAININGS/a.md
+  # shellcheck disable=SC2016
+  printf '%s\n' '理由は `MAINTAININGS/b.md` の「テストの DB」' > A/CLAUDE.md
+}
+run_checks() { (cd A && "$SK/references/maintainings-checks.sh" MAINTAININGS) > out 2>&1; }
+
+notes; run_checks
+check "refs-ja/生きた参照は何も出さない" test "$(grep -vc '^=== ' out)" = 0
+printf '%s\n' '' '## 後から足した節' '' '[b.md](b.md) の「無い見出し」。[a.md](a.md) の「自分に無い見出し」。' >> A/MAINTAININGS/a.md
+# shellcheck disable=SC2016
+printf '%s\n' '理由は `MAINTAININGS/b.md` の「無い規則」' >> A/CLAUDE.md
+run_checks
+check "refs-ja/切れた参照を拾う" out_has 'a.md: ](b.md) の「無い見出し」 (引用した文字列が指す先に無い)'
+check "refs-ja/自分のファイルへの切れた参照を拾う" out_has 'a.md: ](a.md) の「自分に無い見出し」 (引用した文字列が指す先に無い)'
+check "refs-ja/CLAUDE.md からの切れたポインタを拾う" out_has 'の「無い規則」 (引用した文字列が指す先に無い)'
+check "refs-ja/宿題の節の後の節を拾う" out_has 'a.md (最後の節は「後から足した節」)'
+rm -rf A/MAINTAININGS A/CLAUDE.md
+
 "$DEPLOY" A > out 2>&1; rc=$?
 check "normal/同版の再実行は 0" test "$rc" = 0
 check "normal/同版と言う" out_has "同版 ($VER)"

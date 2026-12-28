@@ -134,22 +134,33 @@ check_links() { # $1: dir, $2: file。`](file.md)` のリンク先が実在す�
       done
 }
 
+unquote() { # $1: 参照の引用の部分 (` の「…」`)。照合する文字列を出す
+  # 引用の中の引用は『』に変わる規約なので「」へ戻す
+  local q=${1#*「}
+  printf '%s' "${q%」}" | sed 's/『/「/g; s/』/」/g'
+}
+
+has_quote() { # $1: 指す先のファイル, $2: 参照の引用の部分。引用した文字列があるか
+  # 同じ引用を持つリンクの参照は、先に消してから探す。自分のファイルを指す参照は、
+  # 見出しが無くなっていても、引用した文字列が参照の行そのものに当たって通ってしまう
+  QUOTE=".md)$2" awk '
+    BEGIN { q = ENVIRON["QUOTE"] }
+    { while ((i = index($0, q)) > 0) $0 = substr($0, 1, i - 1) substr($0, i + length(q)); print }
+  ' "$1" | grep -F -- "$(unquote "$2")" > /dev/null
+}
+
 check_quotes() { # $1: dir, $2: file。`](file.md) の「引用」` の引用が指す先のファイルにあるか
-  local dir="$1" f="$2" base ref target quoted
+  local dir="$1" f="$2" base ref target
   base=$(basename "$f")
   # 見出しだけに限定しない。宿題の項目や本文の一節を引用する実例があり (実測)、
-  # 守りたい不変条件は「引用した文字列が指す先で rg に当たること」の方。
-  # 引用の中の引用は『』に変わる規約なので、照合の前に「」へ正規化する
+  # 守りたい不変条件は「引用した文字列が指す先で rg に当たること」の方
   code_free "$f" | grep -oE '\]\([^)#]+\.md\) の「[^」]+」' | sort -u \
     | while IFS= read -r ref; do
         target=${ref#*](}
         target=${target%%)*}
-        quoted=${ref#*「}
-        quoted=${quoted%」}
-        quoted=$(printf '%s' "$quoted" | sed 's/『/「/g; s/』/」/g')
         if [ ! -f "$dir/$target" ]; then
           printf '%s: %s (ファイルが無い)\n' "$base" "$ref"
-        elif ! grep -qF "$quoted" "$dir/$target"; then
+        elif ! has_quote "$dir/$target" "${ref#*)}"; then
           printf '%s: %s (引用した文字列が指す先に無い)\n' "$base" "$ref"
         fi
       done
@@ -186,8 +197,7 @@ check_pointers() { # $1: dir, $2: ガードレールファイル, $3: そこか�
   # 参照もファイルの有無は見る。
   # 直前がパスの文字なら別の場所の MAINTAININGS (../other/MAINTAININGS/ や、ルートの
   # ガードレールファイルから見た apps/web/MAINTAININGS/ など) なので除く。
-  # 引用の照合と『』の正規化は検査 3 と同じ理由
-  local dir="$1" guard="$2" prefix="$3" name="$4" re hit lineno ref target rest quoted
+  local dir="$1" guard="$2" prefix="$3" name="$4" re hit lineno ref target rest
   [ -f "$guard" ] || return 0
   # 道筋は正規表現に埋めるので、ディレクトリ名に現れうるメタ文字を逃がす
   re=$(printf '%s' "$prefix" | sed 's/[][\.*^$+?(){}|]/\\&/g')
@@ -203,11 +213,10 @@ check_pointers() { # $1: dir, $2: ガードレールファイル, $3: そこか�
           printf '%s:%s: %s (ファイルが無い)\n' "$name" "$lineno" "$ref"
           continue
         fi
-        case "$rest" in *「*) ;; *) continue ;; esac
-        quoted=${rest#*「}
-        quoted=${quoted%」}
-        quoted=$(printf '%s' "$quoted" | sed 's/『/「/g; s/』/」/g')
-        if ! grep -qF "$quoted" "$dir/$target"; then
+        [ -n "$rest" ] || continue
+        rest=${rest#\`}
+        rest=${rest#)}
+        if ! has_quote "$dir/$target" "$rest"; then
           printf '%s:%s: %s (引用した文字列が指す先に無い)\n' "$name" "$lineno" "$ref"
         fi
       done
