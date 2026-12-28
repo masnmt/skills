@@ -35,6 +35,20 @@ Tools that keep the git dir outside the working tree (git-side, vcsh, etc.) do n
 For tools like git-dupe that narrow `status` to their own files, plain git shows every file in the
 working tree as untracked.
 
+The main repository's files can show up as untracked in `<op> status`. A negated pattern in a
+`.gitignore` (`!.env.example`, etc.) is stronger than the exclude file that hides them from the layered
+repository. List only the layered repository's own untracked files with this:
+
+```bash
+<op> status --porcelain -uall | sed -n 's/^?? //p' |
+  git -C "$(git rev-parse --show-toplevel)" -c core.quotepath=false check-ignore --stdin
+```
+
+The main repository ignores what belongs to the layered one, so what it does not ignore is its own.
+No output (exit 1) means there is no untracked file to include.
+**There is nothing to commit in the layered repository only when both this and `<op> diff HEAD --stat` are
+empty.** `diff` alone misses new files.
+
 ## Bundles and messages
 
 - **One commit cannot span two repositories.** A layered repository's changes form that repository's bundles
@@ -49,9 +63,12 @@ working tree as untracked.
 
 **Confirm all repositories together, once.** Show the message and the list per repository.
 
-For a layered repository's list, copy the output of `<op> status --short -uall` instead of
-`read-status.sh`, and show which entries go into that bundle.
-`read-status.sh` reads only the main repository's state.
+For a layered repository's list, copy these instead of the output of `read-status.sh`, and show which
+entries go into that bundle. `read-status.sh` reads only the main repository's state.
+
+- Tracked changes: the output of `<op> status --porcelain -uno`
+- Untracked files: `?? ` and each path from the command in "Reading the state". Do not copy the output of
+  `<op> status -uall`; the main repository's files can be in it
 
 Take the fingerprint of a layered repository's bundle against that repository before showing the
 confirmation, and pass it to `--expect` when committing. `D` and `W` are as in "Committing" below.

@@ -771,6 +771,41 @@ run_ov main-with-worktree "$OV"
 mkdir -p "$tmp/ov-outside"
 run_ov outside "$tmp/ov-outside"
 
+# 重なった repo の未追跡のうち、その repo のものだけを挙げる手順 (overlay-repos.md の "Reading the
+# state")。.gitignore の否定パターンは重なった repo の info/exclude より強いので、素の status には
+# 元の repo のファイルが混ざる。サブディレクトリから流しても、空白や非 ASCII のパスでも同じ
+OF="$tmp/ov-filter"
+mkdir -p "$OF/sub" "$OF/NOTES" && git -C "$OF" init -q -b main 2>/dev/null
+printf '!.env.example\n' > "$OF/.gitignore"
+git -C "$OF" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m init
+git init -q --bare "$OF/.git/layers/notes.git"
+of() { git --git-dir="$OF/.git/layers/notes.git" -c user.name=t -c user.email=t@example.com "$@"; }
+of config core.bare false; of config core.worktree ../../..
+printf '*\n!*/\n!NOTES/**\n' > "$OF/.git/layers/notes.git/info/exclude"
+printf 'NOTES/\n' >> "$OF/.git/info/exclude"
+printf 'n\n' > "$OF/NOTES/n.md"
+(cd "$OF" && of add NOTES/n.md && of commit -qm init)
+printf '!*\n' > "$OF/sub/.gitignore"; : > "$OF/sub/main"; : > "$OF/.env.example"
+of_own() {
+  of status --porcelain -uall | sed -n 's/^?? //p' |
+    git -C "$(git rev-parse --show-toplevel)" -c core.quotepath=false check-ignore --stdin
+  printf 'exit=%d\n' "$?"
+}
+{
+  cd "$OF/sub" || exit 1
+  echo "--- 重なった repo に変更が無くても、素の status には元の repo のファイルが出る"
+  of status --porcelain -uall
+  echo "--- 絞ると無い"
+  of_own
+  echo "--- 直したものと新しいもの。diff には新しいものが出ない"
+  printf 'n2\n' > "$OF/NOTES/n.md"; : > "$OF/NOTES/新しい 覚え書き.md"; : > "$OF/NOTES/plain.md"
+  LC_ALL=C of diff HEAD --name-only
+  of status --porcelain -uno
+  of_own
+} > "$tmp/out" 2>&1
+cd "$BASE" || exit 1
+compare "overlay-repos/own-untracked" "overlay-repos/expected/own-untracked.txt" "$tmp/out"
+
 # --- simplify-range.sh -----------------------------------------------------
 # 出力に加えて印の有無も期待値に入れる。**印の掃除はこのスクリプト唯一の副作用**で、
 # 出力だけ見ていると消えなかったことに気付けない。

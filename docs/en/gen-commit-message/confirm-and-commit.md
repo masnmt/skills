@@ -95,6 +95,8 @@ That repo's changes do not show up in the main repo's `git status`.
 
 - **When reading the diff, it looks for layered repos on its own.** It finds a git dir (the directory where git keeps history) under `.git/` that points to the same working tree,
   and if there is an alias pointing to it (`git mt`) or git-dupe, it reads the state and diff through that operation
+- If the main repo's `.gitignore` has a negated pattern (`!.env.example`, etc.), the main repo's files can show up as untracked in the layered repo.
+  It narrows them down to the layered repo's own files, and does not mix the others into the confirmation list
 - A layered repo's changes form that repo's bundles. One commit cannot span two repos.
   If they share a subject with a bundle in the main repo, they are lined up as the same subject
 - The confirmation covers all repos at once, with a message and a list for each repo

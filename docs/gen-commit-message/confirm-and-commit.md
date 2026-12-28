@@ -95,6 +95,8 @@ git config gen-commit-message.foldUntracked 0
 
 - **差分を読むときに、重なった repo を自分で探します。** `.git/` の下にあって、同じ作業ツリーを指す git dir (git が履歴を置くディレクトリ) を見つけ、
   それを指す alias (`git mt`) か git-dupe があれば、その操作で状態と差分を読みます
+- 元の repo の `.gitignore` に否定パターン (`!.env.example` など) があると、元の repo のファイルが重なった repo の未追跡として出ることがあります。
+  その repo のものだけに絞って読み、確認の一覧にも混ぜません
 - 重なった repo の変更は、その repo の束にします。1 つのコミットは 2 つの repo にまたがれないためです。
   元の repo の束と同じ主題なら、同じ主題として並べます
 - 確認は全部の repo をまとめて 1 回で、repo ごとにメッセージと一覧を並べます
