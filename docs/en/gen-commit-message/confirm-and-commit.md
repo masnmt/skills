@@ -71,6 +71,7 @@ This contains 2 subjects. I propose splitting them.
 - If you want one commit, say so and it makes one
 - When one file spans several bundles, it commits split by hunk (a hunk bundle).
   Before moving on, it checks the index after applying them, to see that the split hunks landed where intended
+- It can split even when changes for two bundles are mixed on the same line. It does not rewrite the file in the working tree; it builds only what goes into the commit (the index)
 
 ## Amend
 

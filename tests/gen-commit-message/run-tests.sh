@@ -469,6 +469,89 @@ MSG
 } > "$tmp/out" 2>&1
 compare "hunk/procedure" "hunk/expected/procedure.txt" "$tmp/out"
 
+# 1 つの hunk の中・新規ファイルの中で主題が混ざるとき (commit-amend.md の "When subjects mix ...")。
+# どちらも作業ツリーを書き換えずに index だけを作るので、次が同時に守られる。
+#
+#   - `+` 行を束の時点の中身に書き換えた hunk が、apply-hunks.sh で当たる
+#   - 新規ファイルは hash-object と update-index で載る。--path が無いと CRLF のまま入る (罠)
+#   - 作業ツリーが変わらないので、確認のときの指紋を --expect に渡しても止まらない
+#   - コミットがまだ無い repo でも、新規ファイルの経路で分けられる
+new_mix_repo() { # $1: 名前
+  local r="$tmp/$1"
+  mkdir -p "$r/sub" && git -C "$r" init -q -b main 2>/dev/null
+  git -C "$r" config user.email t@example.com
+  git -C "$r" config user.name テスト
+  git -C "$r" config core.safecrlf false # 改行の変換の警告は、git の版で文言が変わる
+  printf '*.bat text eol=crlf\n' > "$r/.gitattributes"
+}
+put_new() { # $1: リポジトリ, $2: パス。stdin がその束の時点の中身
+  local b
+  b=$(git -C "$1" hash-object -w --stdin --path="$2") &&
+    git -C "$1" update-index --add --cacheinfo "100644,$b,$2"
+}
+tree_sum() { (cd "$1" && cat f.bat sub/new.bat 2>/dev/null | git hash-object --stdin); }
+mix_commit() { # $1: リポジトリ, $2: 指紋, $3: タイトル, $4...: commit.sh の残りの引数
+  local r=$1 e=$2 t=$3
+  shift 3
+  printf '%s\n' "$t" | (cd "$r" && LC_ALL=C "$BASE/$REF/commit.sh" -q --expect "$e" "$@")
+  printf 'commit exit=%d\n' "$?"
+}
+
+new_mix_repo mix
+MIX="$tmp/mix"
+printf 'l1\r\nold\r\nl3\r\n' > "$MIX/f.bat"
+git -C "$MIX" add -A; git -C "$MIX" commit -qm '最初のコミット'
+printf 'l1\r\n束1 と 束2\r\nl3\r\n' > "$MIX/f.bat"
+printf '束1\r\n束1 と 束2\r\n' > "$MIX/sub/new.bat"
+{
+  mix_fp=$(cd "$MIX" && "$BASE/$REF/fingerprint.sh" f.bat sub/new.bat)
+  mix_sum=$(tree_sum "$MIX")
+  git -C "$MIX" reset -q
+  echo "--- 束1: + 行を束1 の中身に書き換えた hunk"
+  (cd "$MIX" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" f.bat) <<'HUNKS'
+@@ -2 +2 @@ l1
+-old
++束1 だけ
+HUNKS
+  printf 'apply exit=%d\n' "$?"
+  echo "--- 束1: 新規ファイルは apply-hunks.sh では受け付けない"
+  printf '@@ -0,0 +1 @@\n+束1\n' | (cd "$MIX" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" sub/new.bat)
+  printf 'apply exit=%d\n' "$?"
+  echo "--- 束1: 新規ファイルを index に載せる"
+  printf '束1\r\n束1 だけ\r\n' | put_new "$MIX" sub/new.bat
+  printf 'CR の数: --path あり %s / なし %s\n' \
+    "$(git -C "$MIX" cat-file blob :sub/new.bat | tr -cd '\r' | wc -c | tr -d ' ')" \
+    "$(git -C "$MIX" cat-file blob "$(printf '束1\r\n' | git -C "$MIX" hash-object -w --stdin)" | tr -cd '\r' | wc -c | tr -d ' ')"
+  LC_ALL=C git -C "$MIX" diff --cached | grep '^[-+]'
+  mix_commit "$MIX" "$mix_fp" 束1
+  [ "$mix_sum" = "$(tree_sum "$MIX")" ] && echo "作業ツリーは変わっていない"
+  echo "--- 束2 に残ったもの"
+  LC_ALL=C git -C "$MIX" diff HEAD -U0 | grep '^[-+]'
+  mix_commit "$MIX" "$mix_fp" 束2 -- f.bat sub/new.bat
+  LC_ALL=C git -C "$MIX" status --porcelain=v1 -uall
+} > "$tmp/out" 2>&1
+compare "hunk/mixed" "hunk/expected/mixed.txt" "$tmp/out"
+
+new_mix_repo mix-unborn
+MIX="$tmp/mix-unborn"
+printf '束1\r\n束1 と 束2\r\n' > "$MIX/sub/new.bat"
+printf 'x\n' > "$MIX/staged"; git -C "$MIX" add staged; printf 'y\n' >> "$MIX/staged"
+{
+  echo "--- git diff HEAD は使えず、空の tree と比べると作業ツリーの中身が読める (未追跡は出ない)"
+  LC_ALL=C git -C "$MIX" diff HEAD --stat 2>&1 | head -n 1
+  LC_ALL=C git -C "$MIX" diff "$(git hash-object -t tree /dev/null)" --stat
+  mix_fp=$(cd "$MIX" && "$BASE/$REF/fingerprint.sh" .gitattributes sub/new.bat)
+  mix_fp2=$(cd "$MIX" && "$BASE/$REF/fingerprint.sh" staged sub/new.bat)
+  git -C "$MIX" reset -q; git -C "$MIX" add .gitattributes
+  printf '束1\n束1 だけ\n' | put_new "$MIX" sub/new.bat
+  mix_commit "$MIX" "$mix_fp" 束1
+  git -C "$MIX" add staged
+  mix_commit "$MIX" "$mix_fp2" 束2 -- staged sub/new.bat
+  LC_ALL=C git -C "$MIX" log --format=%s --name-status
+  LC_ALL=C git -C "$MIX" status --porcelain=v1 -uall
+} > "$tmp/out" 2>&1
+compare "hunk/mixed-unborn" "hunk/expected/mixed-unborn.txt" "$tmp/out"
+
 # --- apply-hunks.sh --------------------------------------------------------
 # 同じ diff から一部の hunk だけを抜いても、狙った位置に入ること。`+` 側は git diff が
 # 出したまま (飛ばした hunk の増減が残ったまま) 渡す。止まるケースは index が HEAD のまま

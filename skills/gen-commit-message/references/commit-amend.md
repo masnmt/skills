@@ -215,7 +215,7 @@ file count. If not 0, nothing was committed (SKILL.md, "Passing the message").
 - **Call the confirmation (`read-status.sh`) with `--index`.** The default mode builds the list assuming
   "the whole working tree goes in", which is false on this path
 - For an amend bundle, make step 5 `commit.sh --amend`. **No paths here either**
-- **If subjects mix inside one hunk, a patch cannot split it** (below)
+- If subjects mix inside one hunk, or inside a new file, see the two sections below
 - Only when you want checks to run against the commit's contents, align the working tree to the index with
   `git stash push --keep-index`, and restore with `git stash pop` after committing. **Not by default.**
   pop is a three-way merge and conflicts with adjacent changes
@@ -225,25 +225,42 @@ file count. If not 0, nothing was committed (SKILL.md, "Passing the message").
 Like a hunk that rewrites a whole paragraph, the new lines themselves can contain two bundles' content.
 Splitting into single lines does not help (there is nothing to split into).
 
-Instead of a patch, **write the file's content as of that bundle and `git add` it.**
-
-1. Keep the final content (`cp <file> <backup>`)
-2. Rewrite it to how it was up to that bundle → `git add <file>` → commit with the bundle's other files
-3. Restore from the backup. The next bundle continues from there
-
-**Do not skip step 1.** The working tree content is the only original; rewriting it erases the final
-version. After all bundles, check that the restored content matches the backup (`diff`).
-
-On this path `git add` is correct (no hunks are applied). Do not mix it up with "Do not `git add` a file
-you passed to `apply-hunks.sh`" above.
-
-Do not add `--expect` to this bundle's commit. Your own rewrite changes the fingerprint, so it would always stop.
-Instead, before step 1, check that nothing changed after the confirmation: stop if the output below differs
-from the bundle's fingerprint.
+**Rewrite the hunk's `+` lines to the content as of that bundle, and pass it to `apply-hunks.sh`.**
+The script checks only the `-` lines (against HEAD), so the `+` lines need not match the working tree.
 
 ```bash
-"<skill directory>/references/fingerprint.sh" --base <the fingerprint before ":"> <the bundle's files>
+"<skill directory>/references/apply-hunks.sh" <file> <<'HUNKS'
+@@ -2 +2 @@
+-old text
++text with only bundle 1's change
+HUNKS
 ```
+
+Everything else is as in the steps above, `--expect` included. The next bundle's `git diff HEAD` shows
+what is left between this content and the final one. Nothing checks the lines you wrote, so read them in
+step 4 (`git diff --cached`).
+
+**Do not rewrite the file in the working tree, not even for a moment.** Editors and tools that watch files
+pick up the half-way version, and the working tree is the only original of the final one.
+
+### When subjects mix inside a new file
+
+`apply-hunks.sh` refuses a file that is not in HEAD (in a repository with no commits yet, that is every
+file). Instead of steps 1 and 2, put the content as of that bundle straight into the index.
+Run both commands at the repository's root, with the path from the root. The first prints the hash that
+the second takes.
+
+```bash
+git hash-object -w --stdin --path=<path> <<'FILE'
+(the whole file as of this bundle)
+FILE
+git update-index --add --cacheinfo "100644,<hash>,<path>"
+```
+
+- **Do not omit `--path`.** It applies that path's attributes. Without it, CRLF content of a file with
+  `eol=crlf` goes in as CRLF (measured), and other filters are skipped too
+- Use `100755` for an executable file
+- Do not `git add` that file in step 3. For the next bundle it is in HEAD, so go back to the usual steps
 
 ## Checking that it went in as split
 
