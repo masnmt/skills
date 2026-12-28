@@ -476,6 +476,8 @@ compare "hunk/procedure" "hunk/expected/procedure.txt" "$tmp/out"
 #   - 新規ファイルは hash-object と update-index で載る。--path が無いと CRLF のまま入る (罠)
 #   - 作業ツリーが変わらないので、確認のときの指紋を --expect に渡しても止まらない
 #   - コミットがまだ無い repo でも、新規ファイルの経路で分けられる
+#   - 混ざった hunk が多いときに、束の時点のファイルから作った hunk が当たる。
+#     そのファイルを作業ツリーの写しから作ると CRLF のまま入る (罠)
 new_mix_repo() { # $1: 名前
   local r="$tmp/$1"
   mkdir -p "$r/sub" && git -C "$r" init -q -b main 2>/dev/null
@@ -531,6 +533,35 @@ HUNKS
   LC_ALL=C git -C "$MIX" status --porcelain=v1 -uall
 } > "$tmp/out" 2>&1
 compare "hunk/mixed" "hunk/expected/mixed.txt" "$tmp/out"
+
+new_mix_repo mix-many
+MIX="$tmp/mix-many"
+seq 1 9 | sed 's/^/line /; s/$/\r/' > "$MIX/f.bat"
+git -C "$MIX" add -A; git -C "$MIX" commit -qm '最初のコミット'
+sed -i -e 's/^line \([258]\)/line \1 束1 束2/' -e '6a 足した行 束2\r' "$MIX/f.bat"
+many_hunks() { # stdin: 束の時点のファイル。HEAD の中身との差分から hunk を作って当てる
+  cat > "$tmp/bundle"
+  git -C "$MIX" show HEAD:f.bat > "$tmp/head"
+  LC_ALL=C git diff --no-index -U0 "$tmp/head" "$tmp/bundle" | sed -n '/^@@ /,$p' |
+    (cd "$MIX" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" f.bat)
+  printf 'apply exit=%d\n' "$?"
+  git -C "$MIX" cat-file blob :f.bat | cmp - "$tmp/bundle" && echo "index は作った中身と同じ"
+  printf 'index の CR の数: %s\n' "$(git -C "$MIX" cat-file blob :f.bat | tr -cd '\r' | wc -c | tr -d ' ')"
+}
+{
+  mix_fp=$(cd "$MIX" && "$BASE/$REF/fingerprint.sh" f.bat)
+  mix_sum=$(tree_sum "$MIX")
+  echo "--- 作業ツリーの写しから作ると、CRLF のまま入る (手順が避けている罠)"
+  sed -e 's/ 束2//' -e '/^足した行/d' "$MIX/f.bat" | many_hunks
+  git -C "$MIX" reset -q
+  echo "--- HEAD の中身から作る"
+  git -C "$MIX" show HEAD:f.bat | sed 's/^line \([258]\)$/line \1 束1/' | many_hunks
+  mix_commit "$MIX" "$mix_fp" 束1
+  [ "$mix_sum" = "$(tree_sum "$MIX")" ] && echo "作業ツリーは変わっていない"
+  echo "--- 束2 に残ったもの"
+  LC_ALL=C git -C "$MIX" diff HEAD -U0 | grep '^[-+]'
+} > "$tmp/out" 2>&1
+compare "hunk/mixed-many" "hunk/expected/mixed-many.txt" "$tmp/out"
 
 new_mix_repo mix-unborn
 MIX="$tmp/mix-unborn"

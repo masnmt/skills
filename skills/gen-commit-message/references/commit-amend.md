@@ -240,6 +240,23 @@ Everything else is as in the steps above, `--expect` included. The next bundle's
 what is left between this content and the final one. Nothing checks the lines you wrote, so read them in
 step 4 (`git diff --cached`).
 
+**When many hunks are mixed, do not copy them by hand.** Make the whole file as of that bundle outside the
+working tree, and take the hunks from it. Run this at the repository's root, with the path from the root.
+
+```bash
+T=$(mktemp -d); echo "$T"
+git show "HEAD:<path>" > "$T/head"; cp "$T/head" "$T/bundle"
+# edit $T/bundle to the content as of this bundle, then:
+git diff --no-index -U0 "$T/head" "$T/bundle" | sed -n '/^@@ /,$p' |
+  "<skill directory>/references/apply-hunks.sh" <path>
+git cat-file blob ":<path>" | cmp - "$T/bundle"
+```
+
+- **Start from HEAD's content, not from a copy of the working tree file.** With `eol=crlf`, the copy has CRLF
+  line endings and they go into the index, with exit 0 (measured)
+- If the call that edits is separate, write out the directory it printed; `$T` does not carry over
+- `cmp` prints nothing when the index has exactly what you made
+
 **Do not rewrite the file in the working tree, not even for a moment.** Editors and tools that watch files
 pick up the half-way version, and the working tree is the only original of the final one.
 
