@@ -56,6 +56,11 @@ git diff HEAD --stat
 
 **Do not use `git diff` alone.**
 
+With no commits yet, `git diff HEAD` fails (`ambiguous argument 'HEAD'`). Compare with the empty tree
+instead: `git diff "$(git hash-object -t tree /dev/null)"`. Like `git diff HEAD`, it shows only files
+already in the index, so open the untracked ones directly. **Do not `git add -A` just to read them**;
+whether to include them comes before adding ("Untracked files").
+
 If untracked files make the status too long to read, use `git status` without `-uall` (one line per
 untracked directory).
 

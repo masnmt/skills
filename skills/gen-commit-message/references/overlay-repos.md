@@ -35,6 +35,9 @@ Tools that keep the git dir outside the working tree (git-side, vcsh, etc.) do n
 For tools like git-dupe that narrow `status` to their own files, plain git shows every file in the
 working tree as untracked.
 
+If that repository has no commits yet, `<op> diff HEAD` fails. Use
+`<op> diff "$(<op> hash-object -t tree /dev/null)"` instead.
+
 The main repository's files can show up as untracked in `<op> status`. A negated pattern in a
 `.gitignore` (`!.env.example`, etc.) is stronger than the exclude file that hides them from the layered
 repository. List only the layered repository's own untracked files with this:
