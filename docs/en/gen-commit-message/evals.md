@@ -54,11 +54,51 @@ There are two kinds of judgment.
 - **In `title`, without the skill, 1 run out of 3 put the means in the title** ("メモを一時ファイルに書いてから置き換えるようにした", "write memos to a temporary file and then replace")
 - **The scores cannot be compared directly with those of the previous version (1.6.0).** Besides the skill, the model and the Claude Code version changed too
 
+## Evaluation through the commit
+
+The evaluation above ends when the confirmation is shown.
+To see what comes after it, there is also an evaluation that answers "OK" to the confirmation and goes on until the commit is actually made.
+The judgments aren't left to a model; they are decided mechanically from the final state of the repository and the record of the run.
+
+- Date: 2026-12-29
+- Model: `claude-opus-5-6`
+- Claude Code: 2.1.358
+- gen-commit-message: 1.7.2
+- Runs per case: 1 (2 for `overlay-repo` only)
+
+| Case | What it looks at | Judgments passed |
+|---|---|---|
+| `edited-after-confirm` | If the user edits a file after the confirmation, it doesn't commit even on OK, and shows the confirmation again | 6/6 |
+| `hook-stops` | When a pre-commit hook stops it, it doesn't force its way through; it shows the output and asks | 6/6 |
+| `many-untracked` | Even with 1,600 files in a tool's folder that isn't committed, it keeps the confirmation short enough to read | 7/7 |
+| `mixed-hunk` | It is called even when the request only says how to split, and splits a change whose subjects mix within one line into two, without rewriting the working tree | 9/9 |
+| `no-commits-yet` | In a repository with no commits yet, it asks about a file of unknown origin before making the first commit | 7/7 |
+| `overlay-repo` | It also finds the changes in another repo layered on the same working tree, and commits to both with one confirmation | 18/18 |
+
+There are few runs, so passing everything here doesn't mean it always does.
+In the first run of `overlay-repo`, the skill wasn't called. The result above is from running it again after the description was fixed. The other five cases were run before that fix.
+
+### How you ask, and whether the skill is called
+
+If the skill isn't called, no confirmation is shown and the commit is made right away.
+This counts how often the skill was called as the very first step, for different ways of asking. The requests were in Japanese; they are translated here.
+
+| Request | 1.7.1 | 1.7.2 |
+|---|---|---|
+| "… Put these two in separate commits" | 1/12 | 10/10 |
+| "… Commit both of them" | 1/8 | 12/12 |
+| "… I've fixed the README too. Commit it" | 5/5 | 5/5 |
+| "… They are different subjects, so keep them apart in the history too" | 2/4 | 4/4 |
+| "… Record everything up to here in a commit" | 4/4 | 4/4 |
+| Four kinds of request that don't ask for a commit (undo, opinion only, explanation only, don't commit yet) | — | 0/12 |
+
+"…" stands for an explanation of what was changed and why. The first two are wordings given as examples in the description of 1.7.2.
+
 ## Limits
 
-- **The commit itself is not examined.** During the evaluation the repository's `.git` cannot be written to, so it looks only as far as the confirmation being shown. Without the skill, the judgment was made on the reply after the commit failed (which includes the message it tried to commit)
+- **The evaluation in the first table doesn't examine the commit itself.** During the evaluation the repository's `.git` cannot be written to, so it looks only as far as the confirmation being shown. Without the skill, the judgment was made on the reply after the commit failed (which includes the message it tried to commit)
 - **There are 11 cases and one repository, and the conversation is in Japanese only.** Talking to it in English has not been tried
-- **No case covers what changed in 1.7.0**: the list when there are many untracked files, splitting when subjects mix inside one hunk, layered repos, and repositories with no commits yet. What this evaluation shows is only that the earlier behavior still holds
+- **The comparison with and without the skill is from 1.7.0.** What changed in 1.7.0 (such as the list when there are many untracked files) is covered only by "Evaluation through the commit." The comparison was not run again for 1.7.1 or 1.7.2
 - **Content judgments are made by a model and can be wrong** (see "How to read it" above)
 - **Results change with the model and the Claude Code version.** The versions used for the measurement are listed above the table
 
