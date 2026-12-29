@@ -122,6 +122,11 @@ Decisions from the original repository. When changing one, overwrite it here wit
   It does not appear in the working tree, so it needs no exclude, `git clean` does not delete it, and it goes away with the clone.
   Only `layer/attach.sh` knows the location, and the deployment script asks with `attach.sh --layer-dir`
   (so that when the location changes, the deployment script is not left behind, silently misjudging the layout)
+- **`attach.sh` names the first branch, but only prints a note about the author (1.12.0).** Without `init.defaultBranch`, git's
+  fallback is `master`; with the notes repo's default at `main`, a member's clone checked out nothing (measured). The user's
+  `init.defaultBranch` comes first. The author is not copied into the notes layer's config: whether to write it there is the user's
+  call, and a copy would go stale when the public side's changes. The first commit passes it on the command line instead.
+  Asking the user first was tried, and the deployment stopped just before the commit they had already asked for
 - **A worktree's notes layer is `.git/layers/worktrees/<name>.git` (1.5.0).** Under the worktree's git dir
   (`.git/worktrees/<name>/`), `git worktree remove` would delete it along with unpushed notes.
   The public side sees the notes as ignored, so the worktree looks clean and not even `--force` is needed (measured).
@@ -151,6 +156,10 @@ Decisions from the original repository. When changing one, overwrite it here wit
   (measured; adding the same thing anew needs `git add -f`). The note and "Committing notes" in `references/layout.md` say so
   (1.8.0). It becomes a commit on the public side, and the documentation of an imported asset may ask for that line, so the user
   is asked whether to delete it
+- **Another pre-commit hook is not touched; the copy goes next to it, and it is called with one line (1.12.0).** Before that, the
+  copy was not placed at all, and every deployment worked out its own way to call it. A copy placed by hand is not updated by
+  `attach.sh --init`, although the note about an old copy says to run it. The line is written so that it can go into a hook the public
+  side tracks: it does not have the word `maintainings`, and passes where there is no copy
 - **When a hook's copy is out of date, only say so (1.5.0).** `git mt pull` does not replace the copies.
   The hook compares itself with the version in the working tree and prints a note on every commit if they differ. It does not
   replace itself: a hook that rewrites itself makes it hard for readers to see what runs. Nor does it stop (an old copy is still a net)

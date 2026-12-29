@@ -62,10 +62,22 @@ of owned files.
 
 `layer/attach.sh` has installed two hooks: `.git/hooks/pre-commit` on the public side, and `hooks/pre-commit` in the notes
 layer's git dir.
-If `core.hooksPath` is set, or another hook already exists, `attach.sh` does not install them and only prints a note.
-If the second line is not `# edit-maintainings layer pre-commit` (public side) or
-`# edit-maintainings layer owned-only` (notes layer), the hook is not installed. Tell the user, and discuss calling it from
-the existing hook.
+If git runs another pre-commit hook (one was already there, or `core.hooksPath` points elsewhere), `attach.sh` leaves it alone,
+places the copy as `hooks/pre-commit-layer` in the same git dir, and prints a note. **Until that hook calls the copy, nothing
+stops a mention of the notes from being committed on the public side.** Tell the user, and offer to add this line right after
+the first line of that hook (before any `exit`):
+
+```sh
+h=$(git rev-parse --git-common-dir)/hooks/pre-commit-layer; [ ! -x "$h" ] || "$h" || exit 1
+```
+
+- It is the user's hook, so add the line only after they agree. If they have not answered, do not wait: go on, take this item off
+  the checklist, and list the line in the report as work left for the user
+- If that hook is a file the public side tracks (`.githooks/`, etc.), adding the line is a commit on the public side. The line does not
+  have the word `maintainings`, so the check passes, and it does nothing for people without the notes
+- If that hook is not a shell script, call the copy in the same way in its language, or from the tool's configuration
+- After adding it, confirm that a commit mentioning the notes is stopped, in a disposable clone. `attach.sh --init .` updates the copy
+  and no longer prints the note
 
 ## Before writing
 
@@ -122,11 +134,19 @@ The checklist after deployment points here.
 Deleting it after the commit takes another commit and push.
 
 1. Add the notes repo (private) as the remote (`git mt remote add origin <notes repo>`).
-   Creating the notes repo is up to the user; if there is none, say so and have them prepare it (the remote can be added later)
+   Creating the notes repo is up to the user; if there is none, say so and have them prepare it (the remote can be added later).
+   Then compare the notes layer's branch (`git mt symbolic-ref --short HEAD`) with the notes repo's default branch
+   (`git mt ls-remote --symref origin HEAD`; it prints nothing for an empty repo).
+   If they differ, change it before the first commit with `git mt symbolic-ref HEAD refs/heads/<default branch>`.
+   A member's clone checks out the default branch, so pushing only another one leaves their clone empty
 2. Delete the finished items of the checklist (this one too; when all are done, delete the whole subsection)
 3. Make the first commit in the notes layer. Add the owned files that `git mt status` shows as untracked, by path
    (`git mt add <path>...`, then `git mt commit`).
-   Do not use `git mt add .` ("Committing notes")
+   Do not use `git mt add .` ("Committing notes").
+   If `attach.sh` printed a note about the author, pass the public side's author for this commit only, without asking:
+   `git mt -c user.name="$(git config user.name)" -c user.email="$(git config user.email)" commit`.
+   Do not write it into the notes layer's config. Say in the report which author was used, and give the two commands in the
+   note as work left for the user (they need them before committing notes by hand)
 
 What happens after the first commit does not go in the checklist; list it in the report as work left for the user.
 

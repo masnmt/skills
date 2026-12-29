@@ -21,7 +21,7 @@ allowed-tools: ["Bash", "Read", "Edit", "Write"]
 # (CONTRIBUTING.md, "版"). It is separate from the template's version
 # (template/edit-maintainings/VERSION, the one deployed repositories compare).
 metadata:
-  version: "1.3.1"
+  version: "1.3.2"
 ---
 
 # Deploying and updating edit-maintainings
@@ -38,6 +38,11 @@ working directory.
 **Write questions and reports in the conversation language.** The scripts print English; pass on what they
 say in the conversation language, and keep paths and commands as they are.
 The language of the notes is a separate choice (section 2).
+
+**In Japanese, use the words of the published documentation**, not your own translation of this file:
+覚書 (the notes; not ノート or メモ), 展開 (deploy), 雛形 (the template), 構成 (layout), 通常構成 (standard layout),
+レイヤー構成 (layered layout), チームの覚書 repo に加わる (join the team's notes repo), 公開範囲 (disclosure).
+The user chooses by comparing your question with the documentation, and another word looks like another option.
 
 ## 1. Check the state
 
@@ -62,6 +67,8 @@ ls -d "$(git rev-parse --show-toplevel)/.claude/skills/edit-maintainings"
 
 **Ask for the layout first. If the standard or the layered layout is chosen, ask for the disclosure and the
 language of the notes. Do not decide any of them yourself.**
+**Proposing a value is not an answer.** If the reply leaves one of them out, even one you proposed a value for,
+ask for it again and do not run `deploy.sh` yet.
 "Join the team's notes repo" deploys nothing, so do not ask those two (the answers would have no use).
 
 The layout cannot be changed later. (Moving from the standard to the layered layout is not supported: the

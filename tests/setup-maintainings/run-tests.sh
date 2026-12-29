@@ -20,10 +20,10 @@
 #     展開したスキルの手順で立ち上げた直後の MAINTAININGS/ が検査を通ること・
 #     日本語と英語の書式の参照と節の順を、検査がどちらも拾うこと
 #   - レイヤー構成: 初回の展開・公開側に言及があるときに止まること・
-#     公開側の .gitignore の否定パターンで公開側のファイルが見えるときの警告
+#     公開側の .gitignore の否定パターンで公開側のファイルが見えるときの警告・
+#     別の pre-commit フックや core.hooksPath があるときに、足す 1 行で両方の検査が働くこと
 #   - チームメンバーと worktree: 覚書 repo の clone からの attach・worktree での案内
-# 見ないもの: SKILL.md の手順 (Claude の振る舞い)・maintainings-checks.sh のほかの検査の一つ一つ・
-# attach.sh の例外的な場面 (core.hooksPath・別のフック)。
+# 見ないもの: SKILL.md の手順 (Claude の振る舞い)・maintainings-checks.sh のほかの検査の一つ一つ。
 #
 # **利用者の git の設定を読まない** (GIT_CONFIG_GLOBAL=/dev/null・GIT_CONFIG_NOSYSTEM=1)。
 # core.hooksPath などがあると attach.sh がフックを入れずに警告だけ出し、結果が環境で変わる。
@@ -207,6 +207,11 @@ check "refs-en/CLAUDE.md からの切れたポインタを拾う" out_has ', "Go
 check "refs-en/宿題の節の後の節を拾う" out_has 'a.md (the last section is "Added later")'
 rm -rf A/MAINTAININGS A/CLAUDE.md
 
+# 許可リストに、展開したスキル自身のファイルが挙がっていること (手順のとおりに作ると、展開した直後から違反になっていた)
+allowlist() { sed -n '/^- The allowlist is/,/^- Exclude/p' "A/$SK/references/layout.md"; }
+allows_itself() { allowlist | grep -qF .claude/skills/edit-maintainings/ && allowlist | grep -qF .claude/skills/MAINTAINING/; }
+check "normal/許可リストにスキル自身のファイルがある" allows_itself
+
 "$DEPLOY" A > out 2>&1; rc=$?
 check "normal/同版の再実行は 0" test "$rc" = 0
 check "normal/同版と言う" out_has "Same version ($VER)"
@@ -252,6 +257,23 @@ check "layer/公開側の git status はきれい" test -z "$(git -C B status --
 check "layer/git mt status に持ち物が出る" sh -c 'git -C B mt status --porcelain --untracked-files=all | grep -qF "edit-maintainings/SKILL.md"'
 check "layer/公開側のフック" test "$(sed -n 2p B/.git/hooks/pre-commit)" = '# edit-maintainings layer pre-commit'
 check "layer/覚書レイヤーのフック" test "$(sed -n 2p B/.git/layers/maintainings.git/hooks/pre-commit)" = '# edit-maintainings layer owned-only'
+
+# 最初のブランチと作者。どちらも、案内どおりに最初のコミットと push をすると、そこで初めてつまずいていた
+check "layer/既定のブランチの設定が無ければ main" test "$(git -C B mt symbolic-ref --short HEAD)" = main
+check "layer/作者の設定がどこにも無ければ知らせない" sh -c '! grep -qF "is set only on the public side" out'
+newrepo F
+git -C F config user.name 'Local User'; git -C F config user.email local@example.com
+printf '[init]\n\tdefaultBranch = trunk\n' > gitconfig
+GIT_CONFIG_GLOBAL=$tmp/gitconfig "$DEPLOY" --layer --public --notes-lang en F > out 2>&1; rc=$?
+check "author/初回は 0" test "$rc" = 0
+check "author/既定のブランチの設定があれば従う" test "$(git -C F mt symbolic-ref --short HEAD)" = trunk
+check "author/公開側にだけある作者を知らせる" out_has 'the author of this repo (Local User <local@example.com>) is set only on the public side'
+# shellcheck disable=SC2016 # 案内の文字そのもの
+check "author/揃えるコマンドを出す" out_has 'git mt config user.email "$(git config user.email)"'
+check "author/覚書レイヤーには書き込まない" test -z "$(git -C F mt config --local --get user.email)"
+(cd F && git mt config user.name "$(git config user.name)" && git mt config user.email "$(git config user.email)")
+"F/$SK/layer/attach.sh" --init F > out 2>&1
+check "author/揃えた後は知らせない" sh -c '! grep -qF "is set only on the public side" out'
 
 # フックのメッセージは、コミットする人が直接見るので英語と日本語の両方で出す
 (cd B && echo 'see MAINTAININGS/x.md' > leak.md && git add leak.md && git commit -qm leak) > out 2>&1; rc=$?
@@ -308,11 +330,90 @@ printf '*\n' > D/storage/.gitignore
 check "layer/否定の行を消すと git mt status に出ない" sh -c '! git -C D mt status --porcelain --untracked-files=all | grep -qF storage/.gitignore'
 check "layer/否定の行を消しても公開側の追跡は続く" git -C D ls-files --error-unmatch storage/.gitignore
 
+# --- 別の pre-commit フックがあるとき -----------------------------------------
+# $1: リポジトリ, $2: 足す中身。コミットの終了ステータスを返し、HEAD と作業ツリーは元に戻す
+try_commit() {
+  local rc=0 before
+  before=$(git -C "$1" rev-parse HEAD)
+  printf '%s\n' "$2" > "$1/try.txt"
+  git -C "$1" add try.txt
+  git -C "$1" commit -qm try >> out 2>&1 || rc=1
+  git -C "$1" reset -q --hard "$before"
+  return "$rc"
+}
+# 出力の、足す 1 行 (フックの名前が出てくる行のうち、字下げしてあるもの)
+line_of() { sed -n 's/^  \(h=.*pre-commit-layer.*\)$/\1/p' "$1" | head -n 1; }
+
+newrepo G
+printf '#!/bin/sh\ngit diff --cached | grep -q "^+.*breakpoint" && exit 1\nexit 0\n' > G/.git/hooks/pre-commit
+chmod +x G/.git/hooks/pre-commit
+cp G/.git/hooks/pre-commit hook.before
+"$DEPLOY" --layer --public --notes-lang ja G > out 2>&1; rc=$?
+line=$(line_of out)
+check "hook/別のフックがあっても 0" test "$rc" = 0
+check "hook/別のフックには触らない" cmp -s hook.before G/.git/hooks/pre-commit
+check "hook/写しを隣に置く" test "$(sed -n 2p G/.git/hooks/pre-commit-layer)" = '# edit-maintainings layer pre-commit' -a -x G/.git/hooks/pre-commit-layer
+check "hook/足す 1 行を出す" test -n "$line"
+no_word() { ! printf '%s' "$1" | grep -qi maintainings; }
+check "hook/足す 1 行に語が無い" no_word "$line"
+check "hook/文書とスクリプトの 1 行が同じ" grep -qxF "$line" "G/$SK/references/layout.md"
+check "hook/足すまでは止まらない" try_commit G 'see MAINTAININGS/x.md'
+check "hook/覚書レイヤーのフックは今までどおり入る" test "$(sed -n 2p G/.git/layers/maintainings.git/hooks/pre-commit)" = '# edit-maintainings layer owned-only'
+
+{ sed -n 1p hook.before; printf '%s\n' "$line"; sed 1d hook.before; } > G/.git/hooks/pre-commit
+if try_commit G 'see MAINTAININGS/x.md'; then rc=0; else rc=1; fi
+check "hook/足すと言及のコミットが止まる" test "$rc" = 1
+if try_commit G 'breakpoint()'; then rc=0; else rc=1; fi
+check "hook/元の検査も働く" test "$rc" = 1
+check "hook/ふつうのコミットは通る" try_commit G 'hello'
+git -C G worktree add -q ../Gwt
+if try_commit Gwt 'see MAINTAININGS/x.md'; then rc=0; else rc=1; fi
+check "hook/覚書の無い worktree でも止まる" test "$rc" = 1
+"G/$SK/layer/attach.sh" --init G > out 2>&1
+check "hook/足した後は知らせない" sh -c '! grep -qF "git runs another pre-commit hook" out'
+echo '# old' >> G/.git/hooks/pre-commit-layer
+"G/$SK/layer/attach.sh" --init G > out 2>&1
+check "hook/揃え直すと写しが新しくなる" cmp -s "G/$SK/layer/pre-commit.sh" G/.git/hooks/pre-commit-layer
+
+# core.hooksPath が global にあると、公開側と覚書レイヤーの両方が同じフックを使う。1 行で両方の検査が働くこと
+mkdir hooks
+printf '#!/bin/sh\n%s\nexit 0\n' "$line" > hooks/pre-commit
+chmod +x hooks/pre-commit
+printf '[core]\n\thooksPath = %s\n' "$tmp/hooks" > gitconfig-hooks
+export GIT_CONFIG_GLOBAL=$tmp/gitconfig-hooks
+newrepo H
+check "hookspath/写しの無い repo では何もしない" try_commit H 'see MAINTAININGS/x.md'
+"$DEPLOY" --layer --public --notes-lang ja H > out 2>&1; rc=$?
+check "hookspath/初回は 0" test "$rc" = 0
+check "hookspath/もう呼んでいれば知らせない" sh -c '! grep -qF "git runs another pre-commit hook" out'
+if try_commit H 'see MAINTAININGS/x.md'; then rc=0; else rc=1; fi
+check "hookspath/公開側の言及が止まる" test "$rc" = 1
+(cd H && git mt add -f a.txt && git mt commit -qm stray) > out 2>&1; rc=$?
+check "hookspath/覚書レイヤーへの混入が止まる" test "$rc" != 0
+check "hookspath/覚書レイヤーの側の検査が止めている" out_has 'Files the notes layer does not own'
+export GIT_CONFIG_GLOBAL=/dev/null
+
+# リポジトリで追跡しているフックに足しても、語の検査に掛からないこと
+newrepo J
+mkdir J/.githooks
+printf '#!/bin/sh\nexit 0\n' > J/.githooks/pre-commit
+chmod +x J/.githooks/pre-commit
+git -C J add .githooks && git -C J commit -qm hooks
+git -C J config core.hooksPath .githooks
+"$DEPLOY" --layer --public --notes-lang ja J > out 2>&1
+check "tracked/足す 1 行を出す" test "$(line_of out)" = "$line"
+printf '#!/bin/sh\n%s\nexit 0\n' "$line" > J/.githooks/pre-commit
+check "tracked/足したフックをコミットできる" git -C J commit -qam 'call the local hook'
+if try_commit J 'see MAINTAININGS/x.md'; then rc=0; else rc=1; fi
+check "tracked/言及のコミットが止まる" test "$rc" = 1
+
 # --- チームメンバーと worktree -----------------------------------------------
 # B の覚書レイヤーの持ち物を全部コミットし、覚書 repo と公開 repo の remote へ push する
 git -C B mt status --porcelain --untracked-files=all | sed 's/^?? //' > owned
 (cd B && xargs git mt add -- < ../owned) && git -C B mt commit -qm layer
 git init -q --bare memo.git
+# 既定のブランチは、ホスティングの新しい repo と同じ main にする (設定の無い git init は master)
+git -C memo.git symbolic-ref HEAD refs/heads/main
 git -C B mt remote add origin "$tmp/memo.git"
 git -C B mt push -q origin HEAD
 git init -q --bare pub.git

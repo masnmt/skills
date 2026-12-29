@@ -30,7 +30,7 @@
 #     and the notes layer excludes everything but its own (only newly written notes show as untracked)
 #   - Sets alias.mt in the public side's .git/config (git mt <command> operates on the notes layer)
 #   - Installs a copy of the neighboring pre-commit.sh as the public side's pre-commit hook, and a copy of
-#     layer-pre-commit.sh as the notes layer's
+#     layer-pre-commit.sh as the notes layer's (as pre-commit-layer, to be called from the hook, if git runs another one)
 #   It never writes to anything tracked on the public side.
 #
 # Exit status:
@@ -214,6 +214,12 @@ else
   trap rollback EXIT
   git --git-dir="$layer" init -q
   lgit config core.bare false
+  # Without init.defaultBranch, git names the first branch master, while a new repo on a hosting service usually has
+  # main as its default. If only the other branch is pushed, a member's clone checks out nothing.
+  # Do not use git init -b (git 2.28 or later)
+  if [ "$mode" = init ] && ! git -C "$target" config --get init.defaultBranch >/dev/null; then
+    lgit symbolic-ref HEAD refs/heads/main
+  fi
 fi
 
 # Set the working tree's location every time, even for an existing notes layer (running with --init after
@@ -318,21 +324,37 @@ esac
 
 # ---- Hooks ---------------------------------------------------------------------
 
-install_hook() { # $1: what to copy, $2: where to, $3: marker (the second line of what is copied), $4: that repo's core.hooksPath
-  if [ -n "$4" ]; then
-    warn "core.hooksPath ($4) is set, so $2 was not installed. Call $(basename "$1") from the hook there"
-  elif [ -e "$2" ] && ! sed -n 2p "$2" | grep -qxF "$3"; then
-    warn "another hook exists, so this one was not installed ($2). Call $(basename "$1") from it"
-  else
-    mkdir -p "$(dirname "$2")"
-    cp "$1" "$2"
-    chmod +x "$2"
+# If git runs another pre-commit hook (one was already there, or core.hooksPath points elsewhere), leave it alone, place the
+# copy next to the default one as pre-commit-layer, and print the line that calls it.
+# - The name and the line do not have the word maintainings: that hook may be a file the public side tracks
+# - The line passes where there is no copy (people without the notes, other repos under a global core.hooksPath)
+# - In git mt, --git-common-dir is the notes layer's git dir, so a hook shared by both sides needs the line only once
+# shellcheck disable=SC2016 # $(...) and $h must expand when that hook runs, not here
+call_line='h=$(git rev-parse --git-common-dir)/hooks/pre-commit-layer; [ ! -x "$h" ] || "$h" || exit 1'
+
+install_hook() { # $1: what to copy, $2: that repo's git dir, $3: marker (the second line of what is copied), $4: core.hooksPath, $5: the hook git runs
+  local into="$5"
+  case "$into" in /*) ;; *) into="$target/$into" ;; esac
+  # Ours, or nothing there yet: place it where git runs it
+  if [ -e "$into" ] || [ -n "$4" ]; then
+    if ! sed -n 2p "$into" 2>/dev/null | grep -qxF "$3"; then
+      if ! grep -qF pre-commit-layer "$into" 2>/dev/null; then
+        warn "git runs another pre-commit hook here ($into), so it was left alone, and $(basename "$1") does not run yet."
+        warn "Its copy is $2/hooks/pre-commit-layer. Add this line right after the first line of that hook:"
+        printf '  %s\n' "$call_line" >&2
+        [ -e "$into" ] || warn "(that file does not exist yet; create it with #!/bin/sh as the first line, and make it executable)"
+      fi
+      into="$2/hooks/pre-commit-layer"
+    fi
   fi
+  mkdir -p "$(dirname "$into")"
+  cp "$1" "$into"
+  chmod +x "$into"
 }
-install_hook "$here/pre-commit.sh" "$common/hooks/pre-commit" \
-  '# edit-maintainings layer pre-commit' "$(git -C "$target" config --get core.hooksPath || true)"
-install_hook "$here/layer-pre-commit.sh" "$layer/hooks/pre-commit" \
-  '# edit-maintainings layer owned-only' "$(lgit config --get core.hooksPath || true)"
+install_hook "$here/pre-commit.sh" "$common" '# edit-maintainings layer pre-commit' \
+  "$(git -C "$target" config --get core.hooksPath || true)" "$(git -C "$target" rev-parse --git-path hooks/pre-commit)"
+install_hook "$here/layer-pre-commit.sh" "$layer" '# edit-maintainings layer owned-only' \
+  "$(lgit config --get core.hooksPath || true)" "$(lgit rev-parse --git-path hooks/pre-commit)"
 
 # ---- Verify --------------------------------------------------------------------
 
@@ -355,6 +377,24 @@ if [ -n "$visible" ]; then
   warn "the notes layer cannot hide them. If the negated pattern is there only to bring back these tracked files,"
   warn "deleting that line on the public side makes them disappear (they stay tracked). It becomes a commit on the"
   warn "public side, and the documentation of an imported asset may ask for the line, so ask the user whether to delete it"
+fi
+# The notes layer does not read the public side's .git/config. With the author set only there, git mt commit stops
+# (Author identity unknown), or silently goes in under another author from the global config.
+# Only print it: whether to write the author into the notes layer's config is the user's call.
+# A value set in the notes layer itself is a choice already made, so leave it alone
+author_differs=0
+for key in user.name user.email; do
+  pub=$(git -C "$target" config --get "$key" || true)
+  if [ -n "$pub" ] && ! lgit config --local --get "$key" >/dev/null &&
+     [ "$pub" != "$(lgit config --get "$key" || true)" ]; then
+    author_differs=1
+  fi
+done
+if [ "$author_differs" = 1 ]; then
+  warn "the author of this repo ($(git -C "$target" config --get user.name || true) <$(git -C "$target" config --get user.email || true)>) is set only on the public side, and the notes layer does not read it."
+  warn "git mt commit stops, or goes in under another author. To use the same author in the notes layer:"
+  # shellcheck disable=SC2016 # $(...) is for the user's shell, not to be expanded here
+  printf '  %s\n' 'git mt config user.name "$(git config user.name)"' 'git mt config user.email "$(git config user.email)"' >&2
 fi
 # If the notes layer's files look untracked from the public side, the public side's exclude is not working
 leak=$(LC_ALL=C comm -12 <(git -C "$target" ls-files -o --exclude-standard | LC_ALL=C sort) \

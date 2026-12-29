@@ -39,7 +39,9 @@ Write a test, in the way this repository writes tests, that walks the source tre
 silently. The main points:
 
 - Do not distinguish comments, strings, and code. Lean to "if it appears, it is a violation"
-- The allowlist is CLAUDE.md and the test itself, which holds the string it looks for. Write the reason when adding to it
+- The allowlist is CLAUDE.md, the test itself (it holds the string it looks for), and this skill's own files:
+  `.claude/skills/edit-maintainings/` and `.claude/skills/MAINTAINING/` (they say where the notes go, so they contain it from the
+  day they are deployed). Write the reason when adding to it
 - Exclude third-party code (vendor, etc.), generated files, and `MAINTAININGS/` itself
 - Put a lower bound on the number of files walked (so that a mistake in the exclusions does not pass by reading nothing)
 

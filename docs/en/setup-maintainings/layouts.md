@@ -105,7 +105,14 @@ git mt push
 
 The hooks print their messages in both English and Japanese.
 You can also run the public side's hook without committing: `.claude/skills/edit-maintainings/layer/pre-commit.sh --worktree`.
-If `core.hooksPath` is set or another hook already exists, it doesn't install the hook and only prints a warning. In that case, it talks with you about calling it from the existing hook.
+If `core.hooksPath` is set or another hook already exists, it leaves that hook alone and places the copy next to it as `hooks/pre-commit-layer`.
+It takes effect once you add this line as the second line of the existing hook (right after `#!/bin/sh` or the like). **Until then, leaks to the public side aren't stopped.**
+
+```sh
+h=$(git rev-parse --git-common-dir)/hooks/pre-commit-layer; [ ! -x "$h" ] || "$h" || exit 1
+```
+
+You are asked whether to add it. It does nothing where there is no copy, so it can also go into a hook the repository shares.
 
 ### Cautions to avoid breaking things
 
