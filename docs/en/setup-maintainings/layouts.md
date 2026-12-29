@@ -103,6 +103,7 @@ git mt push
 | Public side's pre-commit | Commits where the word `maintainings` (in any case) appears in a tracked file's path or content, because that would reveal that the notes exist |
 | Notes layer's pre-commit | Commits of paths that aren't among its owned files |
 
+The hooks print their messages in both English and Japanese.
 You can also run the public side's hook without committing: `.claude/skills/edit-maintainings/layer/pre-commit.sh --worktree`.
 If `core.hooksPath` is set or another hook already exists, it doesn't install the hook and only prints a warning. In that case, it talks with you about calling it from the existing hook.
 

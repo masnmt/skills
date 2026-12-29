@@ -21,13 +21,14 @@ GitHub などの設定から自動で判定しないのは、「公開する予�
 
 ## 答えの置き場所
 
-答えに合わせた段落が、展開したスキルの `.claude/skills/edit-maintainings/references/step2-write.md` の「書かないもの」の節に入ります。
+答えに合わせた段落が、展開したスキルの `.claude/skills/edit-maintainings/references/step2-write.md` の「What not to write」の節に入ります
+(雛形 1.10.0 までで展開したものは「書かないもの」)。
 覚書を書くたびに、agent はこの段落を読みます。
 
 ## 公開範囲の変更
 
 公開範囲が変わったら、展開したリポジトリで `/setup-maintainings` を呼んでそう伝えます。
 
-- 「書かないもの」の段落を、雛形の該当する版 (`template/disclosure/` の `public.md` か `private.md`) に書き換えます
+- 「What not to write」の段落を、雛形の該当する版 (`template/disclosure/` の `public.md` か `private.md`) に書き換えます
 - 非公開から公開に変わるなら、既にある覚書の固有用語を洗って見せ、置き換えるかを決めてもらいます。
   通常構成なら、覚書がコードと同じ履歴にあるので、履歴をどうするかも決めます

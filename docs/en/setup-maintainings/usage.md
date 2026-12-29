@@ -38,6 +38,8 @@ What goes into the notes and what goes elsewhere is in [Writing notes](./writing
 **The deployed skill belongs to that repository.** You modify it to fit the repository and use it that way (adapt).
 That is why it is not installed in your home directory; this skill places it in each repository.
 
+The skill's instructions and the design record are in English. The notes and the guardrail are written in the language chosen at deployment ([The language of the notes](./deploy#the-language-of-the-notes)).
+
 ## How to call it
 
 Call `/setup-maintainings` in the repository you want to deploy to. **It runs only when you call it.**
@@ -45,7 +47,7 @@ Deployment places files in `.claude/skills/`, and in the layered layout it also 
 
 When called, it looks at the state and does one of the following.
 
-- **First deployment** — Asks about the layout (how the notes are kept; [Layouts](./layouts)) and disclosure, places the files, and carries on through adapting them to the repository ([First deployment](./deploy))
+- **First deployment** — Asks about the layout (how the notes are kept; [Layouts](./layouts)), the disclosure, and the language of the notes, places the files, and carries on through adapting them to the repository ([First deployment](./deploy))
 - **Update** — If already deployed, places the new version of the template (the set of files this skill carries and deploys from) in an inbox (`_version-<version>/`) and takes it in following the change log ([Taking in updates](./update))
 - **Overlay the notes** — In a repository with the layered layout (the notes kept in a separate repo), overlays the notes from the notes repo onto a clone or worktree that doesn't have them yet ([Team members and worktrees](./team))
 

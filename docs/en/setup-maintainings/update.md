@@ -23,7 +23,8 @@ The steps for changing the disclosure are in "Changing disclosure" in [Disclosur
 - Only the sections of the change log (`CHANGELOG.md`) "after the current version" are applied, oldest first.
   A diff of the old and new files mixes "upstream changes" with "that repository's own modifications," so the change log is the only basis for taking changes in
 - When a change conflicts with a local modification, it doesn't flatten it mechanically; it checks the intent of the modification in the design record (`.claude/skills/MAINTAINING/edit-maintainings.md`) and makes the two work together. If it is unsure how to make them work together, it asks you
-- It sets `VERSION` to the new version and writes `雛形 <旧版> → <新版> を取り込んだ` (took in template, old version → new version) in the origin section of the design record
+- **It does not take in the translation.** The template has been in English since 1.11.0, but a skill deployed in Japanese keeps working in Japanese. Replacing the wording would lose the local modifications, so changes are added in Japanese too. If you want it in English, ask for it
+- It sets `VERSION` to the new version and records in the origin section of the design record which version of the template was taken in, and from which
 - It runs the checks and deletes the inbox. If the inbox were left, the next time the skill is used, the agent would see two `SKILL.md` files, old and new, and get confused
 
 ## Taking in updates in the layered layout

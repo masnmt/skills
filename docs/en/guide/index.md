@@ -28,7 +28,7 @@ Calling any skill with an argument makes it an instruction for that run (`/gen-c
 ## Prerequisites
 
 - **Claude Code only.** The skills find their bundled scripts through `${CLAUDE_SKILL_DIR}`, so they do not work in agents that do not substitute this variable
-- The notes skill and the E2E skill report in Japanese. The commit skill gives confirmations and reports in the conversation language, and writes messages in the repository's language. The PR skill reports in Japanese and writes the pull request title and description in Japanese too
+- The commit skill and the notes skill give confirmations and reports in the conversation language. The commit skill writes messages in the repository's language, and the notes skill writes notes in the language chosen at deployment (English or Japanese). The E2E skill reports in Japanese. The PR skill reports in Japanese and writes the pull request title and description in Japanese too
 - **Only the PR skill pushes.** It pushes to open the pull request when you enter OK at the confirmation. The commit skill stops at the commit
 
 ## What to read next

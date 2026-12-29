@@ -103,6 +103,7 @@ git mt push
 | 公開側の pre-commit | 追跡ファイルのパスか中身に語 `maintainings` (大文字小文字を問わない) が現れるコミット。覚書の存在が公開されるため |
 | 覚書レイヤーの pre-commit | 持ち物に当たらないパスのコミット |
 
+フックのメッセージは、英語と日本語の両方で出ます。
 公開側のフックは、コミットせずに `.claude/skills/edit-maintainings/layer/pre-commit.sh --worktree` でも流せます。
 `core.hooksPath` が設定されている、または別のフックが既にあるときは、フックを入れずに警告だけ出します。そのときは既存のフックから呼ぶ形を相談します。
 

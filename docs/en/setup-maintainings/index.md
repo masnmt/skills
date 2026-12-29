@@ -10,7 +10,7 @@ It sets up your repository so that the "why" behind the code is written down and
 
 The names are hard to say, so this documentation calls it, together with the skill it deploys to write the notes (edit-maintainings), the "**notes skill**."
 
-This skill's reports and the files it places in your repository are in Japanese.
+You choose at deployment whether the notes are written in English or Japanese. Questions and reports come in the language of the conversation.
 
 ## Common problems
 
@@ -31,12 +31,12 @@ A short rule telling it so (a guardrail) goes into a file that is read every ses
 A note looks like this, for example.
 
 ```markdown
-### テストの DB を共有しない (2026-10-03)
+### Do not share the test DB (2026-10-03)
 
-**テストごとに DB を作り直す。共有の DB に戻さないこと。**
-並列に流すと、別のテストが入れた行で件数の assertion が落ちる (`expected 3, got 4`)。
-落ちるのは CI の並列実行のときだけで、手元で 1 本ずつ流すと通る (実測)。
-見送った案: テストの後にテーブルを空にする。途中で落ちたテストの後始末が漏れて、次の実行が汚れた。
+**Recreate the DB for each test. Do not go back to a shared DB.**
+When tests run in parallel, count assertions fail on rows another test inserted (`expected 3, got 4`).
+It fails only in CI, where tests run in parallel; run one at a time locally, they pass (measured).
+Rejected idea: emptying the tables after each test. A test that failed midway skipped its cleanup and polluted the next run.
 ```
 
 - **The reason not to remove it, and the symptom when that is ignored, are kept.** The symptom (`expected 3, got 4`) is written verbatim, so an agent that runs into the same symptom can find the note by searching
