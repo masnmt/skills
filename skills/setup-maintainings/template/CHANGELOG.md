@@ -1,20 +1,54 @@
-# edit-maintainings 雛形の変更記録
+# Changelog of the edit-maintainings template
 
-読み手は、展開先で更新を取り込む Claude Code（手順は [`UPDATE.md`](UPDATE.md)）。
+The reader is Claude Code taking in an update in a deployed repository (the procedure is in [`UPDATE.md`](UPDATE.md)).
 
-展開先はリポジトリごとに手が入っていて、分岐元の旧雛形も手元に無い。だから
-新旧ファイルの diff からは「上流の変更」と「リポジトリ固有の手入れ」を
-見分けられない。**見分けの根拠はこの記録だけ。** 節は diff の要約ではなく、
-「どのファイルの・何を・なぜ変えたか・adapt 済みの展開先へはどう当てるか」まで書く。
+Every deployed repository has its own adjustments, and the old template it came from is not at hand. So a diff between old and
+new files cannot tell "changes upstream" from "adjustments specific to the repository". **This record is the only grounds for
+telling them apart.** A section is not a summary of the diff; it says which file changed, what changed, why, and how to apply it
+to a deployment that has been adapted.
 
-## 版の付け方
+Entries up to 1.10.0 are in Japanese: only deployments made in Japanese need them.
 
-`edit-maintainings/VERSION` の semver。雛形を変えたら VERSION を上げ、ここに節を足す
-（新しい版が上）。
+## How versions are numbered
 
-- **MAJOR** … 変更記録の適用では取り込めない。再展開して adapt からやり直す規模
-- **MINOR** … ファイルの追加・手順や規約の変更。記録に従えば取り込める
-- **PATCH** … 誤字・表現の修正。挙動は変わらない
+The semver in `edit-maintainings/VERSION`. When the template changes, raise VERSION and add a section here (newest on top).
+
+- **MAJOR** ... applying this record is not enough to take it in. On the scale of deploying again and redoing the adaptations
+- **MINOR** ... added files, changed procedures or conventions. Can be taken in by following this record
+- **PATCH** ... fixed typos and wording. The behavior does not change
+
+## 1.11.0 (2026-12-29)
+
+The skill's instructions, the design record, and the output of the scripts are now in English, and the language of the notes
+(Japanese or English) is chosen at deployment. The behavior of the checks and of the layered layout has not changed.
+
+**Do not take in the translation.** A deployment made before this version is in Japanese, and it keeps working as it is.
+Replacing its wording would lose the repository's adaptations. Only if the user asks for English, translate the deployed files in
+place, keeping the adaptations, and leave the notes in `MAINTAININGS/` as they are.
+Later entries in this record are in English; when applying them to a Japanese copy, write what you add in Japanese.
+
+What to take in:
+
+- `edit-maintainings/references/step2-write.md` ... the new "Language" section near the top states the language of the notes, the
+  form of references, and the name of the section for open items. A Japanese deployment has the same rules in
+  「参照の書き方」 and 「体裁の規則」, so nothing needs to be added. If the repository writes its notes in English, put
+  `notes-lang/en/rules.md` there
+- `edit-maintainings/SKILL.md` ... the description now has example requests in both English and Japanese. If the team also makes
+  requests in English, add the English examples to the deployed description
+- `layer/pre-commit.sh` and `layer/layer-pre-commit.sh` (layered layout only) ... the messages are printed in English and Japanese,
+  because the person committing sees them. If the scripts have not been adapted, replace the whole files, then run
+  `.claude/skills/edit-maintainings/layer/attach.sh --init .` to reinstall the hooks. If the team reads only Japanese, this can be skipped
+- `layer/attach.sh` (layered layout only) ... it no longer adds its comment line to the public side's `.git/info/exclude` when a line
+  starting with `# edit-maintainings: ` is already there. Needed only if you replace the file with the English version
+  (otherwise a second comment line would be added). The rest is comments and messages
+- `edit-maintainings/references/maintainings-checks.sh` ... only comments and messages changed. Nothing to take in
+- `MAINTAINING/edit-maintainings.md` ... two decisions were added after the one on the disclosure: "The instructions are in English
+  only, and the language of the notes is chosen at deployment" and "A translation is not taken in as an update". Write them at the
+  same place in the deployed file
+- `notes-lang/` ... new (directly under the template, outside the skill). The parts that go into the repository's own documents, per
+  language: the skeleton of `MAINTAININGS/README.md`, the guardrail text, and the rules that depend on the language. They are used at
+  the first deployment. No file is placed in a deployed repository
+- `UPDATE.md` ... "What not to do" now says not to take in a translation. For reference only; it is not placed in the deployment
 
 ## 1.10.0 (2026-12-29)
 

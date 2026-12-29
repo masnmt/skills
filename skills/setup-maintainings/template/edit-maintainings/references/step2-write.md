@@ -1,74 +1,75 @@
-# Step 2: 書く
+# Step 2: Write
 
-**主な読み手は AI agent。**
-人も読むが、規則は agent の読み方に合わせてある。
-agent は通読しない — 症状や識別子で `rg` して、当たった節だけを読む。
+**The main reader is an AI agent.**
+People read the notes too, but the rules fit how agents read.
+Agents do not read straight through; they `rg` for a symptom or an identifier and read only the sections that match.
 
-## 内容の規則
+## Language
 
-- **節は自己完結で書く。**
-  「前述の」「上で書いたとおり」を使わない。
-  節単位で読む読者には、節の外に置いた前提は存在しないのと同じ
-- **検索キーを本文に埋める。**
-  読者がその節に辿り着く入口は症状と識別子。
-  実際のエラー文言・設定キー・パス・コマンド名を、言い換えず原文のまま書く
-  (`failed to chown() the socket` のように)。要約や意訳に置き換えると `rg` で当たらない
-- **「〜しないこと」には、なぜ + 破ったときの症状をセットで書く。**
-  症状が無いと、それを踏んだ読者が検索でこの節に辿り着けない。
-  「HTTP 200 のまま CSS と JS だけが読まれない」のように、観測される形で書く
-- **実測に基づく記述は「実測」と明示する。**
-  推測と区別が付かないと、読者が推測の方にも実測の確度を与えてしまう
+@NOTES_LANG@
 
-## 書かないもの
+## Content
 
-**パスワード・トークン・秘密鍵などの秘密は、どのリポジトリでも書かない。**
-覚書は git の履歴に残り、後で消しても取り出せる。
-エラー文言や設定を原文のまま写すときも、秘密の値だけは伏せる。
+- **Make each section self-contained.**
+  Do not write "as mentioned above" or "as written earlier".
+  For a reader who reads by section, a premise outside the section does not exist
+- **Embed search keys in the text.**
+  Readers reach a section through a symptom or an identifier.
+  Write the actual error message, setting key, path, or command name verbatim, without rephrasing it
+  (as in `failed to chown() the socket`). A summary or a translation does not match in `rg`
+- **To every "do not do X", add why, and the symptom when it is ignored.**
+  Without the symptom, a reader who ran into it cannot find the section by searching.
+  Write it as it is observed, as in "only the CSS and JS fail to load, still with HTTP 200"
+- **Mark statements based on measurement as measured.**
+  If they cannot be told from guesses, readers give the guesses the same certainty
 
-**固有用語を書いてよいかは、このリポジトリの公開範囲で決まる。**
-展開時に利用者に公開範囲を聞き、該当する段落を次に入れてある。
+## What not to write
+
+**Do not write secrets (passwords, tokens, private keys) in any repository.**
+Notes stay in the git history and can be recovered after being deleted.
+When copying an error message or a setting verbatim, mask only the secret value.
+
+**Whether identifying terms may be written depends on this repository's disclosure.**
+The user was asked about it at deployment, and the matching paragraph was placed below.
 
 @DISCLOSURE@
 
-## 体裁の規則
+## Format
 
-- 段落は**太字のリード文 + 理由**の形にする。リード文だけ拾い読みしても骨子が追える
-- 文は桁数で折り返さず、文の切れ目で改行する (1 文 1 行)
-- 新しい節は末尾に足さず、関連する既存の節の近くに挿す
-- 「まだ決まっていないこと」(英語で書く覚書では「Not yet decided」) だけはファイル末尾に置く。無ければ節ごと書かない
+- Paragraphs take the form of a **bold lead sentence + the reason**. Reading only the leads still gives the outline
+- Do not wrap sentences at a column width; break lines at the ends of sentences (one sentence per line)
+- Do not append new sections at the end; insert them near related sections
+- Only the section for open items goes at the end of the file (its name is in "Language"). If there are none, leave the
+  section out
 
-(下 3 つの理由は、対象の `MAINTAININGS/README.md` に書いてある。ここと二重に書かない)
+(The reasons for the last three are in the target's `MAINTAININGS/README.md`. Do not write them in both places.)
 
-## 畳む規則 (増やしっぱなしにしない)
+## Condensing (do not let it only grow)
 
-読者は節単位で読むので、**古い結論が現在形のまま残る害が大きい。**
-新しい節の存在を知らないまま古い方を信じるし、
-実エラー文言などの検索キーが古い節に残っていると `rg` がそちらへ誘導する。
+Readers read by section, so **an old conclusion left in the present tense does the most harm.**
+They believe the old one without knowing the new section exists, and if a search key such as an error message
+stays in the old section, `rg` leads them there.
 
-- **結論が変わったら、その節をその場で書き直す。**
-  隣に新しい節を足して古い節を残さない。経緯が要るなら「以前は〜だった」を 1 文で
-- **結論がコード (コメント・assertion)・テスト・検査・README に吸収されたら、
-  節はポインタとそこに無いことだけに縮める。** 畳む前の全文は git 履歴が持つ
-- **「見送った案」「消した決まり」は畳まない。実測ごと残す。**
-  git 履歴では「やらなかったこと」を検索できず、この記録だけが再導入を止める
+- **When a conclusion changes, rewrite that section in place.**
+  Do not add a new section next to it and leave the old one. If the history matters, one sentence: "It used to be ..."
+- **When a conclusion has been absorbed into code (comments, assertions), tests, checks, or the README, shrink the
+  section to a pointer and what is not there.** The git history keeps the full text from before
+- **Do not condense "rejected ideas" and "removed rules". Keep them with their measurements.**
+  Git history cannot be searched for "what we did not do"; this record alone stops them from coming back
 
-## 参照の書き方
+## How to write references
 
-Step 3 の検査が照合できる形で書く。
+Write them in the form the checks in Step 3 can match.
 
-- ファイルへの参照はリンク形式: `[shop.md](shop.md)`
-- 節への参照は「リンク + 見出し名の引用」: `` [`common.md`](common.md) の「テストの DB」 ``。
-  引用は見出しをそのまま写す。本文の一節を引用してもよいが、指す先の文字列を一字も変えずに写すこと
-  (照合も改名時の `rg -F` も、文字列の一致で引く)
-- 英語で書く覚書では、節への参照を `[common.md](common.md), "Test DB"` の形にする。
-  引用の中に `"` は書けないので、見出しに `"` があれば、それを含まない部分だけを写す
-- 引用の中の引用は『』に変える (「」の入れ子は書けない)。検査は照合の前に「」へ正規化する
-- アンカー形式 (`](file.md#見出し)`) は使わない。日本語見出しのアンカーは処理系ごとに
-  揺れる上、切れても検査で照合できない。Step 3 の検査はこの形式自体を規約外として指摘する
-- **ガードレールファイルから指すときの書き方は、`references/layout.md` の「ガードレールファイル」にある。**
-  その形でしか Step 3 の検査は照合しない。
-  外すと照合の網から外れ、改名で黙って切れる
+- A reference to a file is a link: `[shop.md](shop.md)`
+- A reference to a section is a link plus the quoted heading, in the form given in "Language".
+  Copy the heading as it is. Quoting a passage of the text is also fine, but copy it from the target without changing a
+  single character (both the checks and the `rg -F` after a rename match by string)
+- Do not use the anchor form (`](file.md#heading)`). Anchors for non-ASCII headings vary between renderers, and the
+  checks cannot verify them when they break. The checks in Step 3 report the form itself as not allowed
+- **How to point here from the guardrail file is in `references/layout.md`, "Guardrail file".**
+  The checks in Step 3 match only that form. Anything else falls outside the net and breaks silently on a rename
 
-## 次
+## Next
 
-`references/step3-verify.md` を読む。
+Read `references/step3-verify.md`.

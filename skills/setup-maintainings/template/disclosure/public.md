@@ -1,7 +1,9 @@
-**このリポジトリは公開している。覚書にも固有用語を書かず、一般用語に置き換える。**
-固有用語は、このリポジトリの外の事情を特定できる語 — 顧客・取引先・社内の組織やプロジェクトの名前、人名、社内のホスト名・URL・アカウント ID など。
-役割で言い換える (社内の別のプロジェクト → 「別のリポジトリ」、取引先のサービス名 → 「連携先の API」)。
-覚書を別の private repo に持つ構成でも同じ。
-覚書は公開側を直す作業の中で読まれ、そこで見た語はコードのコメント・コミットメッセージ・PR に写りやすい。
-写ってから気付いても、公開側の履歴に残る。
-エラー文言などの検索キーに固有用語が混ざるときは、その語だけを `<連携先のホスト>` のように伏せ、残りは原文のまま写す (`rg` で当たる部分を残す)。
+**This repository is public. Do not write identifying terms in the notes either; replace them with general ones.**
+Identifying terms are words that reveal circumstances outside this repository: names of customers, partners, internal
+organizations and projects, and people; internal host names, URLs, account IDs, etc.
+Rephrase by role (another internal project → "another repository", a partner's service name → "the integrated API").
+The same applies when the notes are kept in a separate private repo.
+Notes are read while working on the public side, and words seen there easily carry over into code comments, commit
+messages, and PRs. Once noticed, they already stay in the public history.
+When a search key such as an error message contains an identifying term, mask only that word (`<partner host>`) and copy
+the rest verbatim (keep the part that matches in `rg`).

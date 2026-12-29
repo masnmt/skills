@@ -1,48 +1,52 @@
-# Step 1: 書く場所を決める
+# Step 1: Decide where to write
 
-## どの MAINTAININGS/ か
+## Which MAINTAININGS/
 
-触っているコードから一番近い `MAINTAININGS/` に書く。
-対象の場所にまだ無ければ、`references/new-app-template.md` を読んで立ち上げてから戻る。
+Write in the `MAINTAININGS/` nearest to the code you are touching.
+If the target place has none yet, read `references/new-app-template.md`, start it, and come back.
 
-## そもそも MAINTAININGS に書くものかの関門
+## Does it belong in MAINTAININGS at all
 
-MAINTAININGS/ に置くのは次の 4 種だけ。
-**実装や経緯の事情としてのなぜ・消さないことの注意・見送った案・まだ決まっていないこと。**
+MAINTAININGS/ holds only these four kinds.
+**The "why" as circumstances of the implementation or its history, cautions against removing things, rejected
+ideas, and things not yet decided.**
 
-それ以外は行き先が違う。書く前にここで振り分ける。
+Everything else goes elsewhere. Sort it here before writing.
 
-- 仕様 (何がどう設定されているか・どこと同じ値か・既知の制限)・手順・コマンド → そのディレクトリの README
-- 見た目の決まりと、そう決めた理由 → 見た目の文書 (DESIGN.md など) があるならそちら。**デザインの判断理由を MAINTAININGS へ移さないこと** — 理由を抜くと見た目の文書が説明として成り立たなくなる
-- Claude への作業上の注意 → CLAUDE.md。**判別の問いは「読み手 (Claude) の次の行動が変わるか」。**
-  変わるなら規則で CLAUDE.md 行き。「なぜそう決めたか」だけなら記録で MAINTAININGS 行き。
-  両方あるなら分けて置く — 規則を CLAUDE.md、根拠を MAINTAININGS に。CLAUDE.md は
-  毎セッション文脈に載るので、経緯を書くと恒久的な税になる
-- 覚書でも仕様でもない文書 (記事の下書き・ある時点の実装を説明した文書など) → 置き場は利用者に聞く。
-  **ほかに置き場が無い (private に持ちたいなど) と言われても、`MAINTAININGS/` の下に置かないこと** —
-  覚書は今の実装の事情として読まれるので、古い説明が混ざると agent がそれを今の実装として読む
+- Specification (what is set how, which values must match, known limits), procedures, commands → that directory's README
+- Rules about appearance and why they were chosen → the document on appearance (DESIGN.md, etc.) if there is one.
+  **Do not move the reasons for design decisions to MAINTAININGS**; without them, that document no longer explains anything
+- Cautions for Claude while working → CLAUDE.md. **Ask: "Does it change what the reader (Claude) does next?"**
+  If so, it is a rule and goes to CLAUDE.md. If it only says why something was decided, it is a record and goes to
+  MAINTAININGS. If both, split it: the rule in CLAUDE.md, the grounds in MAINTAININGS.
+  CLAUDE.md is loaded every session, so history written there is a permanent tax
+- Documents that are neither notes nor specification (a draft article, a description of the implementation at some point,
+  etc.) → ask the user where to put them.
+  **Do not put them under `MAINTAININGS/` even if told there is no other place (they should stay private, etc.).**
+  Notes are read as circumstances of the current implementation, so an agent would read an old description as the
+  current one
 
-**README や CLAUDE.md が長くなり、既存の文書から MAINTAININGS へ移すときも、この関門を段落ごとに通す。**
-丸ごと移すと仕様まで MAINTAININGS に入り、README から仕様が欠ける。
-移す段落を読んで、なぜ・経緯だけを移し、仕様と規則は元の文書に残す
-(根拠の節を指すポインタは、`references/layout.md` の「ガードレールファイル」に置く)。
-移し終えたら Step 3 の「既存の文書から移したら」で落としたものが無いか確かめる。
+**Pass every paragraph through this gate also when README or CLAUDE.md has grown long and you move text to MAINTAININGS.**
+Moving it whole puts specification into MAINTAININGS and leaves a hole in the README.
+Read each paragraph, move only the why and the history, and leave specification and rules in the original document
+(the pointer to the section with the grounds goes where `references/layout.md`, "Guardrail file", says).
+Afterwards, check that nothing was dropped with Step 3, "After moving text from an existing document".
 
-**MAINTAININGS にしか書いていない仕様を作らないこと。**
-これらの文書が無くても、仕様は他のファイル (文書・設定・コード) から読み解ける状態を保つ。
-迷ったら「これが消えたとき、仕様が分からなくなるか」を問う。
-分からなくなるなら、それは仕様であり README 行き。
+**Do not let anything be specified only in MAINTAININGS.**
+The specification must stay readable from other files (documents, settings, code) even without these documents.
+When in doubt, ask: "If this disappeared, would the specification become unclear?"
+If so, it is specification and goes to the README.
 
-## どのファイルか
+## Which file
 
-`MAINTAININGS/README.md` の一覧から、領域が一致するファイルを選ぶ。
+Pick the file whose area matches from the list in `MAINTAININGS/README.md`.
 
-- **画面や領域を足したらファイルも足し、README.md の一覧に加える。**
-  一覧の説明は粗い括りで書き、節名を列挙しない (節の増減に追従できず腐る)
-- README や DESIGN.md に対応する節があるものは、見出しを揃える
-- **迷ったら領域のファイルへ。共通ファイル (全体の話を集めるファイル) は全体に効くものだけ。**
-  雑居ファイルが太ると全員が触る場所になり、コンフリクトが集中する
+- **When you add a screen or an area, add a file too, and add it to the list in README.md.**
+  Keep the descriptions in the list rough, and do not list section names (they go stale as sections come and go)
+- Where README or DESIGN.md has a matching section, use the same heading
+- **When in doubt, use the area's file. The shared file (the one that collects overall matters) is only for what affects
+  everything.** When a catch-all file grows, everyone touches it and conflicts pile up there
 
-## 次
+## Next
 
-`references/step2-write.md` を読む。
+Read `references/step2-write.md`.

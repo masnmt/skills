@@ -1,5 +1,7 @@
-**このリポジトリは公開していない。固有用語 (顧客・社内のプロジェクトやホストの名前など) は言い換えずに書いてよい。**
-言い換えると、検索キーとしての原文が失われる (「内容の規則」の「検索キーを本文に埋める」)。
-**公開することになったら、公開する前に覚書の扱いを利用者と決めること。**
-覚書をコードと同じリポジトリに持つ構成では、覚書もそのまま公開され、消しても履歴に残る。
-扱いが決まったら、この段落を公開している版 (固有用語を一般用語に置き換える規則。setup-maintainings スキルの `template/disclosure/public.md`) に書き換える。
+**This repository is not public. Identifying terms (names of customers, internal projects and hosts, etc.) may be written
+as they are.** Rephrasing them loses the original wording as a search key ("Embed search keys in the text" in "Content").
+**If the repository is going to be made public, decide with the user what to do with the notes before that.**
+Where the notes are kept in the same repository as the code, they become public as they are, and stay in the history even
+after being deleted.
+Once that is decided, replace this paragraph with the public version (the rule to use general terms;
+`template/disclosure/public.md` in the setup-maintainings skill).

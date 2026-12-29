@@ -1,60 +1,68 @@
 # setup-maintainings
 
-コードの覚書 (`MAINTAININGS/`) を書くスキル **edit-maintainings** を、リポジトリに展開するスキルです。
+A skill that deploys **edit-maintainings**, a skill for writing notes about the code (`MAINTAININGS/`), into a repository.
 
-覚書に書くのは、実装や経緯の事情としての「なぜ」・消さないことの注意・見送った案・まだ決まっていないことです。
-仕様は README やコードから読めるようにしておき、覚書には写しません。
-主な読み手は AI agent で、設定やコードを消したり既定に戻したりする前に覚書を読むよう、ガードレールを置きます。
+The notes hold the "why" as circumstances of the implementation or its history, cautions against removing things, rejected
+ideas, and things not yet decided. The specification stays readable from the README and the code, and is not copied into the notes.
+Their main reader is an AI agent, and a guardrail tells it to read the notes before removing a setting or code, or putting it back
+to its default.
 
-edit-maintainings は、覚書の書き方の決まり (書く場所の選び方・1 文 1 行・見出しの引用での相互参照など) と、
-その機械検査 (一覧と実ファイルの突き合わせ・リンクと引用の切れ・節の順など) を持つスキルです。
-リポジトリごとに手を入れて使うので、利用者のホームには入れず、このスキルで各リポジトリへ展開します。
+edit-maintainings has the rules for writing the notes (how to choose where to write, one sentence per line, cross-references by
+quoted heading, etc.) and machine checks for them (the list against the actual files, broken links and quotations, the order of
+sections, etc.). Each repository adjusts it to fit, so it is not installed in the user's home; this skill deploys it into each
+repository.
 
-## インストール
+日本語の説明は [ドキュメント](https://masnmt.github.io/skills/setup-maintainings/) にあります。
+
+## Installation
 
 ```sh
 npx skills add masnmt/skills --skill setup-maintainings -g
 ```
 
-**`-g` を付けて、利用者のホームに入れます。** プロジェクトに入れると `.claude/skills/setup-maintainings/` が
-そのリポジトリの追跡ファイルになります (レイヤー構成では pre-commit フックがコミットを止めます)。
+**Add `-g` to install it in your home.** Installed in a project, `.claude/skills/setup-maintainings/` becomes tracked files of that
+repository (in the layered layout, the pre-commit hook stops the commit).
 
-## 使い方
+## Usage
 
-展開したいリポジトリで `/setup-maintainings` を呼びます。状態を見て、次のどれかを行います。
+Call `/setup-maintainings` in the repository you want to deploy to. It looks at the state and does one of these.
 
-- **初回の展開** — 公開範囲と構成を聞いてから `.claude/skills/edit-maintainings/` を置き、
-  リポジトリに合わせる作業 (ガードレールの文面・`MAINTAININGS/` の立ち上げ・参照規律の仕組み) まで進めます
-- **更新** — 展開済みなら、雛形の新しい版を `.claude/skills/edit-maintainings/_version-<版>/` に置き、
-  変更記録に従って取り込みます。リポジトリでの手入れは上書きしません
-- **覚書を重ねる** — レイヤー構成のリポジトリで、まだ覚書が無い clone や worktree に、覚書 repo から覚書を重ねます
+- **First deployment**: asks for the layout, the disclosure, and the language of the notes (Japanese or English), places
+  `.claude/skills/edit-maintainings/`, and goes on to fit it to the repository (the guardrail text, starting `MAINTAININGS/`, enforcing
+  where the notes may be referred to)
+- **Update**: if it is already deployed, places a newer version of the template in
+  `.claude/skills/edit-maintainings/_version-<version>/` and takes it in by following the changelog. It never overwrites the
+  repository's adjustments, and it does not translate a deployment made in Japanese
+- **Overlaying the notes**: in a repository with the layered layout, overlays the notes from the notes repo on a clone or worktree that
+  does not have them yet
 
-このスキルと、展開した edit-maintainings は、実行で詰まったところがあると、
-報告の最後に「スキル自身への指摘」を出し、作者のフォームでの報告を促します。
-報告先を変えたいリポジトリでは、展開した
-`.claude/skills/edit-maintainings/references/self-feedback.md` の最後の 1 行を書き換えます。
+The deployed skill's instructions are in English. Questions and reports come in the language of the conversation.
 
-雛形の新しい版を受け取るには、先にこのスキルを更新します。
+When this skill or the deployed edit-maintainings gets stuck during a run, it shows "Feedback on the skill itself" at the end of its
+report and asks you to send it through the author's form. To send it somewhere else in a repository, rewrite the last line of the
+deployed `.claude/skills/edit-maintainings/references/self-feedback.md`.
+
+To receive a newer version of the template, update this skill first.
 
 ```sh
 npx skills update setup-maintainings -g
 ```
 
-## 詳しい説明
+## More
 
-[ドキュメントの setup-maintainings の節][docs] にあります。
+In the [notes skill section of the documentation][docs].
 
-- [公開範囲][disclosure] — 覚書に固有用語を書いてよいか
-- [構成][layouts] — 通常構成とレイヤー構成 (`git mt`・フック・壊さないための注意)
-- [初回の展開][deploy]・[更新の取り込み][update]・[チームメンバーと worktree][team]
-- [覚書の書き方][writing] — 展開した edit-maintainings の決まりと機械検査
-- [動作環境][requirements]
+- [Disclosure][disclosure]: whether identifying terms may be written in the notes
+- [Layouts][layouts]: the standard and the layered layout (`git mt`, hooks, how to keep it intact)
+- [First deployment][deploy], [taking in updates][update], [team members and worktrees][team]
+- [Writing notes][writing]: the rules and machine checks of the deployed edit-maintainings
+- [Requirements][requirements]
 
-[docs]: https://masnmt.github.io/skills/setup-maintainings/
-[disclosure]: https://masnmt.github.io/skills/setup-maintainings/disclosure
-[layouts]: https://masnmt.github.io/skills/setup-maintainings/layouts
-[deploy]: https://masnmt.github.io/skills/setup-maintainings/deploy
-[update]: https://masnmt.github.io/skills/setup-maintainings/update
-[team]: https://masnmt.github.io/skills/setup-maintainings/team
-[writing]: https://masnmt.github.io/skills/setup-maintainings/writing
-[requirements]: https://masnmt.github.io/skills/guide/requirements
+[docs]: https://masnmt.github.io/skills/en/setup-maintainings/
+[disclosure]: https://masnmt.github.io/skills/en/setup-maintainings/disclosure
+[layouts]: https://masnmt.github.io/skills/en/setup-maintainings/layouts
+[deploy]: https://masnmt.github.io/skills/en/setup-maintainings/deploy
+[update]: https://masnmt.github.io/skills/en/setup-maintainings/update
+[team]: https://masnmt.github.io/skills/en/setup-maintainings/team
+[writing]: https://masnmt.github.io/skills/en/setup-maintainings/writing
+[requirements]: https://masnmt.github.io/skills/en/guide/requirements

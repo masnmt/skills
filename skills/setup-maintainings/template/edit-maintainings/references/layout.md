@@ -1,63 +1,63 @@
-# 構成: 通常 (覚書をコードと同じリポジトリで持つ)
+# Layout: standard (notes kept in the same repository as the code)
 
-覚書の持ち方 (構成) によって変わる決まりだけを、このファイルに集めてある。
-展開するときに構成に合った版がここに置かれるので、ほかの `references/` は構成を問わずこのファイルを指す。
+This file collects only the rules that change with how the notes are kept (the layout).
+The version for the chosen layout is placed here at deployment, so the other `references/` point to this file whatever
+the layout is.
 
-## ガードレールファイル
+## Guardrail file
 
-**`MAINTAININGS/` の親ディレクトリにある `CLAUDE.md`。**
-毎セッション読み込まれるので、スキルが呼ばれていない作業中にも効く。
-置くのは次の 2 つ。
+**`CLAUDE.md` in the parent directory of `MAINTAININGS/`.**
+It is loaded every session, so it works even while the skill is not called.
+Put these two in it.
 
-- ガードレール (文面は下の「ガードレールの文面」)
-- 規則から根拠の節を指すポインタ。規則は CLAUDE.md、根拠は MAINTAININGS に分けて置き、規則の隣から根拠を指す
+- The guardrail (its text is in "Guardrail text" below)
+- Pointers from a rule to the section with its grounds. Keep the rule in CLAUDE.md and the grounds in MAINTAININGS, and
+  point to the grounds from next to the rule
 
-**ポインタは `MAINTAININGS/` から書く:** `` `MAINTAININGS/common.md` の「テストの DB」 ``
-(リンクの形 `[…](MAINTAININGS/common.md) の「…」` でもよい)。
-英語で書くなら `` `MAINTAININGS/common.md`, "Test DB" ``。
-Step 3 の検査 8 がこの形を照合する。
-`MAINTAININGS/` を省いて `common.md` とだけ書くと照合の網から外れ、改名で黙って切れる。
+**Write pointers starting from `MAINTAININGS/`:** `` `MAINTAININGS/common.md`, "Test DB" `` in English,
+`` `MAINTAININGS/common.md` の「テストの DB」 `` in Japanese
+(the link form, `[...](MAINTAININGS/common.md)` followed by the same quotation, is also fine).
+Check 8 in Step 3 matches this form.
+Writing just `common.md` without `MAINTAININGS/` falls outside the net and breaks silently on a rename.
 
-## ガードレールの文面
+## Guardrail text
 
-- 設定やコードを消したり既定に戻したりする前に `MAINTAININGS/` の該当ファイルを読むこと
-  (どのファイルに何があるかは `MAINTAININGS/README.md`)
-- `MAINTAININGS/` を参照するのは `CLAUDE.md` だけにすること。
-  書き足す・新設・改名するときは `edit-maintainings` スキルを使うこと
+@GUARDRAIL@
 
-## 参照規律
+## Reference discipline
 
-**MAINTAININGS/ を参照してよいのはガードレールファイル (CLAUDE.md) だけ。**
-README・DESIGN.md・他の文書・コードのコメントから指さない。
-ソースツリーを走査するテスト (またはその代わりのフック) で止める。
-このスキルの検査では見ない (テストと二重にしない)。
-仕組みが無ければ、下の「参照規律の仕組みを用意する」で作る。
+**Only the guardrail file (CLAUDE.md) may refer to MAINTAININGS/.**
+Do not point to it from README, DESIGN.md, other documents, or code comments.
+Enforce it with a test that walks the source tree (or a hook in its place).
+This skill's checks do not look at it (so as not to duplicate the test).
+If nothing enforces it yet, build it with "Setting up enforcement" below.
 
-## 参照規律の仕組みを用意する
+## Setting up enforcement
 
-ソースツリーを走査し、文字列 `MAINTAININGS` が CLAUDE.md の外に現れたら違反、という
-テストをこのリポジトリのテストの流儀で作る。無いと参照規律が文書だけの約束になり、
-黙って破られる。要点:
+Write a test, in the way this repository writes tests, that walks the source tree and fails when the string
+`MAINTAININGS` appears outside CLAUDE.md. Without it, the reference discipline is a promise on paper and gets broken
+silently. The main points:
 
-- コメントか・文字列か・コード本体かは区別しない。「現れたら違反」に倒す
-- 許可リストは CLAUDE.md と、探す文字列そのものを持つテスト自身。足すときは理由を書く
-- 除外は外部コード (vendor など)・生成物・`MAINTAININGS/` 自身
-- 走査したファイル数に下限を置く (除外の書き間違いで、何も読まないまま通るのを防ぐ)
+- Do not distinguish comments, strings, and code. Lean to "if it appears, it is a violation"
+- The allowlist is CLAUDE.md and the test itself, which holds the string it looks for. Write the reason when adding to it
+- Exclude third-party code (vendor, etc.), generated files, and `MAINTAININGS/` itself
+- Put a lower bound on the number of files walked (so that a mistake in the exclusions does not pass by reading nothing)
 
-PHP なら PHPUnit の素の `TestCase` で足りる (ファイルを読むだけなので、フレームワークの
-TestCase もアプリの起動も DB も要らない)。走査は `RecursiveDirectoryIterator` +
-`RecursiveCallbackFilterIterator` で除外を効かせる形が実績あり。
-この段落は PHP の例なので、PHP でないリポジトリなら初回の適応時に消してよい。
+In PHP, a plain PHPUnit `TestCase` is enough (it only reads files, so it needs neither the framework's TestCase, nor the
+application, nor a DB). Walking with `RecursiveDirectoryIterator` and excluding with
+`RecursiveCallbackFilterIterator` has worked in practice.
+This paragraph is an example for PHP; in a repository that is not PHP, delete it when adapting for the first time.
 
-**テストの仕組みが無い場所なら、pre-commit フックで代わりにできる。**
-ステージされたファイルの内容に文字列 `MAINTAININGS` が現れたら止める形で、許可と除外の考え方はテストと同じ。
-ただしテストより弱い網になる。clone ごとに有効化 (`git config core.hooksPath <フックのディレクトリ>`) しないと効かず、
-ステージされたファイルしか見ないので既存の違反は見つけない。導入時に全走査して違反が 0 件であることを確かめておく。
-テストとフックで同じ場所を二重に見ないこと (テストが見る場所はフックの許可に入れて外す)。
-コミット前に流すための、作業ツリーを見るモードも用意しておく — 無いと、確かめるたびに
-`git add` と取り消しを繰り返すことになり、利用者が一部だけステージしていた状態を壊す。
+**Where there is no way to run tests, a pre-commit hook can stand in.**
+It stops the commit when `MAINTAININGS` appears in the staged files, with the same idea of allowlist and exclusions.
+It is a weaker net than a test: it works only where it is enabled in each clone
+(`git config core.hooksPath <hook directory>`), and it sees only staged files, so it does not find existing violations.
+When introducing it, scan everything once and confirm there are none.
+Do not watch the same place with both a test and a hook (put what the test watches in the hook's allowlist).
+Also give it a mode that looks at the working tree, to run before committing. Without it, checking means repeating
+`git add` and undoing it, which breaks the state when the user had staged only part of the changes.
 
-## 覚書のコミット
+## Committing notes
 
-コードと同じリポジトリにコミットする。
-覚書の変更は、関係するコードの変更と同じコミット・PR に入れてよい。
+Commit them to the same repository as the code.
+Changes to the notes may go into the same commit and PR as the code they belong to.

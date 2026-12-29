@@ -1,50 +1,55 @@
-# スキル自身への指摘の出し方
+# How to report feedback on the skill itself
 
-この実行で詰まったところを、報告の最後に出すときに読む。
-出すかどうかの決まりは SKILL.md の「スキル自身への指摘」にある。
+Read this when reporting, at the end of the report, where this run got stuck.
+Whether to report is decided in SKILL.md, "Feedback on the skill itself".
 
-摩擦は使った実行にしか見えず、その場で言わないと次の実行で同じところで詰まる。
-指摘は雛形 (setup-maintainings スキル) の管理者へ送られ、雛形に返すかどうかは管理者が決める。
-**このスキルのファイルは、指摘のついでに直さない。**
+Friction is visible only to the run that hit it; unless it is said then, the next run gets stuck in the same place.
+Feedback goes to the maintainer of the template (the setup-maintainings skill), who decides whether to change it.
+**Do not edit this skill's files along the way.**
 
-## 書き方
+## How to write
 
-- この実行で実際に起きたことだけ書く。「こうだったら不便そう」は書かない
-- 1 件は 3 段落。`直す先:` / `起きたこと:` / `直し方:` で始める。
-  段落の間は空行で区切る。起きたことと直し方は、文がいくつになってもよい
-- **直す先はスキルの中のパスで書く** (`references/step2-write.md「書かないもの」`)。
-  このリポジトリで手を入れたところ (adapt) が原因と分かっているものは出さない。雛形の管理者には直せない
-- **このリポジトリと利用者を特定できるものを、公開範囲に関わらず書かない。** 指摘はフォームで雛形の管理者へ送られ、このリポジトリの外へ出る。
-  当たるのは、リポジトリ・案件・顧客や取引先・人の名前、このリポジトリのファイル名・ブランチ名・覚書の見出し、社内の URL・ホスト名・パス、メールアドレス・アカウント ID。
-  エラー文やコマンドを写すときは、その語だけを `<このリポジトリのファイル>` `<社内のホスト>` のように伏せ、残りは原文のまま写す。
-  秘密 (パスワード・トークン・秘密鍵) はどこにも写さない
-- 2 件目からは `---` の行を挟んで、同じ枠に続ける
+- Write only what actually happened in this run. Not "this might be inconvenient"
+- One item is three paragraphs, starting with `直す先:` / `起きたこと:` / `直し方:`
+  (in English: `Where to fix:` / `What happened:` / `How to fix:`).
+  Separate them with blank lines. What happened and how to fix may be any number of sentences
+- **Write where to fix as a path inside the skill** (`references/step2-write.md "What not to write"`).
+  Leave out what is known to come from this repository's own changes (adapt). The template's maintainer cannot fix it
+- **Do not write anything that identifies this repository or the user, whatever its disclosure.** Feedback goes to the
+  template's maintainer through a form and leaves this repository.
+  This covers names of repositories, projects, customers or partners, and people; this repository's file names, branch
+  names, and headings in the notes; internal URLs, host names, and paths; email addresses and account IDs.
+  When copying an error message or command, mask only those words (`<file in this repository>`, `<internal host>`) and
+  keep the rest verbatim. Never copy secrets (passwords, tokens, private keys) anywhere
+- From the second item on, continue in the same box after a `---` line
 
-## 出す前に確かめる
+## Check before showing
 
-枠の中身を `feedback-check.sh` に渡す。このリポジトリや利用者を特定できそうなものを拾い、行番号を付けて出す。
+Pass the box's content to `feedback-check.sh`. It picks up anything that might identify this repository or the user,
+with line numbers.
 
 ```bash
-# リポジトリのルートで実行
-bash .claude/skills/edit-maintainings/references/feedback-check.sh [<語>...] <<'FEEDBACK'
-（枠の中身）
+# Run at the repository's root
+bash .claude/skills/edit-maintainings/references/feedback-check.sh [<words>...] <<'FEEDBACK'
+(box content)
 FEEDBACK
 ```
 
-- `<語>` には、環境から取れない固有名を渡す。この作業で目にした案件名・顧客名など
-- 拾った行は伏せて流し直す。残してよいのは、外の人が読んでも特定できないと判断したもの (`http://localhost` など) だけ
-- 終了 0 なら何も拾っていない
+- For `<words>`, pass proper nouns not available from the environment, such as project or customer names seen in this work
+- Mask the lines it picked up and run it again. Leave only what cannot identify anyone when read by outsiders
+  (`http://localhost`, etc.)
+- Exit 0 means nothing was picked up
 
-## 出すもの
+## What to show
 
-見出し・枠・最後の 1 行は下記のとおりに出す。
-枠に入れるのは、段落が繋がったり崩れたりせず、そのままフォームに貼れるようにするため。
+Show the heading, the box, and the last line exactly as below, in the conversation language.
+The box keeps paragraphs from joining or breaking, so it can be pasted into the form as is.
 
 ````markdown
 ## スキル:edit-maintainings自身への指摘
 
 ```text
-直す先: references/step2-write.md「書かないもの」
+直す先: references/step2-write.md「What not to write」
 
 起きたこと: （この実行で何が起きたか）
 
@@ -52,4 +57,20 @@ FEEDBACK
 ```
 
 以上を https://forms.gle/2Eny2q2nKpQ6o8TZ6 で報告してください (どのスキルかの欄は setup-maintainings)。
+````
+
+In English:
+
+````markdown
+## Feedback on edit-maintainings itself
+
+```text
+Where to fix: references/step2-write.md "What not to write"
+
+What happened: (what happened in this run)
+
+How to fix: (how to fix it)
+```
+
+Please report the above at https://forms.gle/2Eny2q2nKpQ6o8TZ6 (choose setup-maintainings as the skill).
 ````
