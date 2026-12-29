@@ -29,6 +29,8 @@ If there are both a rule and its rationale, put the rule in CLAUDE.md and the ra
 
 ### 2. Write
 
+Notes are written in the language chosen at deployment ([The language of the notes](./deploy#the-language-of-the-notes)), even when the conversation is in another one.
+
 Agents don't read straight through; they `rg` (ripgrep) for a symptom or an identifier and read only the sections that match. The rules are made for that.
 
 #### Content
@@ -36,7 +38,7 @@ Agents don't read straight through; they `rg` (ripgrep) for a symptom or an iden
 - **Make each section self-contained.** Don't use "as mentioned earlier" or "as written above"
 - **Embed search keys in the text.** Write error messages, setting keys, paths, and command names verbatim, without rephrasing them
 - **To a "don't do X," add why, and the symptom when it is ignored.** Without the symptom, someone who runs into it can't find it by searching
-- **Mark what you actually measured as "measured" (実測).** This tells it apart from guesses
+- **Mark what you actually measured as "measured" (実測 in Japanese notes).** This tells it apart from guesses
 
 #### Format
 

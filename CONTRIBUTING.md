@@ -135,4 +135,4 @@ Node 22.12 以上が要ります (VitePress 2 と Vite 8 の要件。`docs/packa
 - ページが 1 対 1 かは `tests/docs/` が見る。訳の中身のずれは見られない
 - 日本語のページがドキュメントの外のファイルを `<!--@include: …-->` で取り込んでいたら (E2E スキルの「環境変数の契約」は資産の `CONTRACT.md`)、英語のページにはその訳を書き、`<!-- source: <元のパス> <git hash-object> -->` を 1 行で書く。印が無いか、元が変わると `tests/docs/` が落ちるので、訳を直してハッシュも直す
 - README は `README.md` (英語) と `README.ja.md` (日本語) の両方を直す
-- 英語での呼び方は commit skill・PR skill・notes skill・E2E skill。PR スキル・覚書スキル・E2E スキルの出力は日本語なので、英語のページでも出力の例は日本語のまま載せる
+- 英語での呼び方は commit skill・PR skill・notes skill・E2E skill。PR スキル・E2E スキルの出力は日本語なので、英語のページでも出力の例は日本語のまま載せる。コミットスキルと覚書スキルは会話の言語で出すので、英語のページの例は英語で書く

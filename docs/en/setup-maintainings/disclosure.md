@@ -21,13 +21,14 @@ The notes stay in the git history and can be recovered even after they are delet
 
 ## Where the answer goes
 
-A paragraph matching the answer goes into the "what not to write" (書かないもの) section of the deployed skill's `.claude/skills/edit-maintainings/references/step2-write.md`.
+A paragraph matching the answer goes into the "What not to write" section of the deployed skill's `.claude/skills/edit-maintainings/references/step2-write.md`
+(「書かないもの」 in skills deployed with template 1.10.0 or earlier).
 The agent reads this paragraph every time it writes notes.
 
 ## Changing disclosure
 
 If the disclosure changes, call `/setup-maintainings` in the deployed repository and tell it so.
 
-- It replaces the "what not to write" paragraph with the matching version from the template (`public.md` or `private.md` in `template/disclosure/`)
+- It replaces the "What not to write" paragraph with the matching version from the template (`public.md` or `private.md` in `template/disclosure/`)
 - If the repository goes from not public to public, it searches the existing notes for identifying terms, shows them to you, and lets you decide whether to replace them.
   In the standard layout, the notes are in the same history as the code, so you also decide what to do about the history

@@ -4,29 +4,51 @@ Calling `/setup-maintainings` in a repository where edit-maintainings has not be
 
 ## What you are asked
 
-You are asked for the layout first, and then for the disclosure only when it deploys (the standard or layered layout). Neither answer is decided for you.
+You are asked for the layout first, and then, only when it deploys (the standard or layered layout), for the disclosure and the language of the notes. None of the answers is decided for you.
 
 - **Layout** — choose one of these three ([Layouts](./layouts))
   - Standard layout. When the notes may go into the same history as the code
   - Layered layout (you prepare a private repo for the notes). For a public repository, or when you don't want to clutter an existing repository
   - **Join the team's notes repo** — If someone has already started using this repository with the layered layout, it overlays the notes instead of deploying ([Team members and worktrees](./team)).
     A local clone can't tell whether that is the case, so this option is always offered
-- **Disclosure** — whether the repository is public (or will be) or not ([Disclosure](./disclosure)).
-  If you choose "Join the team's notes repo," you aren't asked, because nothing is deployed
+- **Disclosure** — whether the repository is public (or will be) or not ([Disclosure](./disclosure))
+- **The language of the notes** — English or Japanese. It proposes one from the language of the existing CLAUDE.md and README (see "The language of the notes" below)
+
+If you choose "Join the team's notes repo," you aren't asked about the disclosure or the language, because nothing is deployed.
+
+## The language of the notes
+
+What goes into people's documents is written in the language you choose.
+
+- `MAINTAININGS/README.md`, and the notes written from then on
+- The guardrail (the rules added to `CLAUDE.md` or its equivalent)
+
+The language also decides the form of references and the name of the section that comes last.
+
+| | English | Japanese |
+|---|---|---|
+| <span class="nowrap">Reference to a section</span> | ``[`common.md`](common.md), "Test DB"`` | ``[`common.md`](common.md) の「テストの DB」`` |
+| <span class="nowrap">Last section</span> | Not yet decided | まだ決まっていないこと |
+
+**The deployed skill's instructions and the design record are in English either way.** They are mostly read by the agent, so there is no version per language.
+You can make requests in English or Japanese. Questions and reports come in the language of the conversation, whatever the language of the notes.
+
+To change it later, call `/setup-maintainings` in the deployed repository and tell it so.
+Only the parts of the skill and the guardrail that depend on the language are replaced. Existing notes aren't translated unless you ask.
 
 ## Deployment script
 
 Based on your answers, it runs the deployment script bundled with the skill.
 
 - Places `.claude/skills/edit-maintainings/` (the skill itself) and `.claude/skills/MAINTAINING/edit-maintainings.md` (the origin and design record)
-- Puts the disclosure paragraph into the "what not to write" (書かないもの) section of `references/step2-write.md`
+- Puts the disclosure paragraph and the rules for the language of the notes into "What not to write" and "Language" in `references/step2-write.md`
 - In the layered layout, creates the notes layer's git dir and changes `.git/info/exclude`, the `git mt` alias in `.git/config`, and two pre-commit hooks (what each one means is in "Terms on this page" in [Layouts](./layouts)).
   It writes nothing into what the original repository (the public side) tracks. If the public side already has notes files or mentions of the notes, it stops and gives the reason
 
 ## Post-deployment checklist
 
-Claude carries straight on with the "next steps" (次にやること) in the script's output.
-They are the checklist in `.claude/skills/MAINTAINING/edit-maintainings.md`.
+Claude carries straight on with the work under "Next:" in the script's output.
+It is the checklist in `.claude/skills/MAINTAINING/edit-maintainings.md`.
 
 - Add the guardrail (`CLAUDE.md` in the standard layout, `.claude/rules/maintainings.md` in the layered layout)
 - Decide where `MAINTAININGS/` goes, and set it up if it doesn't exist (starting from `README.md`)
@@ -41,5 +63,5 @@ You are asked about things that depend on the repository's circumstances, such a
 
 ## Report
 
-At the end, it reports what it placed, the hooks it installed, the alias it added to `.git/config`, and whether it committed.
+At the end, it reports what it placed, the hooks it installed, the alias it added to `.git/config`, the language of the notes, and whether it committed.
 The work left for you (pushing, telling team members, the rest of the checklist) is listed last.

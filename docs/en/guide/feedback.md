@@ -22,7 +22,7 @@ Please report the above at https://forms.gle/2Eny2q2nKpQ6o8TZ6
 ````
 
 - One item is three paragraphs (`Where to fix:` / `What happened:` / `How to fix:`), and from the second item on, items are separated by a `---` line.
-  The commit skill writes them in the conversation language; the notes skill, the E2E skill, and the HTTPS skill write them in Japanese (`直す先:` / `起きたこと:` / `直し方:`)
+  The commit skill and the notes skill write them in the conversation language; the PR skill, the E2E skill, and the HTTPS skill write them in Japanese (`直す先:` / `起きたこと:` / `直し方:`)
 - Where to fix is written as a path inside the skill (not the absolute path where it is installed)
 - If nothing got stuck, nothing is output
 - A skill never fixes its own files. The maintainer decides whether to fix them
