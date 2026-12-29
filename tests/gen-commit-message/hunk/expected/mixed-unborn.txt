@@ -1,0 +1,14 @@
+--- git diff HEAD は使えず、空の tree と比べると作業ツリーの中身が読める (未追跡は出ない)
+fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.
+ staged | 2 ++
+ 1 file changed, 2 insertions(+)
+commit exit=0
+commit exit=0
+束2
+
+A	staged
+M	sub/new.bat
+束1
+
+A	.gitattributes
+A	sub/new.bat

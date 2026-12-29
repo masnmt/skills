@@ -36,8 +36,8 @@ out="${EVAL_OUT:-$here/results/$(date +%Y%m%d-%H%M%S)}"
 mkdir -p "$out"
 
 # モデルは result.json に残らないので、明示して meta.json に書く。
-# 既定は Claude Code の既定のモデル (2026-12-01 に実行の記録で確かめた)。EVAL_MODEL で変えられる
-model="${EVAL_MODEL:-claude-opus-5-5}"
+# 既定は Claude Code の opus が指すモデル (2026-12-29 時点)。EVAL_MODEL で変えられる
+model="${EVAL_MODEL:-claude-opus-5-6}"
 version="$(sed -n 's/^  version: "\(.*\)"$/\1/p' "$repo/skills/gen-commit-message/SKILL.md")"
 jq -n --arg model "$model" --arg version "$version" \
   --arg commit "$(git -C "$repo" rev-parse --short HEAD)" --arg date "$(date +%Y-%m-%d)" \
@@ -47,7 +47,7 @@ jq -n --arg model "$model" --arg version "$version" \
 # --allow-tools Bash: スキルは git とスクリプトを Bash で呼ぶ。評価の sandbox の中で動く
 # --trust-plugin: 一時ディレクトリは毎回別の場所なので、初回の確認が毎回出る
 # --threshold 0: 合否はこのスクリプトでは決めない。点数は result.json と表で見る
-# --max-cost-usd 15: 11 ケースを 3 回ずつ流すと 11 ドルほど (2026-12-01、既定のモデル)。引数で渡せば上書きする
+# --max-cost-usd 15: 11 ケースを 3 回ずつ流すと 13 ドルほど (2026-12-29、既定のモデル)。引数で渡せば上書きする
 cost=(--max-cost-usd 15)
 for a in "$@"; do
   case "$a" in --max-cost-usd|--max-cost-usd=*) cost=() ;; esac

@@ -17,7 +17,7 @@
 #   （空行）
 #   fingerprint: <指紋>
 #   === status ===
-#   <git status -uall の出力>
+#   <git status -uall の出力。未追跡をまとめたときは -uno>
 #
 # fingerprint は、このコミットに入る中身の指紋 (fingerprint.sh)。言語によらず同じ見出しで出す。確認には書き写さず、コミットのときに
 # commit.sh --expect に渡す。確認の後に作業ツリーが変わっていたら、commit.sh が止める。
@@ -35,6 +35,19 @@
 # git apply --cached してからパスを渡さずにコミットする経路でだけ使う。この経路では
 # 作業ツリーに他の束の変更が残ったままなので、既定のモードでは一覧が嘘になる。
 # パスは渡せない (コミット側もパスを渡さないため)。
+#
+# 「今回は入らない」の未追跡ファイルは、1 つのフォルダに 20 件より多くあれば、フォルダごとに
+# 1 行へまとめる (見出しの件数はファイルの数のまま)。コミットしない道具のフォルダに千件単位の
+# ファイルがあると、確認に写せないうえ、長すぎる出力は Claude Code がファイルへ逃がして先頭しか
+# 見せないので、fingerprint の行も読めなくなる。末尾の git status も、まとめたときは未追跡を
+# 出さない (同じ千件がもう一度並ぶため。未追跡は群に全部出ている)。
+# 「このコミットに入る」はまとめない。利用者が承認する中身そのもののため。
+#
+# まとめ始める件数は git config で変えられる。0 ならまとめない。
+#   git config --global gen-commit-message.foldUntracked 50   # 自分の全リポジトリ
+#   git config gen-commit-message.foldUntracked 0             # このリポジトリだけ
+# まとめる単位は、中身が全部未追跡ならその一番上のフォルダ (git status の既定が 1 行に
+# する単位)、追跡しているファイルもあるフォルダならその直下。リポジトリの直下は ./ と出す。
 #
 # 先頭の行を動かさないこと。ターミナルの Claude Code はツール出力を先頭 3 行だけ
 # 残して畳むので、件数を末尾に置くと展開するまで見えない。
@@ -71,6 +84,7 @@ if [[ "$lang" == ja ]]; then
   N_INDEX=" (index に載せた分だけが入る。作業ツリーの残りは入らない)"
   N_PARTIAL=" (一部だけステージ済みだが、作業ツリーの全部が入る)"
   N_RENAME_HALF=" (束のパスに改名の片方しか無い。コミットには元と先の両方を渡すこと)"
+  F_FOLDED=" (未追跡 %d 件をまとめた)"
 else
   L_IN="Goes into this commit"
   L_OUT="Not this time"
@@ -81,6 +95,7 @@ else
   N_INDEX=" (only what is in the index goes in; the rest of the working tree does not)"
   N_PARTIAL=" (partly staged, but the whole working tree version goes in)"
   N_RENAME_HALF=" (only one side of the rename is in the bundle paths; pass both to the commit)"
+  F_FOLDED=" (%d untracked files, folded)"
 fi
 
 mode=worktree
@@ -91,6 +106,19 @@ if [[ "${1:-}" == "--index" ]]; then
     echo "read-status.sh: --index にパスは渡せない (コミット側もパスを渡さない経路のため)" >&2
     exit 2
   fi
+fi
+
+# 未追跡をまとめ始める件数。値が読めなくても止めない (表示だけの設定なので、コミットを
+# 止める理由にならない)。既定で進め、最後に stderr で知らせる
+FOLD_KEY=gen-commit-message.foldUntracked
+fold=20
+fold_warning=""
+rc=0
+value=$(git config --int --get "$FOLD_KEY" 2>/dev/null) || rc=$?
+if ((rc == 0)) && [[ "$value" != -* ]]; then
+  fold=$value
+elif ((rc != 1)); then # 1 は設定が無いとき
+  fold_warning="read-status.sh: git config $FOLD_KEY が 0 以上の整数でない。既定の $fold で進めた"
 fi
 
 # コミットに入るかの判定。パスを渡していなければ追跡下の変更は全部入る。
@@ -120,6 +148,7 @@ status_mark() {
 
 incoming=()
 excluded=()
+untracked=() # excluded のうち未追跡のもの。パスだけを持ち、まとめてから excluded に足す
 unmerged=()
 
 while IFS= read -r -d '' entry; do
@@ -148,7 +177,7 @@ while IFS= read -r -d '' entry; do
     if in_commit "$path" "$@"; then
       incoming+=("? $shown$N_UNTRACKED")
     else
-      excluded+=("? $shown")
+      untracked+=("$path")
     fi
     continue
   fi
@@ -200,13 +229,82 @@ while IFS= read -r -d '' entry; do
   fi
 done < <(git status --porcelain=v1 -uall -z)
 
-print_group() { # $1: 見出し, $2...: 行
-  local label="$1"
-  shift
+# untracked を excluded に足す。porcelain は未追跡を最後に出すので、並びは変わらない
+excluded_count=$((${#excluded[@]} + ${#untracked[@]}))
+folded=0
+
+fold_untracked() {
+  local entry p d i n top="" last=0
+  local tops=() # 中身が全部未追跡のフォルダ
+  local dirs=() counts=() printed=() # まとめる先のフォルダと、その件数・出したか (同じ添字)
+  local owner=() # untracked と同じ添字で、dirs の添字
+
+  while IFS= read -r -d '' entry; do
+    if [[ "$entry" == '?? '*/ ]]; then tops+=("${entry:3}"); fi
+  done < <(git status --porcelain=v1 -unormal -z)
+
+  for p in "${untracked[@]}"; do
+    # 同じフォルダのものは続けて出るので、直前に当たったフォルダから見る
+    if [[ -z "$top" || "$p" != "$top"* ]]; then
+      top=""
+      for d in ${tops[@]+"${tops[@]}"}; do
+        if [[ "$p" == "$d"* ]]; then
+          top=$d
+          break
+        fi
+      done
+    fi
+    if [[ -n "$top" ]]; then
+      d=$top
+    elif [[ "$p" == */* ]]; then
+      d="${p%/*}/"
+    else
+      d="./"
+    fi
+    if ((${#dirs[@]} == 0)) || [[ "${dirs[$last]}" != "$d" ]]; then
+      last=${#dirs[@]}
+      for ((i = 0; i < ${#dirs[@]}; i++)); do
+        if [[ "${dirs[$i]}" == "$d" ]]; then
+          last=$i
+          break
+        fi
+      done
+      if ((last == ${#dirs[@]})); then
+        dirs+=("$d")
+        counts+=(0)
+        printed+=(0)
+      fi
+    fi
+    counts[last]=$((counts[last] + 1))
+    owner+=("$last")
+  done
+
+  for ((n = 0; n < ${#untracked[@]}; n++)); do
+    i=${owner[$n]}
+    if ((counts[i] <= fold)); then
+      excluded+=("? ${untracked[$n]}")
+    elif ((printed[i] == 0)); then
+      printed[i]=1
+      folded=1
+      # shellcheck disable=SC2059 # 書式は上の F_FOLDED (言語ごとの固定の文) だけ
+      excluded+=("? ${dirs[$i]}$(printf "$F_FOLDED" "${counts[$i]}")")
+    fi
+  done
+}
+
+if ((fold > 0 && ${#untracked[@]} > fold)); then
+  fold_untracked
+elif ((${#untracked[@]})); then
+  for p in "${untracked[@]}"; do excluded+=("? $p"); done
+fi
+
+print_group() { # $1: 見出し, $2: 件数 (まとめた行があると行数と違う), $3...: 行
+  local label="$1" count="$2"
+  shift 2
   if [[ "$lang" == ja ]]; then
-    printf '%s %d 件\n' "$label" "$#"
+    printf '%s %d 件\n' "$label" "$count"
   else
-    printf '%s: %d\n' "$label" "$#"
+    printf '%s: %d\n' "$label" "$count"
   fi
   printf '  %s\n' "$@"
   printf '\n'
@@ -216,15 +314,15 @@ if ((${#incoming[@]} == 0 && ${#excluded[@]} == 0 && ${#unmerged[@]} == 0)); the
   printf '%s\n\n' "$L_NONE"
 else
   if ((${#incoming[@]})); then
-    print_group "$L_IN" "${incoming[@]}"
+    print_group "$L_IN" "${#incoming[@]}" "${incoming[@]}"
   else
     printf '%s\n\n' "$L_EMPTY"
   fi
   if ((${#excluded[@]})); then
-    print_group "$L_OUT" "${excluded[@]}"
+    print_group "$L_OUT" "$excluded_count" "${excluded[@]}"
   fi
   if ((${#unmerged[@]})); then
-    print_group "$L_CONFLICT" "${unmerged[@]}"
+    print_group "$L_CONFLICT" "${#unmerged[@]}" "${unmerged[@]}"
   fi
 fi
 
@@ -234,4 +332,11 @@ else
   printf 'fingerprint: %s\n' "$("$(dirname "$0")/fingerprint.sh" "$@")"
 fi
 echo "=== status ==="
-git -c advice.statusHints=false status -uall
+if ((folded)); then
+  git -c advice.statusHints=false status -uno
+else
+  git -c advice.statusHints=false status -uall
+fi
+if [[ -n "$fold_warning" ]]; then
+  echo "$fold_warning" >&2
+fi

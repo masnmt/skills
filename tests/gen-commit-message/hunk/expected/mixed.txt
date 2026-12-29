@@ -1,0 +1,29 @@
+--- 束1: + 行を束1 の中身に書き換えた hunk
+f.bat: hunk 1 件を index に当てた
+  @@ -2,1 +2,1 @@
+apply exit=0
+--- 束1: 新規ファイルは apply-hunks.sh では受け付けない
+apply-hunks.sh: sub/new.bat: 追跡しているファイルを 1 つだけ渡すこと
+apply exit=65
+--- 束1: 新規ファイルを index に載せる
+CR の数: --path あり 0 / なし 1
+--- a/f.bat
++++ b/f.bat
+-old
++束1 だけ
+--- /dev/null
++++ b/sub/new.bat
++束1
++束1 だけ
+commit exit=0
+作業ツリーは変わっていない
+--- 束2 に残ったもの
+--- a/f.bat
++++ b/f.bat
+-束1 だけ
++束1 と 束2
+--- a/sub/new.bat
++++ b/sub/new.bat
+-束1 だけ
++束1 と 束2
+commit exit=0

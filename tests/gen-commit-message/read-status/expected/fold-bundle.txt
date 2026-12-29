@@ -1,0 +1,67 @@
+このコミットに入る 21 件
+  M a
+  ? .tool/x/y/t1 (未追跡。git add が要る)
+  ? .tool/x/y/t10 (未追跡。git add が要る)
+  ? .tool/x/y/t11 (未追跡。git add が要る)
+  ? .tool/x/y/t12 (未追跡。git add が要る)
+  ? .tool/x/y/t13 (未追跡。git add が要る)
+  ? .tool/x/y/t14 (未追跡。git add が要る)
+  ? .tool/x/y/t15 (未追跡。git add が要る)
+  ? .tool/x/y/t16 (未追跡。git add が要る)
+  ? .tool/x/y/t17 (未追跡。git add が要る)
+  ? .tool/x/y/t18 (未追跡。git add が要る)
+  ? .tool/x/y/t19 (未追跡。git add が要る)
+  ? .tool/x/y/t2 (未追跡。git add が要る)
+  ? .tool/x/y/t20 (未追跡。git add が要る)
+  ? .tool/x/y/t3 (未追跡。git add が要る)
+  ? .tool/x/y/t4 (未追跡。git add が要る)
+  ? .tool/x/y/t5 (未追跡。git add が要る)
+  ? .tool/x/y/t6 (未追跡。git add が要る)
+  ? .tool/x/y/t7 (未追跡。git add が要る)
+  ? .tool/x/y/t8 (未追跡。git add が要る)
+  ? .tool/x/y/t9 (未追跡。git add が要る)
+
+今回は入らない 54 件
+  ? .tool/空白 入り/t1
+  ? .tool/空白 入り/t10
+  ? .tool/空白 入り/t2
+  ? .tool/空白 入り/t3
+  ? .tool/空白 入り/t4
+  ? .tool/空白 入り/t5
+  ? .tool/空白 入り/t6
+  ? .tool/空白 入り/t7
+  ? .tool/空白 入り/t8
+  ? .tool/空白 入り/t9
+  ? memo
+  ? src/ (未追跡 21 件をまとめた)
+  ? src/gen/g1
+  ? src/gen/g2
+  ? twenty/w1
+  ? twenty/w10
+  ? twenty/w11
+  ? twenty/w12
+  ? twenty/w13
+  ? twenty/w14
+  ? twenty/w15
+  ? twenty/w16
+  ? twenty/w17
+  ? twenty/w18
+  ? twenty/w19
+  ? twenty/w2
+  ? twenty/w20
+  ? twenty/w3
+  ? twenty/w4
+  ? twenty/w5
+  ? twenty/w6
+  ? twenty/w7
+  ? twenty/w8
+  ? twenty/w9
+
+fingerprint: <指紋>
+=== status ===
+On branch main
+Changes not staged for commit:
+	modified:   a
+
+no changes added to commit
+exit=0

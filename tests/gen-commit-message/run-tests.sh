@@ -146,6 +146,48 @@ git -C "$CF" merge -q other >/dev/null 2>&1
 run_rs conflict conflict
 RS_LANG=en run_rs conflict-en conflict
 
+# 未追跡が 1 つのフォルダに 20 件より多ければ 1 行にまとめる。見出しの件数はファイルの数のまま。
+# 中身が全部未追跡のフォルダ (.tool/) は、深さによらず一番上で、追跡しているファイルのある
+# フォルダ (src/) は直下で数える。src/ の並びは src/gen/ を挟むので、続いていなくても 1 行になること
+new_status_repo fold
+FD="$tmp/fold"
+mkfiles() { # $1: フォルダ, $2: 接頭辞, $3: 件数
+  local i
+  mkdir -p "$1"
+  for ((i = 1; i <= $3; i++)); do : > "$1/$2$i"; done
+}
+mkfiles "$FD/src" s 1; git -C "$FD" add -A; git -C "$FD" commit -qm 'src'
+printf 'a2\n' > "$FD/a"
+mkfiles "$FD/.tool/x/y" t 20; mkfiles "$FD/.tool/空白 入り" t 10
+mkfiles "$FD/src" a 11; mkfiles "$FD/src/gen" g 2; mkfiles "$FD/src" z 10
+mkfiles "$FD/twenty" w 20
+printf 'memo\n' > "$FD/memo"
+run_rs fold fold
+RS_LANG=en run_rs fold-en fold
+# 束に入る分はまとめず、まとめた行の件数は残りだけになる
+run_rs fold-bundle fold a .tool/x
+# hunk の束の確認でも同じ
+git -C "$FD" add a; run_rs fold-index fold --index; git -C "$FD" reset -q
+
+# 件数は git config で変えられる。その clone の設定が、利用者の設定より強い
+git config --file "$GIT_CONFIG_GLOBAL" gen-commit-message.foldUntracked 1
+run_rs fold-global fold
+git -C "$FD" config gen-commit-message.foldUntracked 30
+run_rs fold-local fold
+# 0 ならまとめない。読めない値は既定で進めて知らせる (コミットは止めない)
+git -C "$FD" config gen-commit-message.foldUntracked 0
+run_rs fold-zero fold
+git -C "$FD" config gen-commit-message.foldUntracked many
+run_rs fold-bad fold
+git -C "$FD" config gen-commit-message.foldUntracked -1
+run_rs fold-negative fold
+git config --file "$GIT_CONFIG_GLOBAL" --unset gen-commit-message.foldUntracked
+
+# リポジトリの直下は ./ にまとめる
+new_status_repo fold-root
+mkfiles "$tmp/fold-root" r 21
+run_rs fold-root fold-root
+
 # --- commit.sh -------------------------------------------------------------
 # 形が違うメッセージは git を呼ばずに 65 で止め、HEAD が動かないこと。通る形では
 # タイトル (%s) が 1 行目そのものになること。引数は git commit にそのまま渡ること
@@ -427,6 +469,120 @@ MSG
 } > "$tmp/out" 2>&1
 compare "hunk/procedure" "hunk/expected/procedure.txt" "$tmp/out"
 
+# 1 つの hunk の中・新規ファイルの中で主題が混ざるとき (commit-amend.md の "When subjects mix ...")。
+# どちらも作業ツリーを書き換えずに index だけを作るので、次が同時に守られる。
+#
+#   - `+` 行を束の時点の中身に書き換えた hunk が、apply-hunks.sh で当たる
+#   - 新規ファイルは hash-object と update-index で載る。--path が無いと CRLF のまま入る (罠)
+#   - 作業ツリーが変わらないので、確認のときの指紋を --expect に渡しても止まらない
+#   - コミットがまだ無い repo でも、新規ファイルの経路で分けられる
+#   - 混ざった hunk が多いときに、束の時点のファイルから作った hunk が当たる。
+#     そのファイルを作業ツリーの写しから作ると CRLF のまま入る (罠)
+new_mix_repo() { # $1: 名前
+  local r="$tmp/$1"
+  mkdir -p "$r/sub" && git -C "$r" init -q -b main 2>/dev/null
+  git -C "$r" config user.email t@example.com
+  git -C "$r" config user.name テスト
+  git -C "$r" config core.safecrlf false # 改行の変換の警告は、git の版で文言が変わる
+  printf '*.bat text eol=crlf\n' > "$r/.gitattributes"
+}
+put_new() { # $1: リポジトリ, $2: パス。stdin がその束の時点の中身
+  local b
+  b=$(git -C "$1" hash-object -w --stdin --path="$2") &&
+    git -C "$1" update-index --add --cacheinfo "100644,$b,$2"
+}
+tree_sum() { (cd "$1" && cat f.bat sub/new.bat 2>/dev/null | git hash-object --stdin); }
+mix_commit() { # $1: リポジトリ, $2: 指紋, $3: タイトル, $4...: commit.sh の残りの引数
+  local r=$1 e=$2 t=$3
+  shift 3
+  printf '%s\n' "$t" | (cd "$r" && LC_ALL=C "$BASE/$REF/commit.sh" -q --expect "$e" "$@")
+  printf 'commit exit=%d\n' "$?"
+}
+
+new_mix_repo mix
+MIX="$tmp/mix"
+printf 'l1\r\nold\r\nl3\r\n' > "$MIX/f.bat"
+git -C "$MIX" add -A; git -C "$MIX" commit -qm '最初のコミット'
+printf 'l1\r\n束1 と 束2\r\nl3\r\n' > "$MIX/f.bat"
+printf '束1\r\n束1 と 束2\r\n' > "$MIX/sub/new.bat"
+{
+  mix_fp=$(cd "$MIX" && "$BASE/$REF/fingerprint.sh" f.bat sub/new.bat)
+  mix_sum=$(tree_sum "$MIX")
+  git -C "$MIX" reset -q
+  echo "--- 束1: + 行を束1 の中身に書き換えた hunk"
+  (cd "$MIX" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" f.bat) <<'HUNKS'
+@@ -2 +2 @@ l1
+-old
++束1 だけ
+HUNKS
+  printf 'apply exit=%d\n' "$?"
+  echo "--- 束1: 新規ファイルは apply-hunks.sh では受け付けない"
+  printf '@@ -0,0 +1 @@\n+束1\n' | (cd "$MIX" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" sub/new.bat)
+  printf 'apply exit=%d\n' "$?"
+  echo "--- 束1: 新規ファイルを index に載せる"
+  printf '束1\r\n束1 だけ\r\n' | put_new "$MIX" sub/new.bat
+  printf 'CR の数: --path あり %s / なし %s\n' \
+    "$(git -C "$MIX" cat-file blob :sub/new.bat | tr -cd '\r' | wc -c | tr -d ' ')" \
+    "$(git -C "$MIX" cat-file blob "$(printf '束1\r\n' | git -C "$MIX" hash-object -w --stdin)" | tr -cd '\r' | wc -c | tr -d ' ')"
+  LC_ALL=C git -C "$MIX" diff --cached | grep '^[-+]'
+  mix_commit "$MIX" "$mix_fp" 束1
+  [ "$mix_sum" = "$(tree_sum "$MIX")" ] && echo "作業ツリーは変わっていない"
+  echo "--- 束2 に残ったもの"
+  LC_ALL=C git -C "$MIX" diff HEAD -U0 | grep '^[-+]'
+  mix_commit "$MIX" "$mix_fp" 束2 -- f.bat sub/new.bat
+  LC_ALL=C git -C "$MIX" status --porcelain=v1 -uall
+} > "$tmp/out" 2>&1
+compare "hunk/mixed" "hunk/expected/mixed.txt" "$tmp/out"
+
+new_mix_repo mix-many
+MIX="$tmp/mix-many"
+seq 1 9 | sed 's/^/line /; s/$/\r/' > "$MIX/f.bat"
+git -C "$MIX" add -A; git -C "$MIX" commit -qm '最初のコミット'
+sed -i -e 's/^line \([258]\)/line \1 束1 束2/' -e '6a 足した行 束2\r' "$MIX/f.bat"
+many_hunks() { # stdin: 束の時点のファイル。HEAD の中身との差分から hunk を作って当てる
+  cat > "$tmp/bundle"
+  git -C "$MIX" show HEAD:f.bat > "$tmp/head"
+  LC_ALL=C git diff --no-index -U0 "$tmp/head" "$tmp/bundle" | sed -n '/^@@ /,$p' |
+    (cd "$MIX" && LC_ALL=C "$BASE/$REF/apply-hunks.sh" f.bat)
+  printf 'apply exit=%d\n' "$?"
+  git -C "$MIX" cat-file blob :f.bat | cmp - "$tmp/bundle" && echo "index は作った中身と同じ"
+  printf 'index の CR の数: %s\n' "$(git -C "$MIX" cat-file blob :f.bat | tr -cd '\r' | wc -c | tr -d ' ')"
+}
+{
+  mix_fp=$(cd "$MIX" && "$BASE/$REF/fingerprint.sh" f.bat)
+  mix_sum=$(tree_sum "$MIX")
+  echo "--- 作業ツリーの写しから作ると、CRLF のまま入る (手順が避けている罠)"
+  sed -e 's/ 束2//' -e '/^足した行/d' "$MIX/f.bat" | many_hunks
+  git -C "$MIX" reset -q
+  echo "--- HEAD の中身から作る"
+  git -C "$MIX" show HEAD:f.bat | sed 's/^line \([258]\)$/line \1 束1/' | many_hunks
+  mix_commit "$MIX" "$mix_fp" 束1
+  [ "$mix_sum" = "$(tree_sum "$MIX")" ] && echo "作業ツリーは変わっていない"
+  echo "--- 束2 に残ったもの"
+  LC_ALL=C git -C "$MIX" diff HEAD -U0 | grep '^[-+]'
+} > "$tmp/out" 2>&1
+compare "hunk/mixed-many" "hunk/expected/mixed-many.txt" "$tmp/out"
+
+new_mix_repo mix-unborn
+MIX="$tmp/mix-unborn"
+printf '束1\r\n束1 と 束2\r\n' > "$MIX/sub/new.bat"
+printf 'x\n' > "$MIX/staged"; git -C "$MIX" add staged; printf 'y\n' >> "$MIX/staged"
+{
+  echo "--- git diff HEAD は使えず、空の tree と比べると作業ツリーの中身が読める (未追跡は出ない)"
+  LC_ALL=C git -C "$MIX" diff HEAD --stat 2>&1 | head -n 1
+  LC_ALL=C git -C "$MIX" diff "$(git hash-object -t tree /dev/null)" --stat
+  mix_fp=$(cd "$MIX" && "$BASE/$REF/fingerprint.sh" .gitattributes sub/new.bat)
+  mix_fp2=$(cd "$MIX" && "$BASE/$REF/fingerprint.sh" staged sub/new.bat)
+  git -C "$MIX" reset -q; git -C "$MIX" add .gitattributes
+  printf '束1\n束1 だけ\n' | put_new "$MIX" sub/new.bat
+  mix_commit "$MIX" "$mix_fp" 束1
+  git -C "$MIX" add staged
+  mix_commit "$MIX" "$mix_fp2" 束2 -- staged sub/new.bat
+  LC_ALL=C git -C "$MIX" log --format=%s --name-status
+  LC_ALL=C git -C "$MIX" status --porcelain=v1 -uall
+} > "$tmp/out" 2>&1
+compare "hunk/mixed-unborn" "hunk/expected/mixed-unborn.txt" "$tmp/out"
+
 # --- apply-hunks.sh --------------------------------------------------------
 # 同じ diff から一部の hunk だけを抜いても、狙った位置に入ること。`+` 側は git diff が
 # 出したまま (飛ばした hunk の増減が残ったまま) 渡す。止まるケースは index が HEAD のまま
@@ -645,6 +801,41 @@ run_ov main-with-worktree "$OV"
 # git の外では何も出さない
 mkdir -p "$tmp/ov-outside"
 run_ov outside "$tmp/ov-outside"
+
+# 重なった repo の未追跡のうち、その repo のものだけを挙げる手順 (overlay-repos.md の "Reading the
+# state")。.gitignore の否定パターンは重なった repo の info/exclude より強いので、素の status には
+# 元の repo のファイルが混ざる。サブディレクトリから流しても、空白や非 ASCII のパスでも同じ
+OF="$tmp/ov-filter"
+mkdir -p "$OF/sub" "$OF/NOTES" && git -C "$OF" init -q -b main 2>/dev/null
+printf '!.env.example\n' > "$OF/.gitignore"
+git -C "$OF" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m init
+git init -q --bare "$OF/.git/layers/notes.git"
+of() { git --git-dir="$OF/.git/layers/notes.git" -c user.name=t -c user.email=t@example.com "$@"; }
+of config core.bare false; of config core.worktree ../../..
+printf '*\n!*/\n!NOTES/**\n' > "$OF/.git/layers/notes.git/info/exclude"
+printf 'NOTES/\n' >> "$OF/.git/info/exclude"
+printf 'n\n' > "$OF/NOTES/n.md"
+(cd "$OF" && of add NOTES/n.md && of commit -qm init)
+printf '!*\n' > "$OF/sub/.gitignore"; : > "$OF/sub/main"; : > "$OF/.env.example"
+of_own() {
+  of status --porcelain -uall | sed -n 's/^?? //p' |
+    git -C "$(git rev-parse --show-toplevel)" -c core.quotepath=false check-ignore --stdin
+  printf 'exit=%d\n' "$?"
+}
+{
+  cd "$OF/sub" || exit 1
+  echo "--- 重なった repo に変更が無くても、素の status には元の repo のファイルが出る"
+  of status --porcelain -uall
+  echo "--- 絞ると無い"
+  of_own
+  echo "--- 直したものと新しいもの。diff には新しいものが出ない"
+  printf 'n2\n' > "$OF/NOTES/n.md"; : > "$OF/NOTES/新しい 覚え書き.md"; : > "$OF/NOTES/plain.md"
+  LC_ALL=C of diff HEAD --name-only
+  of status --porcelain -uno
+  of_own
+} > "$tmp/out" 2>&1
+cd "$BASE" || exit 1
+compare "overlay-repos/own-untracked" "overlay-repos/expected/own-untracked.txt" "$tmp/out"
 
 # --- simplify-range.sh -----------------------------------------------------
 # 出力に加えて印の有無も期待値に入れる。**印の掃除はこのスクリプト唯一の副作用**で、

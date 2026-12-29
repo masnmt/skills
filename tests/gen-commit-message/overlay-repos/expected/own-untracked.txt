@@ -1,0 +1,12 @@
+--- 重なった repo に変更が無くても、素の status には元の repo のファイルが出る
+?? .env.example
+?? sub/.gitignore
+?? sub/main
+--- 絞ると無い
+exit=1
+--- 直したものと新しいもの。diff には新しいものが出ない
+NOTES/n.md
+ M NOTES/n.md
+NOTES/plain.md
+NOTES/新しい 覚え書き.md
+exit=0

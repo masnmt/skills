@@ -1,0 +1,26 @@
+--- 作業ツリーの写しから作ると、CRLF のまま入る (手順が避けている罠)
+f.bat: hunk 1 件を index に当てた
+  @@ -1,9 +1,9 @@
+apply exit=0
+index は作った中身と同じ
+index の CR の数: 9
+--- HEAD の中身から作る
+f.bat: hunk 3 件を index に当てた
+  @@ -2,1 +2,1 @@
+  @@ -5,1 +5,1 @@
+  @@ -8,1 +8,1 @@
+apply exit=0
+index は作った中身と同じ
+index の CR の数: 0
+commit exit=0
+作業ツリーは変わっていない
+--- 束2 に残ったもの
+--- a/f.bat
++++ b/f.bat
+-line 2 束1
++line 2 束1 束2
+-line 5 束1
++line 5 束1 束2
++足した行 束2
+-line 8 束1
++line 8 束1 束2

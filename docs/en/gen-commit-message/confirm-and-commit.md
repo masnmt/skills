@@ -26,6 +26,30 @@ If anything needs fixing, tell me what to change.
 - Files created by that session's work are included without asking
 - For untracked files of unknown origin, it asks before the confirmation whether to include them
 
+### The list when there are many
+
+In "Not this time", a directory with more than 20 untracked files is folded into one line.
+The number in the heading counts files, including the folded ones. "Goes into this commit" is never folded.
+
+```
+Not this time: 1633
+  ? .tool/ (1631 untracked files, folded)
+  ? memo.txt
+  ? src/new1
+```
+
+You can change the number at which folding starts in your git config. `0` turns folding off.
+
+```sh
+# In all your repositories, fold when there are more than 50
+git config --global gen-commit-message.foldUntracked 50
+
+# In this repository only, list everything without folding
+git config gen-commit-message.foldUntracked 0
+```
+
+The setting affects only your machine and does not go into any commit. If you set both, the repository's value wins.
+
 ## Splitting commits (bundles)
 
 When not every change hangs from a single "why", it proposes splitting them. Each unit of the split is called a "bundle".
@@ -47,6 +71,7 @@ This contains 2 subjects. I propose splitting them.
 - If you want one commit, say so and it makes one
 - When one file spans several bundles, it commits split by hunk (a hunk bundle).
   Before moving on, it checks the index after applying them, to see that the split hunks landed where intended
+- It can split even when changes for two bundles are mixed on the same line. It does not rewrite the file in the working tree; it builds only what goes into the commit (the index)
 
 ## Amend
 
@@ -70,6 +95,8 @@ That repo's changes do not show up in the main repo's `git status`.
 
 - **When reading the diff, it looks for layered repos on its own.** It finds a git dir (the directory where git keeps history) under `.git/` that points to the same working tree,
   and if there is an alias pointing to it (`git mt`) or git-dupe, it reads the state and diff through that operation
+- If the main repo's `.gitignore` has a negated pattern (`!.env.example`, etc.), the main repo's files can show up as untracked in the layered repo.
+  It narrows them down to the layered repo's own files, and does not mix the others into the confirmation list
 - A layered repo's changes form that repo's bundles. One commit cannot span two repos.
   If they share a subject with a bundle in the main repo, they are lined up as the same subject
 - The confirmation covers all repos at once, with a message and a list for each repo
