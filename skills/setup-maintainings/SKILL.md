@@ -21,7 +21,7 @@ allowed-tools: ["Bash", "Read", "Edit", "Write"]
 # (CONTRIBUTING.md, "版"). It is separate from the template's version
 # (template/edit-maintainings/VERSION, the one deployed repositories compare).
 metadata:
-  version: "1.3.0"
+  version: "1.3.1"
 ---
 
 # Deploying and updating edit-maintainings

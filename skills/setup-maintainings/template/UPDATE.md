@@ -12,6 +12,7 @@ so overwriting based on the diff silently loses the adjustments. The only ground
 
 **Do not take in a translation.** The template has been in English since 1.11.0. If the deployed files are in another
 language, keep them in it, and write what you take in in that language. Switch the language only if the user asks.
+The exception is a script the changelog says to replace as a whole: replace it even though its comments and messages are in English.
 
 ## Steps
 

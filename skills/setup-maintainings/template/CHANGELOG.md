@@ -17,13 +17,24 @@ The semver in `edit-maintainings/VERSION`. When the template changes, raise VERS
 - **MINOR** ... added files, changed procedures or conventions. Can be taken in by following this record
 - **PATCH** ... fixed typos and wording. The behavior does not change
 
+## 1.11.1 (2026-12-29)
+
+A comment no longer names the other skills, and the entry for 1.11.0 now says how to take in the check script when coming from a
+version before 1.10.0. The behavior has not changed.
+
+- `edit-maintainings/references/feedback-check.sh` ... only the comment about the copies of this file changed: it no longer lists the
+  skills that have one. The same file is also placed in repositories where the name of this skill must not appear in tracked files,
+  and the public side's pre-commit hook stopped commits there. If the script has not been adapted, replace the whole file
+- `CHANGELOG.md` and `UPDATE.md` ... see the check script in the entry for 1.11.0. Nothing to take in
+
 ## 1.11.0 (2026-12-29)
 
 The skill's instructions, the design record, and the output of the scripts are now in English, and the language of the notes
 (Japanese or English) is chosen at deployment. The behavior of the checks and of the layered layout has not changed.
 
 **Do not take in the translation.** A deployment made before this version is in Japanese, and it keeps working as it is.
-Replacing its wording would lose the repository's adaptations. Only if the user asks for English, translate the deployed files in
+Replacing its wording would lose the repository's adaptations. (Scripts that have not been adapted may be replaced where an item
+below says so.) Only if the user asks for English, translate the deployed files in
 place, keeping the adaptations, and leave the notes in `MAINTAININGS/` as they are.
 Later entries in this record are in English; when applying them to a Japanese copy, write what you add in Japanese.
 
@@ -41,7 +52,11 @@ What to take in:
 - `layer/attach.sh` (layered layout only) ... it no longer adds its comment line to the public side's `.git/info/exclude` when a line
   starting with `# edit-maintainings: ` is already there. Needed only if you replace the file with the English version
   (otherwise a second comment line would be added). The rest is comments and messages
-- `edit-maintainings/references/maintainings-checks.sh` ... only comments and messages changed. Nothing to take in
+- `edit-maintainings/references/maintainings-checks.sh` ... only comments and messages changed since 1.10.0. Coming from 1.10.0, there
+  is nothing to take in. **Coming from before 1.10.0, take in the code changes of 1.10.0 as well.** This directory holds only the
+  English version, so if the script has not been adapted, replace the whole file with it, in a Japanese deployment too (its output is
+  read by the agent). If it has been adapted, carry over the code described in the entry for 1.10.0 by hand.
+  The other files 1.10.0 changed (`step2-write.md`, `step3-verify.md`, `layout.md`) are documents: add what its entry describes, in Japanese
 - `MAINTAINING/edit-maintainings.md` ... two decisions were added after the one on the disclosure: "The instructions are in English
   only, and the language of the notes is chosen at deployment" and "A translation is not taken in as an update". Write them at the
   same place in the deployed file
