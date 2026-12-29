@@ -17,6 +17,16 @@ The semver in `edit-maintainings/VERSION`. When the template changes, raise VERS
 - **MINOR** ... added files, changed procedures or conventions. Can be taken in by following this record
 - **PATCH** ... fixed typos and wording. The behavior does not change
 
+## 1.11.1 (2026-12-29)
+
+A comment no longer names the other skills, and the entry for 1.11.0 now says how to take in the check script when coming from a
+version before 1.10.0. The behavior has not changed.
+
+- `edit-maintainings/references/feedback-check.sh` ... only the comment about the copies of this file changed: it no longer lists the
+  skills that have one. The same file is also placed in repositories where the name of this skill must not appear in tracked files,
+  and the public side's pre-commit hook stopped commits there. If the script has not been adapted, replace the whole file
+- `CHANGELOG.md` and `UPDATE.md` ... see the check script in the entry for 1.11.0. Nothing to take in
+
 ## 1.11.0 (2026-12-29)
 
 The skill's instructions, the design record, and the output of the scripts are now in English, and the language of the notes
