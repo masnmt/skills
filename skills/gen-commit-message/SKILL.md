@@ -1,6 +1,6 @@
 ---
 name: gen-commit-message
-description: Compare the working tree with HEAD, write a commit message that follows the repository's language and style, and commit after the user confirms. Use when the user asks to write or generate a commit message, or wants to commit their changes.
+description: Compare the working tree with HEAD, write a commit message that follows the repository's language and style, and commit after the user confirms. Use this instead of running git commit yourself whenever a request ends in a commit, however it is worded and even when it comes at the end of a longer explanation - "commit this", "write a commit message", "put these in separate commits", 「両方ともコミットして」「この 2 つは別々のコミットにして」. Do not use for undoing, explaining, or only discussing commits.
 allowed-tools: ["Bash", "Read"]
 # All git operations go through Bash. Read is needed to open the files in `references/`.
 # **Do not add Edit or Write.** This skill only reads the working tree and commits; it never
@@ -18,7 +18,7 @@ allowed-tools: ["Bash", "Read"]
 # The version lives only here. When raising it, add a section to CHANGELOG.md in the same PR
 # (CONTRIBUTING.md, "版").
 metadata:
-  version: "1.7.1"
+  version: "1.7.2"
 ---
 
 # Commit message
