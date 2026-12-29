@@ -220,7 +220,7 @@ if [ -e "$skill" ]; then
   fi
   if [ -n "$notes_lang" ]; then
     echo "The language of the notes (--notes-lang) is set only at the first deployment. This is already deployed, so run it without the option" >&2
-    echo "To change it, change \"Language\" in the deployed references/step2-write.md and \"Guardrail text\" in references/layout.md" >&2
+    echo "To change it, change \"Language\" in the deployed references/step2-write.md, \"Guardrail text\" in references/layout.md, and the skeleton in references/new-app-template.md" >&2
     exit 64
   fi
   if [ "$layer" = 1 ] && [ "$has_layer" = 0 ]; then

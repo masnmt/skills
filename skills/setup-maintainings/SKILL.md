@@ -119,9 +119,11 @@ layer exists, and the other two are already in the deployed files (it stops if y
   `references/step2-write.md` with the matching version in `template/disclosure/`.
   When it goes from not public to public, also collect the identifying terms in the existing notes, show them,
   and let the user decide whether to replace them (and, in the standard layout, what to do with the history)
-- If the user wants to change the language of the notes, replace the "Language" section of the deployed
-  `references/step2-write.md` and the "Guardrail text" section of `references/layout.md` with the matching
-  versions in `template/notes-lang/`. Do not translate the existing notes unless asked
+- If the user wants to change the language of the notes, replace these in the deployed skill with the matching
+  versions in `template/notes-lang/`: the "Language" section of `references/step2-write.md` (`rules.md`), the
+  "Guardrail text" section of `references/layout.md` (`guardrail.md`, or `guardrail-layer.md` in the layered
+  layout), and the skeleton in `references/new-app-template.md` (`readme.md`).
+  Replace the guardrail already written in the guardrail file too. Do not translate the existing notes unless asked
 
 ```bash
 "${CLAUDE_SKILL_DIR}/references/deploy.sh" "$(git rev-parse --show-toplevel)"
