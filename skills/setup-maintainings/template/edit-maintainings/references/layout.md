@@ -14,6 +14,7 @@
 
 **ポインタは `MAINTAININGS/` から書く:** `` `MAINTAININGS/common.md` の「テストの DB」 ``
 (リンクの形 `[…](MAINTAININGS/common.md) の「…」` でもよい)。
+英語で書くなら `` `MAINTAININGS/common.md`, "Test DB" ``。
 Step 3 の検査 8 がこの形を照合する。
 `MAINTAININGS/` を省いて `common.md` とだけ書くと照合の網から外れ、改名で黙って切れる。
 

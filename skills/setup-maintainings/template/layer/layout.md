@@ -30,6 +30,7 @@
 
 **ポインタはリポジトリのルートから書く:** `` `MAINTAININGS/common.md` の「テストの DB」 ``、`` `apps/web/MAINTAININGS/form.md` の「確認画面」 ``
 (リンクの形 `[…](apps/web/MAINTAININGS/form.md) の「…」` でもよい)。
+英語で書くなら `` `MAINTAININGS/common.md`, "Test DB" ``。
 Step 3 の検査 8 がこの形を照合する。
 ルートからの道筋を省くと照合の網から外れ、改名で黙って切れる。
 
