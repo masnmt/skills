@@ -264,6 +264,18 @@ check "layer/覚書レイヤーのフックが持ち物でないものを止め�
 check "layer/持ち物でない理由を両方の言語で出す" sh -c 'grep -qF "Files the notes layer does not own" out && grep -qF "持ち物でないファイルが入っている" out'
 git -C B mt rm -q --cached a.txt
 
+# ほかのスキルを一緒に使えること。E2E の資産は公開側のリポジトリに置かれ、スキルをプロジェクトに入れると
+# 追跡ファイルになる。どれかに語が入ると、公開側のフックがコミットを止める
+before=$(git -C B rev-parse HEAD)
+mkdir -p B/e2e/lib && cp -R "$SKILL"/../setup-e2e-cli/assets/. B/e2e/lib/
+for s in "$SKILL"/../*/; do
+  s=$(basename "$s")
+  if [ "$s" != setup-maintainings ]; then mkdir -p "B/vendor/$s" && cp -R "$SKILL/../$s/." "B/vendor/$s/"; fi
+done
+(cd B && git add e2e vendor && git commit -qm others) > out 2>&1; rc=$?
+check "layer/ほかのスキルと E2E の資産をコミットできる" test "$rc" = 0
+git -C B reset -q --hard "$before"
+
 # 1.10.0 までの attach.sh は、公開側の info/exclude に日本語の見出しを書いていた。揃え直しても見出しを増やさない
 sed -i 's/^# edit-maintainings: .*/# edit-maintainings: 覚書レイヤーの持ち物 (attach.sh が書く)/' B/.git/info/exclude
 "B/$SK/layer/attach.sh" --init B > out 2>&1; rc=$?
