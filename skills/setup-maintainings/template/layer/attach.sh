@@ -1,53 +1,52 @@
 #!/usr/bin/env bash
 #
-# 公開 repo の作業ツリーに、覚書レイヤー (覚書だけを持つ別の git リポジトリ) を重ねる。
-# edit-maintainings の「レイヤー構成」の土台を作る。
+# Overlay the notes layer (a separate git repository that holds only the notes) on the public repo's
+# working tree. This builds the base of edit-maintainings' layered layout.
 #
 # usage:
-#   attach.sh --init <公開 repo の作業ツリーのルート>
-#       覚書レイヤーが無ければ空で作る (最初の 1 人。展開スクリプトが --layer のときに呼ぶ)。
-#       別の作業ツリー (worktree) に覚書レイヤーがある repo では作らずに止める
-#       (そこで空のものを作ると、チームの覚書と別のものになる)
-#   attach.sh <公開 repo の作業ツリーのルート>
-#       覚書 repo の clone の中にあるこのスクリプトを流す (チームメンバー・worktree)。
-#       その clone の origin から覚書レイヤーを作り、作業ツリーに展開する。
-#       clone は取り出し元に使うだけなので、終わったら消してよい
-#   attach.sh --layer-dir <公開 repo の作業ツリーのルート>
-#       この作業ツリーの覚書レイヤーの git dir の場所を出すだけ
-#   attach.sh --repo-layered <公開 repo の作業ツリーのルート>
-#       repo のどこかの作業ツリーに覚書レイヤーがあれば 0、無ければ 1 で終わるだけ
-#   (この 2 つは展開スクリプトが構成の判定に使う。場所を知っているのは
-#    このスクリプトだけにしておく)
-#   --init と無印は、覚書レイヤーが既にあれば作り直さず、作業ツリーの位置・exclude・alias・
-#   フックだけを揃え直す (このスクリプトやフックを更新した後と、git worktree move の後は
-#   --init で流す)。
+#   attach.sh --init <root of the public repo's working tree>
+#       Creates an empty notes layer if there is none (the first person; the deployment script calls
+#       this for --layer). Stops without creating one if another working tree (worktree) of the repo
+#       already has a notes layer (an empty one there would be separate from the team's notes)
+#   attach.sh <root of the public repo's working tree>
+#       Run the copy of this script inside a clone of the notes repo (team member, worktree).
+#       Creates the notes layer from that clone's origin and checks it out into the working tree.
+#       The clone is only the source, so it can be deleted afterwards
+#   attach.sh --layer-dir <root of the public repo's working tree>
+#       Only prints where this working tree's notes layer has its git dir
+#   attach.sh --repo-layered <root of the public repo's working tree>
+#       Only exits with 0 if any working tree of the repo has a notes layer, otherwise 1
+#   (The deployment script uses these two to tell the layout. Only this script knows the location.)
+#   With --init or no option, an existing notes layer is not recreated; only the working tree's
+#   location, the excludes, the alias, and the hooks are set again (run it with --init after updating
+#   this script or the hooks, and after git worktree move).
 #
-# 重ね方:
-#   - 覚書レイヤーの git dir は <共通の git dir>/layers/maintainings.git (worktree では
-#     <共通の git dir>/layers/worktrees/<worktree の名前>.git)。core.worktree で公開 repo と同じ
-#     作業ツリーを指す。worktree の分を .git/worktrees/ の下に置かないのは、git worktree remove が
-#     そこを消すため (公開側からは覚書が ignore されて見えるので、--force 無しで黙って消える)
-#   - 持ち物の振り分けは互いの info/exclude。公開側は覚書レイヤーの持ち物を外し、
-#     覚書レイヤーは自分の持ち物以外を外す (新しく書いた覚書だけが未追跡として出る)
-#   - 公開側の .git/config に alias.mt を置く (git mt <コマンド> で覚書レイヤーを操作する)
-#   - 公開側の pre-commit フックに隣の pre-commit.sh の写しを、覚書レイヤーの pre-commit フックに
-#     隣の layer-pre-commit.sh の写しを入れる
-#   公開側で追跡されるものには一切書かない。
+# How it is overlaid:
+#   - The notes layer's git dir is <common git dir>/layers/maintainings.git (in a worktree,
+#     <common git dir>/layers/worktrees/<worktree name>.git). core.worktree points to the public repo's
+#     working tree. A worktree's layer is not kept under .git/worktrees/, because git worktree remove
+#     deletes that (the public side sees the notes as ignored, so they would go silently, without --force)
+#   - Each side's info/exclude decides who owns what. The public side excludes the notes layer's files,
+#     and the notes layer excludes everything but its own (only newly written notes show as untracked)
+#   - Sets alias.mt in the public side's .git/config (git mt <command> operates on the notes layer)
+#   - Installs a copy of the neighboring pre-commit.sh as the public side's pre-commit hook, and a copy of
+#     layer-pre-commit.sh as the notes layer's
+#   It never writes to anything tracked on the public side.
 #
-# 終了ステータス:
-#   0   重ねた / 揃え直した / 場所を出した / --repo-layered で覚書レイヤーがある
-#       (警告が出ることはある)
-#   1   公開側に持ち物や言及があるなどで中止した (作りかけの覚書レイヤーは消してから終わる) /
-#       --repo-layered で覚書レイヤーが無い
-#   64  引数の誤り
+# Exit status:
+#   0   Overlaid / set again / printed the location / --repo-layered found a notes layer
+#       (notes may still be printed)
+#   1   Stopped because the public side holds or mentions the notes layer's files, etc. (a half-made notes
+#       layer is deleted before exiting) / --repo-layered found no notes layer
+#   64  Wrong arguments
 set -eu
 
 usage() {
-  echo "usage: $0 [--init | --layer-dir | --repo-layered] <公開 repo の作業ツリーのルート>" >&2
+  echo "usage: $0 [--init | --layer-dir | --repo-layered] <root of the public repo's working tree>" >&2
 }
 
 warn() {
-  echo "注意: $*" >&2
+  echo "Note: $*" >&2
 }
 
 mode=member
@@ -64,29 +63,29 @@ fi
 here=$(cd "$(dirname "$0")" && pwd -P)
 target=$1
 if [ ! -d "$target" ]; then
-  echo "ディレクトリではない: $target" >&2
+  echo "Not a directory: $target" >&2
   exit 64
 fi
 target=$(cd "$target" && pwd -P)
-# ルート・git dir・共通の git dir を 1 回で取る。linked worktree では git dir
-# (.git/worktrees/<名前>) と共通の git dir (.git) が分かれる。
-# --path-format=absolute (git 2.31 以上) は使わない — 展開スクリプトが通常構成でも
-# --layer-dir を呼ぶので、古い git で通常構成の展開まで止まる。
-# --git-common-dir は相対で返ることがあるので、作業ツリーから解決して実体のパスに揃える
+# Get the root, the git dir, and the common git dir at once. In a linked worktree the git dir
+# (.git/worktrees/<name>) and the common git dir (.git) differ.
+# Do not use --path-format=absolute (git 2.31 or later): the deployment script calls --layer-dir in the
+# standard layout too, so an old git would stop even that.
+# --git-common-dir may be relative, so resolve it from the working tree to a physical path
 paths=$(git -C "$target" rev-parse --show-toplevel --absolute-git-dir --git-common-dir 2>/dev/null) || paths=""
 if [ -z "$paths" ]; then
-  echo "git の作業ツリーではない: $target" >&2
+  echo "Not a git working tree: $target" >&2
   exit 64
 fi
 toplevel=$(cd "$(printf '%s\n' "$paths" | sed -n 1p)" && pwd -P)
 gitdir=$(cd "$(printf '%s\n' "$paths" | sed -n 2p)" && pwd -P)
 common=$(cd "$target" && cd "$(printf '%s\n' "$paths" | sed -n 3p)" && pwd -P)
 if [ "$toplevel" != "$target" ]; then
-  echo "作業ツリーのルートではない: $target (ルートは $toplevel)" >&2
+  echo "Not the root of the working tree: $target (the root is $toplevel)" >&2
   exit 64
 fi
 
-# 覚書レイヤーの git dir の場所。alias.mt も同じ規則で引く (下の alias_val)
+# Where the notes layer's git dir is. alias.mt finds it by the same rule (alias_val below)
 main_rel=layers/maintainings.git
 wt_rel=layers/worktrees
 if [ "$gitdir" = "$common" ]; then
@@ -95,7 +94,7 @@ else
   layer="$common/$wt_rel/${gitdir##*/}.git"
 fi
 
-repo_layered() { # repo のどこかの作業ツリーに覚書レイヤーがあるか
+repo_layered() { # whether any working tree of the repo has a notes layer
   local d
   [ -d "$common/$main_rel" ] && return 0
   for d in "$common/$wt_rel"/*.git; do
@@ -118,31 +117,31 @@ lgit() {
   git -C "$target" --git-dir="$layer" "$@"
 }
 
-# ---- 持ち物 ------------------------------------------------------------------
+# ---- Owned files -------------------------------------------------------------
 
-# 覚書レイヤーの持ち物。公開側の info/exclude に書く形で持ち、覚書レイヤー側の exclude と
-# 覚書レイヤーのフックが読む一覧 (info/owned) はここから作る。持ち物を変えるならここだけを直す。
-# pre-commit.sh は一覧を持たない — どの持ち物もパスか中身に語 maintainings を含むので、
-# 語だけで見られる (.rgignore と設計記録の README.md は中身に含む)。この性質は保つこと
+# What the notes layer owns, in the form written to the public side's info/exclude. The notes layer's own
+# exclude and the list its hook reads (info/owned) are made from this. To change what it owns, change only this.
+# pre-commit.sh holds no list: every owned file has the word maintainings in its path or contents, so the
+# word alone is enough (.rgignore and the design records' README.md have it in their contents). Keep it that way
 owned='MAINTAININGS/
 /.rgignore
 /.claude/rules/maintainings.md
 /.claude/skills/edit-maintainings/
 /.claude/skills/MAINTAINING/edit-maintainings.md'
-# 設計記録の置き場の README は、公開側が自分のスキル用に持っていることがある。
-# 公開側が追跡していなければ覚書レイヤーの持ち物にする (同じパスを両方で持たない)
+# The public side may have its own README for the place of design records, for its own skills.
+# The notes layer owns it only if the public side does not track it (never hold the same path on both)
 readme=.claude/skills/MAINTAINING/README.md
 if ! git -C "$target" ls-files --error-unmatch "$readme" >/dev/null 2>&1; then
   owned="$owned
 /$readme"
 fi
 
-# 公開側が持ち物を追跡していたら止める。同じパスを両方で持つことになり、公開の履歴にも
-# 残っているので移しても隠せない (通常構成からこの構成への移行は扱わない)。
-# 語 maintainings を含まない持ち物 (.rgignore) もあるので、pre-commit.sh の語の検査とは別に、
-# 持ち物の一覧そのもので git に照合させる。
-# パターンは -x で 1 つずつ渡す。-X <(…) は使えない — git は exclude ファイルをサイズの分だけ
-# 読むので、パイプ (サイズ 0) だと空として扱い、黙って何も照合しない (実測)
+# Stop if the public side tracks any owned file. Both sides would hold the same path, and it stays in the
+# public history, so moving it would not hide it (moving from the standard layout to this one is not supported).
+# One owned file does not have the word maintainings in its path (.rgignore), so besides pre-commit.sh's check
+# for the word, let git match the list of owned files itself.
+# Pass the patterns one by one with -x. -X <(...) does not work: git reads an exclude file by its size, so it
+# treats a pipe (size 0) as empty and silently matches nothing (measured)
 x_args=()
 while IFS= read -r p; do
   x_args+=(-x "$p")
@@ -151,115 +150,115 @@ $owned
 EOF
 tracked=$(git -C "$target" ls-files -c -i "${x_args[@]}")
 if [ -n "$tracked" ]; then
-  echo "公開 repo が覚書レイヤーの持ち物を追跡しているので、重ねずに止める:" >&2
+  echo "The public repo tracks files the notes layer owns; stopping without overlaying:" >&2
   printf '%s\n' "$tracked" | head -n 20 | sed 's/^/  /' >&2
   exit 1
 fi
-# 公開側の追跡ファイルに言及があれば、重ねても pre-commit が毎回止める
+# If tracked files on the public side mention the notes, pre-commit would stop every commit after overlaying
 if ! (cd "$target" && "$here/pre-commit.sh" --worktree); then
-  echo "公開 repo の追跡ファイルに覚書レイヤーの持ち物か言及があるので、重ねずに止める" >&2
+  echo "Tracked files in the public repo hold or mention the notes layer's files; stopping without overlaying" >&2
   exit 1
 fi
 
-# ---- 覚書レイヤーを作る --------------------------------------------------------
+# ---- Create the notes layer ----------------------------------------------------
 
 if [ -d "$layer" ]; then
   fresh=0
-  echo "覚書レイヤーは既にある: $layer (作業ツリーの位置・exclude・alias・フックだけ揃え直す)"
+  echo "The notes layer already exists: $layer (only setting the working tree's location, excludes, alias, and hooks again)"
 else
   fresh=1
   if [ "$mode" = init ] && repo_layered; then
-    echo "この repo には、別の作業ツリーに覚書レイヤーが既にある。ここで空のものを作ると" >&2
-    echo "チームの覚書と別のものになるので作らない。この作業ツリーには、覚書 repo の clone の中の" >&2
-    echo "attach.sh を (--init 無しで) 流して重ねること" >&2
+    echo "Another working tree of this repo already has a notes layer. Not creating an empty one here," >&2
+    echo "because it would be separate from the team's notes. To overlay the notes on this working tree," >&2
+    echo "run the attach.sh inside a clone of the notes repo (without --init)" >&2
     exit 1
   fi
   if [ "$mode" = member ]; then
     src=$(git -C "$here" rev-parse --show-toplevel 2>/dev/null) || src=""
-    # 覚書 repo の clone はこのスクリプト自身を追跡している。公開側の作業ツリーにある
-    # 写し (公開側は追跡していない) から流されたら、取り出し元が無いので止める
+    # A clone of the notes repo tracks this script itself. If it was run from the copy in the public side's
+    # working tree (which the public side does not track), there is no source, so stop
     if [ -z "$src" ] ||
        ! git -C "$src" ls-files --error-unmatch .claude/skills/edit-maintainings/layer/attach.sh >/dev/null 2>&1; then
-      echo "覚書 repo の clone の中にあるこのスクリプトを流すこと (覚書レイヤーを新しく作るなら --init)" >&2
+      echo "Run the copy of this script inside a clone of the notes repo (use --init to create a new notes layer)" >&2
       exit 64
     fi
     url=$(git -C "$src" remote get-url origin 2>/dev/null) || url=""
     if [ -z "$url" ]; then
-      echo "覚書 repo の clone に origin が無い: $src" >&2
+      echo "The clone of the notes repo has no origin: $src" >&2
       exit 1
     fi
     case "$url" in
       /*|*:*) ;;
-      # 手元のパスで clone したときは相対で入っている。取り出し元からの相対なので解決しておく
+      # Cloned from a local path, it can be relative to the source. Resolve it
       *) url=$(cd "$src" && cd "$url" && pwd -P) ;;
     esac
     branch=$(git -C "$src" symbolic-ref -q --short HEAD) || branch=""
     if [ -z "$branch" ]; then
-      echo "覚書 repo の clone が detached HEAD になっている: $src" >&2
-      echo "取り込むブランチを checkout してから流すこと" >&2
+      echo "The clone of the notes repo is at a detached HEAD: $src" >&2
+      echo "Check out the branch to take in, then run this again" >&2
       exit 1
     fi
   fi
 
   mkdir -p "$(dirname "$layer")"
-  # 途中で止まったら作りかけを消す。最後まで進んだら外す。
-  # checkout まで進んでいたら、展開した覚書のファイルも消す (衝突の検査で、元は無かったと
-  # 確かめてある)。残すと、再実行が「同じパスが既にある」で止まる。
-  # 空になった layers/ も消す (残ると --repo-layered の判定には効かないが、紛らわしい)
+  # If it stops midway, delete what was half made. The trap is removed at the end.
+  # If it got as far as the checkout, delete the checked-out notes too (the collision check has confirmed they
+  # were not there before). Left behind, they would stop the next run with "the same paths already exist".
+  # Delete layers/ too if it became empty (it does not affect --repo-layered, but it is confusing)
   rollback() {
     lgit ls-files -z 2>/dev/null | (cd "$target" && xargs -0 rm -f --) || true
     rm -rf "$layer" || true
     rmdir "$common/$wt_rel" "$common/layers" 2>/dev/null || true
-    echo "作りかけの覚書レイヤーを消した: $layer" >&2
+    echo "Deleted the half-made notes layer: $layer" >&2
   }
   trap rollback EXIT
   git --git-dir="$layer" init -q
   lgit config core.bare false
 fi
 
-# 作業ツリーの位置は、既にある覚書レイヤーでも毎回入れ直す (git worktree move の後に
-# --init で流せば直る。同じ名前で作り直した worktree が古い覚書レイヤーを引き継いだときも)
+# Set the working tree's location every time, even for an existing notes layer (running with --init after
+# git worktree move fixes it; so it does when a new worktree of the same name took over an old notes layer)
 if [ "$gitdir" = "$target/.git" ]; then
-  # <ルート>/.git/layers/maintainings.git から見た作業ツリー。相対なら clone ごと動かせる
+  # The working tree seen from <root>/.git/layers/maintainings.git. Being relative, the whole clone can be moved
   lgit config core.worktree ../../..
 else
-  # git dir が <ルート>/.git でない (linked worktree・submodule・--separate-git-dir) と、
-  # 作業ツリーとの位置関係は決まらない。git 自身もこの場合は位置を絶対パスで持つので、それに倣う
+  # When the git dir is not <root>/.git (linked worktree, submodule, --separate-git-dir), its position relative
+  # to the working tree is not fixed. Git itself keeps an absolute path in that case, so do the same
   lgit config core.worktree "$target"
 fi
 
-# ---- 振り分け ------------------------------------------------------------------
+# ---- Who owns what -------------------------------------------------------------
 
-# 覚書レイヤーからは自分の持ち物だけが見えるようにする。`!*/` で全ディレクトリを辿らせて
-# おくと、どの深さに MAINTAININGS/ を新設しても未追跡として出る。
-# ただし公開側の .gitignore の否定パターンはこれより強く、公開側のファイルが見えることがある
-# (下の「確かめる」で知らせ、覚書レイヤーのフックがコミットを止める)
+# Let the notes layer see only its own files. With `!*/` it still walks every directory, so a new
+# MAINTAININGS/ shows as untracked at any depth.
+# Negated patterns in the public side's .gitignore are stronger than this, though, so files of the public side can
+# show up ("Verify" below prints a note, and the notes layer's hook stops the commit)
 mkdir -p "$layer/info"
 {
-  echo '# 覚書レイヤーの持ち物以外を外す (attach.sh が持ち物の一覧から書く)'
+  echo '# Exclude everything but the notes layer files (written by attach.sh from the list of owned files)'
   echo '*'
   echo '!*/'
   printf '%s\n' "$owned" | while IFS= read -r p; do
     case "$p" in
-      /*/) printf '!%s**\n' "$p" ;;    # ルートからのディレクトリ: 中身を全部
-      */)  printf '!**/%s**\n' "$p" ;; # 名前だけのディレクトリ: どの深さでも
+      /*/) printf '!%s**\n' "$p" ;;    # directory from the root: everything in it
+      */)  printf '!**/%s**\n' "$p" ;; # directory by name only: at any depth
       *)   printf '!%s\n' "$p" ;;
     esac
   done
 } > "$layer/info/exclude"
-# 覚書レイヤーのフックが読む持ち物の一覧 (公開側の info/exclude と同じ形)
+# The list of owned files the notes layer's hook reads (same form as the public side's info/exclude)
 printf '%s\n' "$owned" > "$layer/info/owned"
 
 if [ "$fresh" = 1 ] && [ "$mode" = member ]; then
   lgit remote add origin "$url"
   lgit fetch -q origin
   if ! lgit rev-parse -q --verify "origin/$branch" >/dev/null; then
-    echo "覚書 repo に $branch ブランチが無い: $url" >&2
+    echo "The notes repo has no branch $branch: $url" >&2
     exit 1
   fi
-  # 公開側の作業ツリーに同じパスがあると、どちらの持ち物か決められないので止める。
-  # checkout は覚書レイヤーが ignore するパスを黙って上書きするので、ここが唯一の網になる。
-  # -z で読むのは、非 ASCII のパスが引用符付きで出て、照合から漏れるのを防ぐため
+  # If the public side's working tree has the same paths, it cannot be decided who owns them, so stop.
+  # checkout silently overwrites paths the notes layer ignores, so this is the only net.
+  # Read with -z, because non-ASCII paths are otherwise printed quoted and slip through the match
   collide=$(lgit ls-tree -r -z --name-only "origin/$branch" |
     while IFS= read -r -d '' f; do
       if [ -e "$target/$f" ] || [ -L "$target/$f" ]; then
@@ -267,16 +266,16 @@ if [ "$fresh" = 1 ] && [ "$mode" = member ]; then
       fi
     done)
   if [ -n "$collide" ]; then
-    echo "公開側の作業ツリーに、覚書レイヤーと同じパスが既にある (何も変えずに止める):" >&2
+    echo "The same paths as in the notes layer already exist in the public side's working tree (stopping without changing anything):" >&2
     printf '%s\n' "$collide" | head -n 20 | sed 's/^/  /' >&2
     exit 1
   fi
   lgit checkout -q -b "$branch" "origin/$branch"
 fi
 
-ensure_line() { # $1: ファイル, $2: 行。無ければ足す
+ensure_line() { # $1: file, $2: line. Adds it if missing
   touch "$1"
-  # 末尾に改行が無いと、足した行が既存の最終行とつながる
+  # Without a newline at the end, the added line would join the last one
   if [ -s "$1" ] && [ -n "$(tail -c 1 "$1")" ]; then
     echo >> "$1"
   fi
@@ -285,14 +284,17 @@ ensure_line() { # $1: ファイル, $2: 行。無ければ足す
 
 pub_ex="$common/info/exclude"
 mkdir -p "$common/info"
-ensure_line "$pub_ex" '# edit-maintainings: 覚書レイヤーの持ち物 (attach.sh が書く)'
+# Before 1.11.0 the text after the prefix was in Japanese. Look only at the prefix, so that the comment is not doubled
+if ! grep -q '^# edit-maintainings: ' "$pub_ex" 2>/dev/null; then
+  ensure_line "$pub_ex" '# edit-maintainings: files of the notes layer (written by attach.sh)'
+fi
 printf '%s\n' "$owned" | while IFS= read -r p; do
   ensure_line "$pub_ex" "$p"
 done
 
-# info/exclude で外した覚書は rg にも検索されなくなる。agent は rg で当たった節を読むので、
-# rg にだけ戻す (.ignore でなく .rgignore なのは、公開側が .ignore を持っていることがあるため)。
-# 覚書レイヤーの持ち物なので、新しく作るときだけ書く (メンバーは覚書レイヤーから受け取る)
+# Notes excluded by info/exclude are not searched by rg either. Agents read the sections rg finds, so bring them
+# back for rg only (.rgignore rather than .ignore, because the public side may have its own .ignore).
+# The notes layer owns it, so write it only when creating a new one (members receive it from the notes layer)
 if [ "$mode" = init ]; then
   ensure_line "$target/.rgignore" '!MAINTAININGS/'
   ensure_line "$target/.rgignore" '!/.claude/rules/maintainings.md'
@@ -300,27 +302,27 @@ fi
 
 # ---- alias -------------------------------------------------------------------
 
-# 実行時に git dir を引き、上の layer と同じ規則で覚書レイヤーの場所を決める
-# (worktree ではその worktree の覚書レイヤーを指す)。`!` の alias はルートで実行されるので、
-# 呼んだサブディレクトリ (GIT_PREFIX) へ戻ってから渡す — 戻らないと
-# `git mt add <相対パス>` がルートからのパスとして解決される。alias は sh で動くので POSIX の範囲で書く
-# shellcheck disable=SC2016 # $(…) と $@ は alias の実行時に展開させるので、ここでは展開しない
+# Look up the git dir at run time and find the notes layer by the same rule as `layer` above (in a worktree, that
+# worktree's notes layer). A `!` alias runs at the root, so go back to the subdirectory it was called from
+# (GIT_PREFIX) first; otherwise `git mt add <relative path>` would be resolved from the root.
+# The alias runs in sh, so stay within POSIX
+# shellcheck disable=SC2016 # $(...) and $@ must expand when the alias runs, not here
 alias_val='!f() { g=$(cd "$(git rev-parse --absolute-git-dir)" && pwd -P) && c=$(cd "$(git rev-parse --git-common-dir)" && pwd -P) && if [ "$g" = "$c" ]; then d="$c/'"$main_rel"'"; else d="$c/'"$wt_rel"'/${g##*/}.git"; fi && cd "${GIT_PREFIX:-.}" && git --git-dir="$d" "$@"; }; f'
 cur=$(git -C "$target" config --get alias.mt || true)
 case "$cur" in
   "$alias_val") ;;
-  # 空か、このスクリプトが前に入れたもの (覚書レイヤーの場所を指す) なら入れ直す
+  # Empty, or something this script set before (it points to the notes layer's location): set it again
   ''|*"$main_rel"*) git -C "$target" config alias.mt "$alias_val" ;;
-  *) warn "alias.mt が別の値で設定済みなので触らなかった ($cur)。覚書レイヤーは git --git-dir=$layer で操作する" ;;
+  *) warn "alias.mt is already set to something else, so it was left alone ($cur). Operate on the notes layer with git --git-dir=$layer" ;;
 esac
 
-# ---- フック --------------------------------------------------------------------
+# ---- Hooks ---------------------------------------------------------------------
 
-install_hook() { # $1: 写すもの, $2: 置き先, $3: 目印 (写すものの 2 行目), $4: その repo の core.hooksPath
+install_hook() { # $1: what to copy, $2: where to, $3: marker (the second line of what is copied), $4: that repo's core.hooksPath
   if [ -n "$4" ]; then
-    warn "core.hooksPath ($4) が設定されているので $2 を入れなかった。そこのフックから $(basename "$1") を呼ぶこと"
+    warn "core.hooksPath ($4) is set, so $2 was not installed. Call $(basename "$1") from the hook there"
   elif [ -e "$2" ] && ! sed -n 2p "$2" | grep -qxF "$3"; then
-    warn "別のフックがあるので入れなかった ($2)。そこから $(basename "$1") を呼ぶこと"
+    warn "another hook exists, so this one was not installed ($2). Call $(basename "$1") from it"
   else
     mkdir -p "$(dirname "$2")"
     cp "$1" "$2"
@@ -332,50 +334,50 @@ install_hook "$here/pre-commit.sh" "$common/hooks/pre-commit" \
 install_hook "$here/layer-pre-commit.sh" "$layer/hooks/pre-commit" \
   '# edit-maintainings layer owned-only' "$(lgit config --get core.hooksPath || true)"
 
-# ---- 確かめる ------------------------------------------------------------------
+# ---- Verify --------------------------------------------------------------------
 
-# 公開側の .gitignore は覚書レイヤーにも効く。持ち物まで外していると git mt add が黙って足さない
+# The public side's .gitignore applies to the notes layer too. If it excludes owned files, git mt add silently skips them
 ignored=$(lgit check-ignore --no-index MAINTAININGS/README.md .rgignore \
             .claude/rules/maintainings.md .claude/skills/edit-maintainings/SKILL.md || true)
 if [ -n "$ignored" ]; then
-  warn "公開側の .gitignore が覚書レイヤーの持ち物を外している。足すときは git mt add -f が要る:"
+  warn "the public side's .gitignore excludes files the notes layer owns. Adding them needs git mt add -f:"
   printf '%s\n' "$ignored" | sed 's/^/  /' >&2
 fi
-# 公開側の .gitignore の否定パターンで、公開側の追跡ファイルが覚書レイヤーから未追跡に見えている
+# Negated patterns in the public side's .gitignore make its tracked files look untracked from the notes layer
 visible=$(LC_ALL=C comm -12 <(git -C "$target" ls-files -c | LC_ALL=C sort) \
                             <(lgit ls-files -o --exclude-standard | LC_ALL=C sort))
 if [ -n "$visible" ]; then
-  warn "公開側の .gitignore の否定パターンで、公開側のファイルが覚書レイヤーから未追跡に見えている"
-  warn "(git mt status に出る)。git mt add . でまとめて足さないこと (覚書レイヤーのフックが止める):"
+  warn "negated patterns in the public side's .gitignore make its files look untracked from the notes layer"
+  warn "(they show up in git mt status). Do not add in bulk with git mt add . (the notes layer's hook stops it):"
   printf '%s\n' "$visible" | head -n 20 | sed 's/^/  /' >&2
-  # 覚書レイヤーの info/exclude では消せない (作業ツリーの .gitignore の方が強い)。
-  # 追跡済みのファイルは ignore されないので、公開側で否定の行を消しても追跡は続く (実測)
-  warn "覚書レイヤーの側では消せない。否定パターンがこの追跡済みのファイルを戻すためだけにあるなら、"
-  warn "公開側でその行を消すと出なくなる (追跡は続く)。公開側のコミットになり、取り込んだ資産の文書が"
-  warn "その行を求めていることもあるので、消すかは利用者に聞くこと"
+  # The notes layer's info/exclude cannot hide them (a .gitignore in the working tree is stronger).
+  # Tracked files are not ignored, so they stay tracked after deleting the negated line on the public side (measured)
+  warn "the notes layer cannot hide them. If the negated pattern is there only to bring back these tracked files,"
+  warn "deleting that line on the public side makes them disappear (they stay tracked). It becomes a commit on the"
+  warn "public side, and the documentation of an imported asset may ask for the line, so ask the user whether to delete it"
 fi
-# 覚書レイヤーの持ち物が公開側から未追跡として見えていたら、公開側の exclude が効いていない
+# If the notes layer's files look untracked from the public side, the public side's exclude is not working
 leak=$(LC_ALL=C comm -12 <(git -C "$target" ls-files -o --exclude-standard | LC_ALL=C sort) \
                          <(lgit ls-files -c -o --exclude-standard | LC_ALL=C sort))
 if [ -n "$leak" ]; then
-  warn "公開側の git status に覚書レイヤーの持ち物が出ている:"
+  warn "the notes layer's files show up in the public side's git status:"
   printf '%s\n' "$leak" | head -n 20 | sed 's/^/  /' >&2
 fi
-# 覚書レイヤーにあって作業ツリーに無いもの (同じ名前で作り直した worktree が古い覚書レイヤーを
-# 引き継いだときなど)。消したのか戻すべきなのかはこのスクリプトには決められないので、知らせるだけ
+# In the notes layer but not in the working tree (when a new worktree of the same name took over an old notes
+# layer, etc.). This script cannot tell whether they were deleted or should come back, so it only says so
 if [ "$fresh" = 0 ]; then
   missing=$(lgit ls-files -d)
   if [ -n "$missing" ]; then
-    warn "覚書レイヤーにあって作業ツリーに無いファイルがある。戻すなら git mt checkout -- <パス>:"
+    warn "some files are in the notes layer but not in the working tree. To bring them back, git mt checkout -- <path>:"
     printf '%s\n' "$missing" | head -n 20 | sed 's/^/  /' >&2
   fi
 fi
 
 trap - EXIT
 if [ "$fresh" = 1 ] && [ "$mode" = init ]; then
-  echo "覚書レイヤーを作った: $layer"
+  echo "Created the notes layer: $layer"
 elif [ "$fresh" = 1 ]; then
-  echo "覚書レイヤーを重ねた: $layer (origin: $url / ブランチ: $branch)"
-  echo "取り出し元の clone ($src) は消してよい"
+  echo "Overlaid the notes layer: $layer (origin: $url / branch: $branch)"
+  echo "The clone it came from ($src) can be deleted"
 fi
-echo "覚書レイヤーは git mt <コマンド> で操作する (例: git mt status)"
+echo "Operate on the notes layer with git mt <command> (e.g. git mt status)"

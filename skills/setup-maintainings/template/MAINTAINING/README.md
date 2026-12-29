@@ -1,25 +1,27 @@
-# スキルの設計記録
+# Design records of the skills
 
-このリポジトリのスキル (`.claude/skills/<スキル>/`) の設計判断を記録する場所。
-スキルごとに 1 ファイル (`<スキル名>.md`) を置く。実行時には読まれない。
+A place to record the design decisions behind this repository's skills (`.claude/skills/<skill>/`).
+There is one file per skill (`<skill name>.md`). They are not read at run time.
 
-**スキルを直す人が、直す前に読み、直したら書き足す文書。**
-書き足すのは判断と根拠 — 変えた理由・誤検知などの実測・見送った案・後戻りの条件。
-書かないと、次に直す人が同じ試行錯誤をやり直すか、理由の分からない規則を壊す。
+**Whoever changes a skill reads its file before the change and adds to it afterwards.**
+Add decisions and their grounds: the reason for the change, measurements such as false positives, rejected ideas, and
+conditions for going back.
+Without them, the next person repeats the same trial and error, or breaks a rule whose reason is unknown.
 
-書き方は 2 つ守る。どちらも複数人の同時編集で衝突しにくくするため。
+Two rules for writing, both to avoid conflicts when several people edit at once.
 
-- **新しい節は末尾に足さず、関連する既存の節の近くに挿す。**
-  末尾追記どうしは、内容が無関係でも同じ行を取り合って必ず衝突する
-- **文は桁数で折り返さず、文の切れ目で改行する (1 文 1 行)。**
-  一語の修正が段落全体の再整形の diff にならない
+- **Do not append new sections at the end; insert them near related sections.**
+  Additions at the end always conflict over the same lines, even when their contents are unrelated
+- **Do not wrap sentences at a column width; break lines at the ends of sentences (one sentence per line).**
+  Changing one word then does not reflow the whole paragraph in the diff
 
-- **実行時に読まれるファイル (SKILL.md の本文・`references/`) からここを指さないこと。**
-  指してよいのは SKILL.md の frontmatter のコメントだけ。
-  本文から指すと、スキルを使うたびに設計記録まで読みに来て、実行が重くなる。
-  設計記録は直す人向けで、実行時の指示ではない
-- **コードの覚書 (`MAINTAININGS/`) とは別物。**
-  あちらはこのリポジトリのコードの「なぜ」、こちらはスキルという道具の「なぜ」。
-  名前が似ているのは役割が同型だからで、参照規律も別
-  (`MAINTAININGS/` はガードレールファイル (スキルの `references/layout.md` が決める) からだけ。
-  ここはスキルの frontmatter からだけ)
+And two about what this place is.
+
+- **Do not point here from files read at run time (the body of SKILL.md, `references/`).**
+  Only comments in SKILL.md's frontmatter may point here.
+  A pointer from the body makes every use of the skill read the design record too, and slows it down.
+  Design records are for people who change the skill, not instructions for running it
+- **They are not the notes about the code (`MAINTAININGS/`).**
+  Those hold the "why" of this repository's code; these hold the "why" of a tool, the skill.
+  The names are alike because the roles are, but the reference discipline differs (`MAINTAININGS/` only from the guardrail
+  file, which the skill's `references/layout.md` decides; this place only from a skill's frontmatter)

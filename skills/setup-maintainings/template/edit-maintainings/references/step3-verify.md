@@ -1,65 +1,70 @@
-# Step 3: 検査と後始末
+# Step 3: Check and clean up
 
-## 機械検査
+## Machine checks
 
-触った MAINTAININGS ディレクトリを渡して流す (複数可)。
+Run them on the MAINTAININGS directories you touched (more than one is fine).
 
 ```bash
-# リポジトリのルートで実行
-.claude/skills/edit-maintainings/references/maintainings-checks.sh <MAINTAININGS のパス>
+# Run at the repository's root
+.claude/skills/edit-maintainings/references/maintainings-checks.sh <path to MAINTAININGS>
 ```
 
-検査するのは 8 つ。
-README の一覧と実ファイルの突き合わせ / 切れたリンク / 切れた引用参照 / アンカー形式のリンク (規約外) / 「まだ決まっていないこと」(英語では「Not yet decided」) が最後の節か / 300 行以上のファイルの行数 / リポジトリ直下の CLAUDE.md が 100 行以上のときの行数 / ガードレールファイル (`references/layout.md` の「ガードレールファイル」) からの切れたポインタ。
-行数の 2 つは合否ではなく、畳む候補の報告。
+There are eight checks.
+The list in README against the actual files / broken links / broken quoted references / anchor links (not allowed) /
+whether the section for open items comes last / files with 300 lines or more / the length of CLAUDE.md at the
+repository's root when it has 100 lines or more / broken pointers from the guardrail file (`references/layout.md`,
+"Guardrail file").
+The two about length are not failures; they report candidates for condensing.
 
-出力の読み方:
+Reading the output:
 
-- `=== <dir> ===` の下に何も無ければ指摘なし
-- **`=== ` が 1 つも無ければ検査が走っていない**
-- 指摘が出たら直して流し直す。直せない事情があるなら、黙って残さず報告に書く
+- Nothing under `=== <dir> ===` means no findings
+- **If there is no `=== ` at all, the checks did not run**
+- Fix the findings and run it again. If something cannot be fixed, do not leave it silently; write it in the report
 
-## 見出しを改名・移動したら
+## After renaming or moving a heading
 
-参照元を洗って一緒に直す。
-相互参照は文字列の一致で引く形なので、改名で黙って切れる。
-ガードレールファイル (`references/layout.md` の「ガードレールファイル」) からも見出し名で指されている。
+Find the references and fix them too.
+Cross-references are matched by string, so a rename breaks them silently.
+The guardrail file (`references/layout.md`, "Guardrail file") also refers to headings by name.
 
 ```bash
-# リポジトリのルートで実行 (rg が無い環境なら grep -rF '「旧見出し」' . で代用)
-rg -F '「旧見出し」'
-rg -F '"Old heading"'   # 英語で書いた覚書なら
+# Run at the repository's root (without rg, use grep -rF '...' . instead)
+rg -F '"Old heading"'      # notes in English
+rg -F '「旧見出し」'         # notes in Japanese
 ```
 
-機械検査が見るのはディレクトリの中とガードレールファイルだけなので、それ以外 (他のディレクトリの CLAUDE.md など) からの参照はこの検索だけが網になる。
+The machine checks look only inside the directory and at the guardrail file, so for references from anywhere else
+(CLAUDE.md in other directories, etc.) this search is the only net.
 
-## 既存の文書から移したら
+## After moving text from an existing document
 
-README や CLAUDE.md から段落を移したら、落としたものが無いか確かめる。
-移す作業は量が多く、読み直しだけでは 1 行の脱落に気付けない。
-消した行に現れる識別子 (バッククォートで囲んだ語) が、移した後の文書のどこかに残っているかを突き合わせる。
-HEAD との差分から取るので、移す前の写しは要らない。
+After moving paragraphs from README or CLAUDE.md, check that nothing was dropped.
+There is a lot to move, and rereading alone does not catch a single missing line.
+Check that every identifier in the removed lines (words in backquotes) still appears somewhere in the documents.
+It is taken from the diff against HEAD, so no copy from before the move is needed.
 
 ```bash
-# リポジトリのルートで実行。<移し元> は README.md や CLAUDE.md (複数可)
+# Run at the repository's root. <source> is README.md, CLAUDE.md, etc. (more than one is fine)
 S=$(mktemp -d)
-git diff -U0 HEAD -- <移し元> | grep '^-' | grep -v '^---' | grep -oE '`[^`]+`' | sort -u > "$S/before"
-cat <移し元> <MAINTAININGS のパス>/*.md > "$S/after"
-while IFS= read -r t; do grep -qF -- "$t" "$S/after" || printf '残っていない: %s\n' "$t"; done < "$S/before"
+git diff -U0 HEAD -- <source> | grep '^-' | grep -v '^---' | grep -oE '`[^`]+`' | sort -u > "$S/before"
+cat <source> <path to MAINTAININGS>/*.md > "$S/after"
+while IFS= read -r t; do grep -qF -- "$t" "$S/after" || printf 'missing: %s\n' "$t"; done < "$S/before"
 ```
 
-- 出たものは、移し忘れか、古くなって意図して消したものかを見分ける。意図して消したものは報告に書く
-- 見るのは識別子だけ。地の文の脱落は拾えないので、移した節は読み直す
-- ガードレールファイルに置いたポインタは、機械検査の 8 が照合する
+- For each one printed, tell whether it was forgotten or removed on purpose because it was out of date.
+  Write the ones removed on purpose in the report
+- This looks only at identifiers. It does not catch dropped prose, so reread the sections you moved
+- Pointers placed in the guardrail file are matched by check 8
 
-## 参照規律と覚書のコミット
+## Reference discipline and committing notes
 
-どこから覚書を指してよいか・それを何で止めるか・書いた覚書をどうコミットするかは、構成で違う。
-`references/layout.md` の「参照規律」と「覚書のコミット」に従う。
-止める仕組みが無ければ、同じファイルの「参照規律の仕組みを用意する」で用意する。
-このスキルの検査では参照規律を見ない (テストやフックと二重にしない)。
+Where the notes may be referred to, what enforces it, and how to commit the notes depend on the layout.
+Follow "Reference discipline" and "Committing notes" in `references/layout.md`.
+If nothing enforces it yet, set it up with "Setting up enforcement" in the same file.
+This skill's checks do not look at it (so as not to duplicate the test or the hook).
 
-## 報告
+## Report
 
-書いた場所 (ファイルと節) と内容の要約、検査の結果を報告する。
-検査で見られない規則 (節の自己完結・検索キー・症状) は自分で読み直して確かめる。
+Report where you wrote (file and section), a summary, and the result of the checks.
+Reread to confirm the rules the checks cannot see (self-contained sections, search keys, symptoms).

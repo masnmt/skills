@@ -1,57 +1,59 @@
 ---
 name: edit-maintainings
-description: MAINTAININGS/ に記録を書き足す・整理する。作業で得た「なぜ」「消さないことの注意」「見送った案」「まだ決まっていないこと」を残すとき、MAINTAININGS のファイルを新設・改名・移動するとき、まだ無い場所に MAINTAININGS/ を立ち上げるときに使う。「この知見を残しておいて」「覚書に書いて」「経緯を記録して」「今回の罠をドキュメントにして」のように MAINTAININGS と名指しされない依頼でも、コードの保守の「なぜ」を残すなら使う。読むだけのときには使わない。
+description: Add to or tidy the records in MAINTAININGS/. Use when recording something learned from the work - a "why", a caution against removing something, a rejected idea, an open question - when creating, renaming, or moving a MAINTAININGS file, or when starting MAINTAININGS/ in a place that has none. Also use for requests that do not name MAINTAININGS but want the "why" behind the code kept for maintenance, such as "write down what we learned", "record why we did this", "put this pitfall in the notes", 「この知見を残しておいて」「覚書に書いて」「経緯を記録して」「今回の罠をドキュメントにして」. Do not use for only reading them.
 allowed-tools: ["Bash", "Read", "Edit", "Write"]
-# 一言でいうと「コードの覚書 (MAINTAININGS/) の書き方と機械検査」のスキル。
+# In one line: how to write the notes about the code (MAINTAININGS/), and their machine checks.
 #
-# 検査は Bash (references/maintainings-checks.sh)、対象と references/ を Read、修正に Edit。
-# Write は新ドメインのファイル新設と、新アプリでの MAINTAININGS/ 立ち上げに要る。
+# The checks run in Bash (references/maintainings-checks.sh), the notes and references/ are read with
+# Read, and fixes use Edit. Write is needed to create a file for a new area and to start MAINTAININGS/.
 #
-# **model と effort を書かないこと。** このスキルは長い作業セッションの途中や締めで呼ぶので、
-# セッションと違う model への切替はプロンプトキャッシュを無効化し、呼んだターンと
-# セッションの model へ戻る次のターンの 2 回、会話の履歴全体が読み直される。
-# 単価の差よりこの再処理の方が高くつく。effort だけでも無効化するモデルがある。
+# **Do not set model or effort.** This skill is called in the middle or at the end of long working
+# sessions. Switching to a model other than the session's invalidates the prompt cache, and the whole
+# conversation is reread twice: on the invoking turn and on the next turn, back on the session's model.
+# That costs more than the price difference. Some models also invalidate the cache on an effort change.
 #
-# **disable-model-invocation を付けないこと。** 作業の流れで Claude が MAINTAININGS を
-# 書こうとした瞬間に自動で発火してほしいスキルで、手動起動に限ると規則を知らないまま
-# 素で書かれる。
+# **Do not add disable-model-invocation.** This skill should fire on its own the moment Claude is about
+# to write to MAINTAININGS while working. Limited to manual calls, notes get written without the rules.
 #
-# このファイルを直すときは ../MAINTAINING/edit-maintainings.md を読むこと。設計の判断と
-# 個々の規則の根拠が書いてある。実行時には読まれない。直したら、判断と根拠を同じファイルに
-# 書き足すこと (誤検知・見送った案・後戻りの条件を含む)。
+# Before changing this file, read ../MAINTAINING/edit-maintainings.md. It holds the design decisions and
+# the grounds for each rule, and is not read at run time. After changing it, add the decision and its
+# grounds to the same file (including false positives, rejected ideas, and conditions for going back).
 ---
 
-# MAINTAININGS の記録
+# Recording in MAINTAININGS
 
-作業で得た「なぜ」を `MAINTAININGS/` に書き足す・整理するときに使う。
-読むだけのとき (消す前の確認など) には使わない。
+Use this to add the "why" learned from the work to `MAINTAININGS/`, or to tidy it.
+Do not use it for only reading the notes (checking before removing something, etc.).
 
-引数が指定されていたら、その回の指示として扱う。
+If arguments are given, treat them as instructions for this run.
 
-## 進め方
+**Write questions and reports in the conversation language.** The language of the notes is set in
+"Language" in `references/step2-write.md`, whatever language the conversation is in.
 
-**このファイルには順番しか書いていない。手順は `references/` にある。**
+## Steps
 
-| Step | やること | 読むもの |
+**This file has only the order. The procedures are in `references/`.**
+
+| Step | What to do | What to read |
 |---|---|---|
-| 1 | 書く場所を決める (書くものかの関門・ファイルの選択) | `references/step1-target.md` |
-| 2 | 書く (主な読み手が AI agent であることを前提にした規則) | `references/step2-write.md` |
-| 3 | 機械検査を流し、参照の後始末をして報告する | `references/step3-verify.md` |
+| 1 | Decide where to write (whether it belongs in the notes, and which file) | `references/step1-target.md` |
+| 2 | Write (rules that assume the main reader is an AI agent) | `references/step2-write.md` |
+| 3 | Run the machine checks, clean up references, and report | `references/step3-verify.md` |
 
-**Step 1 の前に `references/layout.md` を読む。**
-覚書の持ち方 (構成) で変わる決まり — ガードレールを置くファイル・参照規律の止め方・
-覚書のコミットの仕方 — はそこにだけ書いてある。
-layout.md に「書く前にやること」の節があれば、それを行ってから Step 1 に進む (構成によって違う)。
+**Read `references/layout.md` before Step 1.**
+The rules that depend on how the notes are kept (the layout) are only there: which file holds the guardrail, how
+references to the notes are restricted, and how notes are committed.
+If layout.md has a "Before writing" section, do it before going to Step 1 (it depends on the layout).
 
-対象の場所に `MAINTAININGS/` がまだ無ければ、Step 1 の前に
-`references/new-app-template.md` を読んで立ち上げる。
+If there is no `MAINTAININGS/` in the target place yet, read `references/new-app-template.md` and start it before
+Step 1.
 
-**その Step に入る前に必ず読むこと。読まずに一般知識で進めないこと。**
-行き先の振り分け・参照の書式・検査の通し方は、このリポジトリの決まりで
-一般知識からは出てこない。飛ばしても表面上は書けてしまうので、黙って壊れる。
+**Always read a step's document before entering that step. Do not go on from general knowledge.**
+Where each thing goes, the form of references, and how to pass the checks are this repository's rules and cannot
+be guessed. Skipping them still produces something that looks fine, so it breaks silently.
 
-## スキル自身への指摘
+## Feedback on the skill itself
 
-**この実行で詰まったところがあれば、報告の最後に出す (途中で止まったときも)。**
-無ければ何も出さない。書くことを探さない。
-出すときは `references/self-feedback.md` を読み、その書式で出す。
+**If anything got stuck in this run, report it at the end of the report (also when it stopped midway).**
+If there is nothing, print nothing. Do not go looking for something to write.
+When reporting, read `references/self-feedback.md` and use its format.

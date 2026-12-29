@@ -1,293 +1,298 @@
-# edit-maintainings の設計判断
+# Design decisions of edit-maintainings
 
-スキル本体 (`../edit-maintainings/`) の設計記録。
-この置き場の決まり (直す前に読み、直したら書き足す・実行時のファイルから指さない) は
-[`README.md`](README.md)。
+The design record of the skill itself (`../edit-maintainings/`).
+The rules of this place (read before changing, add afterwards, never point here from files read at run time) are in
+[`README.md`](README.md).
 
-## @GENERATED_DATE@ に雛形から展開した (雛形の版 @GENERATED_VERSION@)
+## Deployed from the template on @GENERATED_DATE@ (template version @GENERATED_VERSION@)
 
-setup-maintainings スキル (`/setup-maintainings`) で展開した。
-構成 (通常かレイヤーか) は `../edit-maintainings/references/layout.md` の 1 行目にある。
-構成は展開時に選び、以降は変えない。
-リポジトリへの adapt はここで独立に行う。一方で雛形側の改良は、同スキルを
-再び呼ぶと `../edit-maintainings/_version-<版>/` に届き、中の `UPDATE.md` の手順で
-取り込む (機械的な上書きはされない)。取り込んだ版は `../edit-maintainings/VERSION`
-にあり、取り込みの記録はこの節に追記する。
-設計の原型は別のリポジトリで 2026-09-27 に作ったもの。
+Deployed with the setup-maintainings skill (`/setup-maintainings`).
+The layout (standard or layered) is on the first line of `../edit-maintainings/references/layout.md`.
+It is chosen at deployment and does not change afterwards.
+Adapting to the repository happens here, independently. Improvements to the template arrive in
+`../edit-maintainings/_version-<version>/` when the same skill is called again, and are taken in by following the
+`UPDATE.md` inside (they are never overwritten mechanically). The version taken in is in
+`../edit-maintainings/VERSION`, and the record of taking it in is added to this section.
+The original design was made in another repository on 2026-09-27.
 
-### 展開後にこのリポジトリへ合わせるもの (済んだら消す)
+### To adapt to this repository after deploying (delete when done)
 
-- [ ] ガードレールファイルにガードレールを足す
-      (`../edit-maintainings/references/new-app-template.md` の 2。どのファイルかは構成で違う)
-- [ ] `MAINTAININGS/` の置き場所を決め、無ければ new-app-template.md の手順で立ち上げる
-- [ ] 参照規律の仕組みを用意する (new-app-template.md の 3)
-- [ ] 検査スクリプトが前提にする規約 (引用は `](file.md) の「…」` か `](file.md), "…"` の形・
-      宿題の節名は「まだ決まっていないこと」か「Not yet decided」) がこのリポジトリの書き方と合っているか確かめる。
-      変えるならスクリプトと step2 / step3 を揃えて直す
-- [ ] `../edit-maintainings/references/layout.md` に「展開した後にやること」の節があれば、
-      最後にそれを実施する (構成によって違う。このチェックリストを消してからコミットする手順がある)
+- [ ] Add the guardrail to the guardrail file
+      (section 2 of `../edit-maintainings/references/new-app-template.md`; which file depends on the layout)
+- [ ] Decide where `MAINTAININGS/` goes, and start it with new-app-template.md if there is none
+- [ ] Set up enforcement of the reference discipline (section 3 of new-app-template.md)
+- [ ] Check that the conventions the check script assumes (references in the form `](file.md), "..."` or
+      `](file.md) の「…」`, and a section for open items named "Not yet decided" or 「まだ決まっていないこと」) match how
+      this repository writes. To change them, change the script and step2 / step3 together
+- [ ] If `../edit-maintainings/references/layout.md` has an "After deploying" section, do it last
+      (it depends on the layout; one of its steps is to delete this checklist before committing)
 
-## 雛形が持ち込む設計判断
+## Design decisions the template brings
 
-原型リポジトリでの判断。変えるときは、ここに理由ごと上書きする。
+Decisions from the original repository. When changing one, overwrite it here with the reason.
 
-- **主な読み手は AI agent。** step2 の規則 (節の自己完結・検索キーの原文埋め込み・症状の併記) は
-  この前提から来ている。agent は通読せず、rg で当たった節しか読まない
-- **CLAUDE.md との分業。** スキルは呼ばれないと効かない。常時効かせたいガードレール
-  (「消す前に読め」「参照は CLAUDE.md だけ」) は CLAUDE.md に置き、書き手の手順だけを
-  スキルに置く。ガードレールをスキルへ移すと、一番守ってほしい「何も知らずに設定を
-  消そうとする瞬間」に発火しない
-- **最強の網はテスト** (参照規律)。スキルの検査はテストが見ないもの (一覧の突き合わせ・
-  リンク・引用・節の順) だけを見る。テストと重複させないこと
-- **構成は展開時に選ぶ (1.5.0)。** 公開 repo でも覚書をチームで共有したい、という要件から
-  レイヤー構成を足した。公開していなくても、既存のリポジトリを汚したくない (覚書のファイルや
-  コミットを足したくない・足せない) ならレイヤー構成が向く (1.7.0 で書き足した)。
-  覚書をコードと同じ履歴に入れてよい repo は通常構成のままでよい。
-  レイヤー構成の文書の「公開側」は、覚書を重ねる元のリポジトリのことで、公開していなくても同じ呼び方をする
-- **雛形は setup-maintainings スキルで配る (1.6.0)。** 展開と更新の入口を
-  `/setup-maintainings` の 1 つにした。以前は展開スクリプトを手で流し、出た指示を
-  Claude Code に貼り付けていた。スキルは利用者のホームに入れ (`npx skills add … -g`)、
-  リポジトリには展開したもの (このスキル) だけを置く
-- **実行の最後にスキル自身への指摘を出す (1.7.0)。** 摩擦は使った実行にしか見えず、
-  その場で言わないと次の実行で同じところで詰まる。宛先は雛形の管理者のフォームで、
-  雛形に返すかどうかは管理者が決める (指摘のついでにスキルのファイルを直させない)。
-  書式は `references/self-feedback.md` に分け、SKILL.md には出すかどうかの決まりだけを置いた。
-  覚書を書くたびに読まれるスキルで、指摘の無い実行がほとんどだから。
-  このリポジトリで手を入れたところ (adapt) が原因と分かっているものは出させない — 雛形の管理者には直せない。
-  リポジトリと利用者を特定できるものは、公開範囲に関わらず書かせない (指摘はリポジトリの外へ出る)。
-  文面の指示だけでは、エラー文に混ざった絶対パスやブランチ名のような、固有名と気付きにくいものが残る。
-  そのため出す前に `references/feedback-check.sh` で下書きを検査させる。
-  検査は拾うだけで書き換えない — 伏せ方は文脈で決まり、外の人が読んでも特定できないもの (`http://localhost` など) は残してよいから。
-  ただし拾った秘密らしい値は、出力では値を伏せる (1.9.0)。値をもう一度画面と会話に写さないためで、どこを伏せるかは行番号と名前で分かる。
-  1 件を 3 段落 (直す先 / 起きたこと / 直し方) にしたのは、起きたことと直し方が 1 行に収まらないことが多いから
-- **公開範囲で、覚書に書いてよい語が変わる (1.6.0)。** 公開しているリポジトリでは覚書にも
-  固有用語 (顧客・取引先・社内のプロジェクトやホストの名前・人名など) を書かず、一般用語に置き換える。
-  公開していなければ、検索キーとしての原文を優先してそのまま書く。
-  構成とは別の軸で、覚書を private repo に持つレイヤー構成でも、公開リポジトリなら固有用語を避ける。
-  展開時に利用者に聞き、展開スクリプトの `--public` / `--private` で step2 の「書かないもの」に
-  `disclosure/` の該当する段落を入れる。GitHub などの設定から自動で判定しないのは、
-  「公開する予定がある」のような、まだ設定に出ていない事情を拾えないから。
-  段落を Claude に書かせず展開スクリプトで入れるのは、
-  入れ忘れると規則ごと無くなり、どの検査にも掛からないから。
-  公開範囲は後から変わりうるので、出自の記録には焼き込まず、step2 の段落 1 か所だけに置く。
-  秘密 (パスワード・トークン・秘密鍵) は公開範囲に関わらず書かない
-- **構成で変わる決まりは `references/layout.md` の 1 ファイルに閉じ込める (1.5.0)。**
-  雛形には通常構成の版を置き、レイヤー構成では展開時に `layer/layout.md` で置き換える。
-  本文に「レイヤー構成なら」の分岐を書くと、実行のたびに両方を読ませて構成を判断させることになる。
-  展開後の adapt で読み替える形は、repo ごとに書き換えが揃わず、雛形の更新のたびに adapt とぶつかる。
-  変わるのは「覚書を指してよいファイル」「参照規律の止め方」「覚書のコミット」の 3 つで、
-  「規則は CLAUDE.md に書く」は構成によらない。展開後・更新後にやることも構成で違うので
-  layout.md の節に置き、チェックリストと UPDATE.md は「節があれば行う」と指すだけにした。
-  更新の受け箱 (`_version-<版>/`) のスキル一式も展開先と同じ構成の形で置き、取り込む側に
-  構成を判定させない。構成の目印は layout.md の 1 行目と、展開スクリプトが見る覚書レイヤーの
-  git dir の有無の 2 つ (出自の記録には構成を焼き込まない)
-- **展開後のチェックリストには、最初のコミットまでにすることだけを置く (1.8.0)。**
-  チェックリストはこのファイルの中にあり、レイヤー構成では覚書レイヤーの持ち物なので、
-  最初のコミットに入る。以前は layout.md の「展開した後にやること」が最初のコミット → push の順で、
-  項目を残したままコミットするか、push の後に消してもう一度コミットと push をするかになった。
-  そこで remote を足す → チェックリストを消す → 最初のコミットの順にし、push とチームへの案内は
-  チェックリストから外して、展開の報告で利用者に残す作業として挙げるようにした。
-  チェックリストでも、その節を指す項目を最後に置いた
-- **書く前に覚書レイヤーを remote に揃える (1.8.0)。** 覚書レイヤーは公開側と別の repo なので、
-  公開側を pull しても揃わない。覚書が別の環境から push されていると、遅れたまま古いガードレールと
-  覚書を読んで判断し、remote に既にある修正を重ねて書き、`git mt push` が non-fast-forward で
-  拒まれて初めて気付く (展開した実行で起きた)。構成で変わる手順なので、layout.md の
-  「書く前にやること」に置き、SKILL.md は「節があれば行う」と指すだけにした。
-  未 push のコミットと未コミットの書きかけがあっても揃えられるよう `pull --rebase --autostash` にした。
-  fetch できないときは止めずに報告させる — 覚書を書けなくなる方が害が大きい
-- **レイヤーは「1 つの作業ツリーを 2 つの git dir で分け持つ」形 (1.5.0)。**
-  dotfiles を bare repo で管理する手法と同じ。作業ツリーの中に置くのは、agent が rg で
-  当たる場所と、コードの隣の「一番近い MAINTAININGS」を保つため。入れ子の repo
-  (`MAINTAININGS/` 自体を別 repo にする) は 1 つのサブツリーしか持てず、ルートの
-  ガードレールファイルや各アプリの `MAINTAININGS/` を 1 つの repo で持てない
-- **覚書レイヤーの git dir は公開側の `.git/` の中 (`.git/layers/maintainings.git`)。**
-  作業ツリーに出ないので exclude が要らず、`git clean` にも消されず、clone を消せば一緒に消える。
-  場所を知っているのは `layer/attach.sh` だけで、展開スクリプトは `attach.sh --layer-dir` で引く
-  (場所を変えたときに展開スクリプトだけが追随せず、構成を黙って誤判定するのを防ぐ)
-- **worktree の覚書レイヤーは `.git/layers/worktrees/<名前>.git` (1.5.0)。** worktree の git dir
-  (`.git/worktrees/<名前>/`) の下に置くと、`git worktree remove` が push していない覚書ごと消す。
-  覚書は公開側から ignore されて見えるので worktree がきれいに見え、`--force` も要らない (実測)。
-  worktree の位置は絶対パスで持つので、`attach.sh` は揃え直しのたびに `core.worktree` を入れ直す
-  (`git worktree move` の後は `--init` で直る)
-- **構成は repo の性質として判定する (1.5.0)。** 作業ツリーごとに見ると、覚書レイヤーが重なって
-  いない worktree で展開スクリプトが通常構成で展開し (公開側の `info/exclude` は共有なので、
-  置いたものはどちらの持ち物でもなくなる)、`--layer` ならチームと別の空の覚書レイヤーを作る (実測)。
-  `attach.sh --repo-layered` が repo のどこかに覚書レイヤーがあるかを答え、展開スクリプトと
-  `attach.sh --init` はその場合に止まって attach の手順を案内する。
-  公開側の clone に覚書レイヤーがまだ無いメンバーは、手元に手がかりが無いので見分けられない
-  (公開側には目印を置けない)。手順として、メンバーは展開スクリプトではなく attach を使う
-- **持ち物の一覧は `layer/attach.sh` に 1 つだけ (1.5.0)。** 公開側の `info/exclude` に書く形で持ち、
-  覚書レイヤー側の exclude (`*` / `!*/` / `!**/MAINTAININGS/**` …) と、覚書レイヤーのフックが読む
-  `info/owned` はそこから作る。
-  覚書レイヤー側をこの形にしてあるので、どの深さに `MAINTAININGS/` を新設しても未追跡として出る (実測)
-- **覚書レイヤーにも pre-commit フックを入れる (1.5.0)。** 公開側の `.gitignore` の否定パターン
-  (`!.env.example`、`storage/*/.gitignore` の `!.gitignore` など) は、覚書レイヤーの `info/exclude` の
-  `*` より強い (作業ツリーの中の `.gitignore` は `info/exclude` に勝つ)。公開側の追跡ファイルが
-  覚書レイヤーから未追跡に見え、`git mt add .` で入ってしまう (実測)。git には作業ツリーの
-  `.gitignore` を読ませない設定が無く、exclude の側では防げないので、覚書レイヤーのフックが
-  持ち物の一覧 (`info/owned`) に当たらないパスのコミットを止める。公開側のフックと対になる形。
-  `git mt status` に見えてしまうことは覚書レイヤーの側では消せないので、`attach.sh` が警告で知らせる
-  (`info/exclude` に `*` があっても、`git mt check-ignore -v --no-index` は公開側の否定パターンの行を返す。実測)。
-  否定パターンが公開側の追跡済みのファイルを戻すためだけにあるなら、公開側でその行を消せば出なくなる。
-  git は追跡済みのファイルを ignore しないので、追跡は続き、ディレクトリの中身も無視されたまま
-  (実測。同じものを新しく足すときは `git add -f` が要る)。警告と `references/layout.md` の
-  「覚書のコミット」でそう案内する (1.8.0)。公開側のコミットになり、外から取り込んだ資産の文書が
-  その行を書くよう求めていることもあるので、消すかは利用者に聞かせる
-- **フックの写しが古くなったら知らせるだけ (1.5.0)。** 写しは `git mt pull` では入れ替わらない。
-  フックが作業ツリーの版と自分を比べ、違えばコミットのたびに注意を出す。勝手に入れ替えない —
-  フックが自分を書き換えるのは、何が走るかを読み手から見えにくくする。止めもしない (古い写しでも網になる)
-- **レイヤー構成のガードレールファイルは `.claude/rules/maintainings.md` (1.5.0)。**
-  `CLAUDE.local.md` は個人用の未追跡ファイルという位置付けで、メンバーが自分のものを
-  持っていると覚書レイヤーの checkout と上書きし合う。公開側の CLAUDE.md は、ポインタを
-  書いた時点で覚書の存在が漏れる。`.claude/rules/` は Claude Code がプロジェクトの指示として
-  読み込む (2.1.332 のバイナリの文字列で確認)
-- **rg の再包含は `.rgignore` (1.5.0)。** `info/exclude` で外した覚書は、ルートからの `rg` に
-  検索されなくなり (実測)、「agent は rg で当たった節を読む」前提が崩れる。`.rgignore` の
-  `!MAINTAININGS/` で戻る (実測)。`.ignore` にしないのは、公開側が `.ignore` を持っている
-  ことがあるから (1 つのパスを両方のレイヤーで持てない)。fd は `.rgignore` を読まないので
-  (実測)、fd では覚書が出ない
-- **レイヤー構成の参照規律は「0 件」(1.5.0)。** 公開側の追跡ファイルのパスにも中身にも
-  `maintainings` (大文字小文字を問わない) が 1 つも無いこと。テストは探す文字列を持つので
-  公開側に置けず、pre-commit フックで止める。許可リストが空なので、変更分ではなく
-  index 全体を見る (既存の違反も見つかる)。
-  持ち物はどれもパスか中身にこの語を含むので、フックは持ち物の一覧を持たずに語だけで
-  見る — 一覧を写すと `attach.sh` との同期を手で保つことになる。この性質は持ち物を足すときに
-  保つ。`attach.sh` も重ねる前に同じフックを `--worktree` で流し、持ち物の追跡 (移行) と
-  既存の言及をまとめて止める。
-  フックは作業ツリーのファイルへの symlink ではなく写しにしてある — 覚書が重なっていない
-  worktree では作業ツリーにファイルが無く、symlink だと何も見ずに通る
-- **検査 8 は構成を判定しない (1.5.0)。** 隣の CLAUDE.md と、リポジトリ直下の
-  `.claude/rules/*.md` のうち、あるものを全部見る。どちらも Claude Code が指示として読む場所で、
-  ガードレールファイルの名前 (`maintainings.md`) はスクリプトに書かない。構成の判定や名前を
-  スクリプトに持たせると、構成の知識が `references/layout.md` の外に増える
-- **チームメンバーの導入は `layer/attach.sh` 1 本 (1.5.0)。** 展開スクリプトも `--init` で
-  同じものを呼ぶ (実装を 1 つにする)。メンバーは展開スクリプトを持たない前提なので、
-  覚書レイヤーに同梱する。覚書 repo の clone から流す形にしたのは、スクリプトの入手と
-  覚書の取り出し元を 1 回の clone で済ませるため
-- **model / effort を書かない。** 作業セッションの途中で呼ぶスキルなので、セッションと違う
-  model への切替はプロンプトキャッシュを無効化し、呼んだターンと戻る次のターンの 2 回、
-  会話の履歴全体が読み直される。単価の差よりこの再処理の方が高くつく。
-  **後戻りの条件**: 短い専用セッションで呼ぶ運用に変わったら、固定は再び割に合う
-- **disable-model-invocation を付けない。** 作業の流れで Claude 自身が「記録を書こう」と
-  なった瞬間に発火してほしい
-- **description には MAINTAININGS と名指ししない口語の依頼も書く。**
-  「知見を残して」「覚書に書いて」のような発話が実際の入口で、名指しの語だけだと
-  該当場面で発火しない (スキルは undertrigger する側に倒れる)
-- **Write を許可。** 新ドメインのファイル新設と MAINTAININGS/ の立ち上げが仕事に含まれる
-- **検査は rg を使わず grep だけ。** 名指しのディレクトリしか見ないので .gitignore の配慮が
-  不要で、環境に rg が無くても動く
-- **検査スクリプトは GNU 拡張も避ける。** 展開先には macOS もありうる。`find -printf` は
-  BSD find に無いので glob で列挙し、ロケールは `C.UTF-8` 決め打ちにせず使える UTF-8 の
-  名前を探して固定する
-- **引用の照合は「見出しにあるか」ではなく「指す先のファイルのどこかにあるか」。**
-  原型リポジトリで見出し限定にしたら、宿題の項目や本文への生きた引用が誤検知になった (実測)。
-  守りたい不変条件は「引用した文字列が指す先で rg に当たること」の方
-- **『』→「」の正規化。** 引用の中の引用は『』に変わる規約なので、正規化しないと
-  入れ子の生きた参照が誤検知になる (原型リポジトリで実測)
-- **日本語と英語の書式を、言語を判定せずにいつも両方見る (1.10.0)。**
-  日本語の形 (`](file.md) の「…」`・「まだ決まっていないこと」) しか見なかった頃は、英語で書いた覚書の切れた参照と
-  節の順の誤りが 1 つも出ず、検査が通ったのと見分けが付かなかった (実測)。
-  言語を設定で選ばせると、設定と違う言語で書いた参照で同じことが起きる。
-  英語の形を `](file.md), "…"` にしたのは、英語の文の中で自然に読めて、正規表現で確実に拾えるから。
-  見出しの中の `"` は、日本語の『』のような置き換えを決めず、含まない部分だけを写させる
-  (照合は部分の一致。`'` への置き換えは、アポストロフィと区別できない)
-- **自分のファイルを指す参照は、参照そのものを除いてから照合する (1.10.0)。** 以前は、見出しが
-  無くなっていても、引用した文字列が参照の行自身に当たり、切れていても出なかった (実測)。
-  除くのは、同じ引用を持つリンクの形だけ。地の文で同じ語を「」に入れて書いてあれば、今も当たって通る
-  (本文の一節の引用を許しているので、見出しだけに絞れない)
-- **アンカー形式のリンク (`](file.md#…)`) は検査が形式ごと弾く。** 日本語見出しの
-  アンカーは処理系ごとに揺れ、切れてもリンク検査 (`#` を除外している) にも引用検査にも
-  掛からず素通りする。照合できない形式を許すと、そこだけ網の外になる
-- **README の一覧は最初のコードフェンスだけを読む。** 後続のフェンスに .md の字面が出ても
-  一覧と誤認しない
-- **検査 2〜4 はコードの中を見ない (1.8.0)。** コードの中のリンクの形は書式の説明や例で、参照ではない。
-  以前は拾っていて、new-app-template.md の骨格をそのまま写した README.md の
-  「リンクの形 (`[<領域>.md](<領域>.md)`) で書く」が、立ち上げた直後から切れたリンクとして出た
-  (展開した実行で起きた。骨格の例も `[README.md](README.md)` に変えた)。
-  外すのはコードフェンスの中と、`](` を含むコードスパンだけ。スパンを全部外すと、
-  コードスパンを含む見出しを引用した参照 (「`--force` の扱い」など) の照合が崩れる。
-  スパンの対は開きと同じ数のバッククォートで閉じる形で取る (CommonMark と同じ)。
-  正規表現 1 つで外すと、閉じのバッククォートを次のスパンの開きと取り違え、本物のリンクまで消す
+- **The main reader is an AI agent.** The rules in step2 (self-contained sections, search keys verbatim in the text,
+  symptoms written alongside) come from this premise. Agents do not read straight through; they read only the sections
+  that rg finds
+- **Division of work with CLAUDE.md.** A skill has no effect unless it is called. Guardrails that should always apply
+  ("read before removing", "refer to the notes only from CLAUDE.md") go in CLAUDE.md, and only the writer's procedure goes
+  in the skill. Moving the guardrail into the skill means it does not fire at the moment it matters most: when someone who
+  knows nothing is about to delete a setting
+- **A test is the strongest net** (reference discipline). The skill's checks look only at what tests do not (the list,
+  links, quotations, the order of sections). Do not duplicate the test
+- **The layout is chosen at deployment (1.5.0).** The layered layout was added from the requirement that a public repo
+  should still be able to share notes within the team. It also suits a repository that is not public but should not be
+  touched (you do not want to, or cannot, add note files and commits) (added in 1.7.0).
+  A repo whose notes may be in the same history as the code can stay in the standard layout.
+  "Public side" in the documents of the layered layout means the original repository the notes are overlaid on; it is
+  called this even when it is not public
+- **The template is distributed with the setup-maintainings skill (1.6.0).** `/setup-maintainings` became the one entry for
+  deploying and updating. Before that, the deployment script was run by hand and its instructions were pasted into Claude
+  Code. That skill goes in the user's home (`npx skills add … -g`), and only what it deploys (this skill) goes in the
+  repository
+- **The end of a run reports feedback on the skill itself (1.7.0).** Friction is visible only to the run that hit it; unless
+  it is said then, the next run gets stuck in the same place. It goes to the form of the template's maintainer, who decides
+  whether to change the template (the skill's files are not edited along the way).
+  The format is split into `references/self-feedback.md`, and SKILL.md keeps only the rule for whether to report, because
+  the skill is read every time notes are written and most runs have no feedback.
+  What is known to come from this repository's own changes (adapt) is left out: the template's maintainer cannot fix it.
+  Anything that identifies the repository or the user is left out whatever the disclosure (feedback leaves the repository).
+  Instructions alone leave behind what is hard to recognize as a proper noun, such as an absolute path or a branch name
+  mixed into an error message, so the draft is checked with `references/feedback-check.sh` before it is shown.
+  The check only picks things up and does not rewrite: how to mask depends on the context, and what cannot identify anyone
+  when read by outsiders (`http://localhost`, etc.) may stay.
+  For values that look like secrets, though, the output masks the value (1.9.0), so that it is not copied to the screen and
+  the conversation once more; the line number and the name are enough to tell what to mask.
+  One item is three paragraphs (where to fix / what happened / how to fix) because what happened and how to fix often do not
+  fit on one line
+- **The disclosure changes which words may be written in the notes (1.6.0).** In a public repository, identifying terms
+  (names of customers, partners, internal projects and hosts, people, etc.) are not written in the notes either, and are
+  replaced with general ones. If it is not public, the original wording is kept because it serves as a search key.
+  This is a separate axis from the layout: even in the layered layout, which keeps the notes in a private repo, a public
+  repository avoids identifying terms.
+  The user is asked at deployment, and the deployment script's `--public` / `--private` puts the matching paragraph from
+  `disclosure/` into "What not to write" in step2. It is not determined from settings such as GitHub's, because that misses
+  circumstances not in the settings yet, such as "it will be made public".
+  The script inserts the paragraph rather than having Claude write it, because forgetting it would lose the whole rule and
+  no check would notice.
+  The disclosure can change later, so it is not burned into the record of origin; it is only in that one paragraph of step2.
+  Secrets (passwords, tokens, private keys) are never written, whatever the disclosure
+- **The instructions are in English only, and the language of the notes is chosen at deployment (1.11.0).** The skill's
+  instructions are read by an agent, so one language is enough, and two sets of the template would have to be kept in step on
+  every change. The notes, however, are read by the people of the repository. So only what goes into their documents exists
+  per language, in `notes-lang/`: the skeleton of `MAINTAININGS/README.md`, the guardrail text, and the rules that depend on
+  the language (the form of references and the name of the section for open items).
+  The deployment script inserts the chosen ones (`--notes-lang`), for the same reason as the disclosure: forgetting them
+  would go unnoticed. The language is proposed from the existing CLAUDE.md and README and confirmed by the user.
+  The pre-commit hooks print both languages, because the person committing sees their messages directly
+- **A translation is not taken in as an update (1.11.0).** A deployment made before 1.11.0 is in Japanese and keeps working.
+  Its files have been adapted, so replacing the wording would lose the adaptations, and the behavior is the same. So the
+  version was raised as MINOR, not MAJOR (MAJOR stops the update procedure at every deployment)
+- **Rules that change with the layout are confined to one file, `references/layout.md` (1.5.0).**
+  The template holds the version for the standard layout, and deploying the layered layout replaces it with
+  `layer/layout.md`. Branches such as "in the layered layout, ..." in the text would make every run read both and determine
+  the layout. Leaving it to adaptation after deployment gives a different rewrite per repo, and collides with the adaptation
+  on every template update.
+  Three things change: which file may point to the notes, how the reference discipline is enforced, and how notes are
+  committed. "Rules go in CLAUDE.md" does not depend on the layout. What to do after deploying and after updating also
+  depends on it, so those are sections of layout.md, and the checklist and UPDATE.md only say "if there is such a section, do it".
+  The skill placed in the inbox (`_version-<version>/`) is also in the same layout as the deployed one, so that whoever takes
+  it in does not have to determine the layout. The layout is marked in two places: the first line of layout.md, and whether
+  the notes layer's git dir exists, which the deployment script looks at (it is not burned into the record of origin)
+- **The checklist after deployment holds only what is done before the first commit (1.8.0).**
+  The checklist is inside this file, which the notes layer owns in the layered layout, so it goes into the first commit.
+  "After deploying" in layout.md used to be in the order first commit → push, so either the commit still had the items, or
+  deleting them after the push took another commit and push.
+  So the order became add the remote → delete the checklist → first commit, and pushing and telling the team were taken out of
+  the checklist and are listed in the deployment report as work left for the user.
+  In the checklist, too, the item that points to that section comes last
+- **Bring the notes layer up to date with its remote before writing (1.8.0).** The notes layer is a separate repo, so pulling
+  the public side does not update it. When notes have been pushed from another environment, writing while behind means deciding
+  from old guardrails and notes, repeating fixes the remote already has, and noticing only when `git mt push` is rejected as
+  non-fast-forward (it happened in a deployed run). The procedure depends on the layout, so it is in "Before writing" in
+  layout.md, and SKILL.md only says "if there is such a section, do it".
+  `pull --rebase --autostash` is used so that it works with unpushed commits and uncommitted drafts.
+  When fetching fails, it does not stop but reports it: not being able to write notes does more harm
+- **A layer means one working tree shared by two git dirs (1.5.0).**
+  It is the same technique as managing dotfiles with a bare repo. The notes are inside the working tree to keep them where an
+  agent's rg finds them, and to keep "the nearest MAINTAININGS" next to the code. A nested repo (making `MAINTAININGS/` itself
+  a separate repo) can hold only one subtree, so one repo could not hold the guardrail file at the root and each
+  application's `MAINTAININGS/`
+- **The notes layer's git dir is inside the public side's `.git/` (`.git/layers/maintainings.git`).**
+  It does not appear in the working tree, so it needs no exclude, `git clean` does not delete it, and it goes away with the clone.
+  Only `layer/attach.sh` knows the location, and the deployment script asks with `attach.sh --layer-dir`
+  (so that when the location changes, the deployment script is not left behind, silently misjudging the layout)
+- **A worktree's notes layer is `.git/layers/worktrees/<name>.git` (1.5.0).** Under the worktree's git dir
+  (`.git/worktrees/<name>/`), `git worktree remove` would delete it along with unpushed notes.
+  The public side sees the notes as ignored, so the worktree looks clean and not even `--force` is needed (measured).
+  The worktree's location is kept as an absolute path, so `attach.sh` sets `core.worktree` again every time it runs
+  (after `git worktree move`, `--init` fixes it)
+- **The layout is determined as a property of the repo (1.5.0).** Looking at each working tree, the deployment script would
+  deploy the standard layout in a worktree without the notes layer (the public side's `info/exclude` is shared, so neither
+  side would own what was placed), and with `--layer` would create an empty notes layer separate from the team's (measured).
+  `attach.sh --repo-layered` answers whether the notes layer exists anywhere in the repo, and in that case the deployment script
+  and `attach.sh --init` stop and point to the attach procedure.
+  A member whose clone of the public side has no notes layer yet has no clue at hand, so this cannot be told
+  (no trace can be left on the public side). As a procedure, members use attach, not the deployment script
+- **There is one list of owned files, in `layer/attach.sh` (1.5.0).** It is in the form written to the public side's
+  `info/exclude`, and the notes layer's exclude (`*` / `!*/` / `!**/MAINTAININGS/**` ...) and the `info/owned` its hook reads
+  are made from it.
+  In this form, a new `MAINTAININGS/` shows as untracked from the notes layer at any depth (measured)
+- **The notes layer has a pre-commit hook too (1.5.0).** Negated patterns in the public side's `.gitignore`
+  (`!.env.example`, `!.gitignore` in `storage/*/.gitignore`, etc.) are stronger than `*` in the notes layer's `info/exclude`
+  (a `.gitignore` in the working tree beats `info/exclude`). Files tracked on the public side look untracked from the notes
+  layer, and `git mt add .` takes them in (measured). Git has no setting to ignore the `.gitignore` files in the working tree,
+  and excludes cannot prevent it, so the notes layer's hook stops commits of paths not in the list of owned files
+  (`info/owned`). It is the counterpart of the public side's hook.
+  The notes layer cannot stop them from showing in `git mt status`, so `attach.sh` prints a note
+  (even with `*` in `info/exclude`, `git mt check-ignore -v --no-index` returns the line of the public side's negated pattern; measured).
+  If the negated pattern is there only to bring back a file the public side already tracks, deleting that line on the public
+  side makes it disappear. Git does not ignore tracked files, so it stays tracked, and the contents of the directory stay ignored
+  (measured; adding the same thing anew needs `git add -f`). The note and "Committing notes" in `references/layout.md` say so
+  (1.8.0). It becomes a commit on the public side, and the documentation of an imported asset may ask for that line, so the user
+  is asked whether to delete it
+- **When a hook's copy is out of date, only say so (1.5.0).** `git mt pull` does not replace the copies.
+  The hook compares itself with the version in the working tree and prints a note on every commit if they differ. It does not
+  replace itself: a hook that rewrites itself makes it hard for readers to see what runs. Nor does it stop (an old copy is still a net)
+- **The guardrail file of the layered layout is `.claude/rules/maintainings.md` (1.5.0).**
+  `CLAUDE.local.md` is meant as a personal untracked file, so for a member who has their own it would be overwritten by the notes
+  layer's checkout and vice versa. In the public side's CLAUDE.md, writing the pointer already reveals the notes. Claude Code
+  loads `.claude/rules/` as project instructions (confirmed from the strings in the 2.1.332 binary)
+- **Notes are brought back for rg with `.rgignore` (1.5.0).** Notes excluded with `info/exclude` are no longer searched by `rg`
+  from the root (measured), which breaks the premise that agents read the sections rg finds. `!MAINTAININGS/` in `.rgignore`
+  brings them back (measured). It is not `.ignore`, because the public side may have its own
+  (one path cannot be held by both layers). fd does not read `.rgignore` (measured), so fd does not list the notes
+- **The reference discipline of the layered layout is "zero" (1.5.0).** `maintainings` (in any case) must not appear once in the
+  paths or contents of files tracked on the public side. A test would hold the string it looks for, so it cannot be on the
+  public side; a pre-commit hook stops it. The allowlist is empty, so it looks at the whole index, not just the changes
+  (existing violations are found too).
+  Every owned file has the word in its path or contents, so the hook looks only for the word and holds no list. Copying the list
+  would mean keeping it in step with `attach.sh` by hand. Keep this property when adding an owned file.
+  `attach.sh` also runs the same hook with `--worktree` before overlaying, and stops both on tracked owned files (a migration)
+  and on existing mentions.
+  The hook is a copy, not a symlink to the file in the working tree: a worktree without the notes has no such file, and a symlink
+  would let everything through without looking
+- **Check 8 does not determine the layout (1.5.0).** It looks at all that exist of the neighboring CLAUDE.md and
+  `.claude/rules/*.md` at the repository's root. Claude Code reads both as instructions, and the name of the guardrail file
+  (`maintainings.md`) is not written in the script. Giving the script the layout or the name would spread knowledge of the
+  layout outside `references/layout.md`
+- **Adding a team member takes one `layer/attach.sh` (1.5.0).** The deployment script calls the same one with `--init` (one
+  implementation). Members are assumed not to have the deployment script, so attach.sh comes with the notes layer. It is run from
+  a clone of the notes repo so that one clone gives both the script and the source of the notes
+- **model / effort are not set.** The skill is called in the middle of working sessions, so switching to a model other than the
+  session's invalidates the prompt cache, and the whole conversation is reread twice: on the invoking turn and on the next turn,
+  back on the session's model. That costs more than the price difference.
+  **Condition for going back**: if it comes to be called in short dedicated sessions, pinning pays off again
+- **disable-model-invocation is not set.** It should fire the moment Claude itself decides to write a record while working
+- **The description also lists everyday requests that do not name MAINTAININGS.**
+  The real entry is something like "keep what we learned" or "put it in the notes"; with only the exact name, it does not fire
+  when it should (skills tend to undertrigger). The examples are in English and Japanese, because the instructions being in English
+  does not mean the requests are (1.11.0)
+- **Write is allowed.** Creating a file for a new area and starting MAINTAININGS/ are part of the job
+- **The checks use only grep, not rg.** They look only at the named directories, so there is no need to care about .gitignore, and
+  they work where rg is missing
+- **The check script avoids GNU extensions too.** Deployed repositories may be used on macOS. `find -printf` is missing in BSD find,
+  so files are listed with a glob, and the locale is not fixed to `C.UTF-8` but set to a UTF-8 name that exists
+- **Quotations are matched against "anywhere in the target file", not "in a heading".**
+  Limited to headings in the original repository, live quotations of open items and of the text became false positives (measured).
+  The invariant to keep is "the quoted text matches in rg at the target"
+- **『』 is turned back into 「」.** By convention a quotation inside a Japanese quotation becomes 『』, so without this, live nested
+  references become false positives (measured in the original repository)
+- **The Japanese and English forms are both looked at, always, without determining the language (1.10.0).**
+  When only the Japanese forms (`](file.md) の「…」`, 「まだ決まっていないこと」) were looked at, broken references and a wrong order of
+  sections in notes written in English printed nothing at all, which could not be told from passing (measured).
+  Choosing the language by a setting would cause the same for references written in the other language.
+  The English form is `](file.md), "..."` because it reads naturally in an English sentence and a regular expression catches it reliably.
+  For `"` inside a heading, no replacement like the Japanese 『』 was defined; the writer quotes only a part without it
+  (matching is by substring, and `'` could not be told from an apostrophe)
+- **A reference to its own file is matched after removing the reference itself (1.10.0).** Before that, even when the heading was
+  gone, the quoted text matched the line of the reference, and a broken one was not reported (measured).
+  Only link references with the same quotation are removed. If the same words also appear quoted in the prose, it still passes
+  (quoting a passage of the text is allowed, so it cannot be narrowed to headings)
+- **Links in the anchor form (`](file.md#...)`) are rejected as a form.** Anchors for non-ASCII headings vary between renderers, and
+  when they break, neither the link check (which excludes `#`) nor the quotation check catches them. Allowing a form that cannot be
+  matched leaves a hole in the net
+- **The list in README is read only from the first code fence.** A `.md` in a later fence is not taken for the list
+- **Checks 2 to 4 do not look inside code (1.8.0).** Link forms inside code describe the form or are examples, not references.
+  They used to be picked up, and a README.md copied as is from the skeleton in new-app-template.md was reported as having a broken
+  link right after it was started, because it said "write it as a link (`[<area>.md](<area>.md)`)"
+  (it happened in a deployed run; the example in the skeleton was also changed to `[README.md](README.md)`).
+  Only what is in code fences and code spans containing `](` are removed. Removing every span breaks the matching of references that
+  quote headings with code spans ("Handling `--force`", etc.).
+  Spans are paired as closed by the same number of backquotes as the opening (as in CommonMark).
+  Removing them with a single regular expression takes a closing backquote for the opening of the next span and deletes real links
+- **The core of condensing is "rewrite first" (1.1.0).** It comes from measurements of squashing notes in a dotfiles repository, but
+  those are read straight through (the whole text enters the context during maintenance), and the motive was the cost of reading.
+  Readers of MAINTAININGS `rg` by section, so the motive becomes "the poison of an old conclusion left in the present tense":
+  a reader by section believes the old one without knowing the new section exists. The report of line counts
+  (check 6; the threshold of 300 is a choice) triggers condensing and is not a failure
+  (keep printing findings that cannot be fixed, and readers start to ignore all of them)
+- **The length of CLAUDE.md is reported too (1.3.0; the threshold of 100 is a choice).** Its poison differs from that of MAINTAININGS:
+  a tax loaded into the context every session, and a dilution where each rule weakens as rules are added.
+  As with the line counts of MAINTAININGS, it is not a failure (for the same reason)
+- **Pointers from the neighboring CLAUDE.md are matched too (1.4.0).** "The reason is in `MAINTAININGS/x.md`, "heading"" in CLAUDE.md
+  is the entry for "read before removing", and when it breaks, the entry silently disappears. Not all of CLAUDE.md is looked at, only
+  the form written from `MAINTAININGS/`, to lean on a form that can be matched and make the net reliable (step2 defines the form).
+  It is limited to the CLAUDE.md in the parent of MAINTAININGS, because how other CLAUDE.md files would write a relative path is not
+  defined. For those, the `rg -F` on a rename is the net
+- **What was moved is checked by matching identifiers (1.4.0).** Whether prose is the same cannot be seen by a machine, but
+  identifiers (words in backquotes) keep their spelling when moved, and dropping one removes an entry for searching. So what most needs
+  protecting is what a machine can see. It is taken from the diff against HEAD so that it works even without a copy from before the move
+- **What goes to CLAUDE.md is decided by "does it change what the reader (Claude) does next?" (1.2.0).**
+  It pairs with the question for the README (would the specification become unclear without it?). If there is both a rule and its
+  grounds, they are split: CLAUDE.md is loaded every session, so history written there is a permanent tax
+- **Documents that are neither notes nor specification are not put under `MAINTAININGS/`; the user is asked where they go (1.8.0).**
+  In the layered layout, a draft article describing the implementation at some point was asked to be put "somewhere in the notes", and
+  the gate had no destination for it (it happened in a deployed run; that time a directory for drafts was made under `MAINTAININGS/`
+  and taken out of the search with `.rgignore`).
+  Notes are read as circumstances of the current implementation, so an agent reads an old description as the current one.
+  A subdirectory is also outside the list check (check 1).
+  **Rejected: defining a place for drafts under `MAINTAININGS/`.** It would need a new exception to "only four kinds", rules for the
+  `.rgignore` shared by the team, and how the checks and the list treat it
 
-- **畳む規則は「書き直し優先」が核 (1.1.0)。** dotfiles の覚書での squash の実測が
-  出どころだが、あちらは保守のとき全文が文脈に入る通読型で、動機は読むコストだった。
-  MAINTAININGS の読者は節単位で `rg` するので、動機は「古い結論が現在形のまま残る毒」に
-  変わる — 節単位の読者は新しい節の存在を知らないまま古い方を信じる。行数の報告
-  (検査 6、閾値 300 は決めの問題) は畳む候補の引き金で、合否にしない
-  (直しようのない指摘を出し続けると読み手が全部を無視するようになる)
-- **CLAUDE.md の行数も報告する (1.3.0。閾値 100 は決めの問題)。** MAINTAININGS と毒の形が
-  違う — こちらは毎セッション文脈に載る税と、規則が増えるほど 1 つ 1 つが薄まる希釈。
-  MAINTAININGS の行数報告と同じく合否にしない (直しようのない指摘を出し続けると
-  読み手が全部を無視するようになる)
-- **隣の CLAUDE.md からのポインタも照合する (1.4.0)。** CLAUDE.md の「理由は
-  `MAINTAININGS/x.md` の「見出し」」は「消す前に読め」の入口で、切れると黙って入口が
-  消える。CLAUDE.md 全体ではなく `MAINTAININGS/` から書いた形だけを拾うのは、照合できる
-  書式に寄せて網を確実にするため (step2 で書式を決めた)。対象を MAINTAININGS の親の
-  CLAUDE.md に限ったのは、他の CLAUDE.md からの相対の書き方が決まらないから。
-  そちらは改名時の `rg -F` が網
-- **移したときの確かめ方は識別子の突き合わせ (1.4.0)。** 地の文の同一性は機械で
-  見られないが、識別子 (バッククォートの語) は移しても字面が変わらず、落とすと検索の
-  入口が消えるので、最も守りたいものと機械で見られるものが一致する。HEAD との差分から
-  取るのは、移す前の写しを取り忘れても使えるようにするため
-- **CLAUDE.md 行きの判別の問いは「読み手 (Claude) の次の行動が変わるか」(1.2.0)。**
-  README 行きの問い (消えたら仕様が分からなくなるか) と対。規則と根拠が両方あるなら
-  分けて置く — CLAUDE.md は毎セッション文脈に載り、経緯を書くと恒久的な税になる
-- **覚書でも仕様でもない文書は `MAINTAININGS/` に置かず、置き場は利用者に聞く (1.8.0)。**
-  レイヤー構成で、ある時点の実装を説明した記事の下書きを「覚書のどこかに」と頼まれ、
-  関門に行き先が無かった (展開した実行で起きた。そのときは `MAINTAININGS/` の下に下書きの
-  ディレクトリを作り、`.rgignore` で検索から外して置いた)。
-  覚書は今の実装の事情として読まれるので、古い説明が混ざると agent が今の実装として読む。
-  下のディレクトリは検査 1 の突き合わせにも入らない。
-  **見送った案: `MAINTAININGS/` の下に下書きの置き場を決める。** 「置くのは 4 種だけ」の例外と、
-  チームで共有する `.rgignore` の規則と、検査と一覧での扱いを新しく決めることになる
+## Rejected (decisions in the original repository)
 
-## 見送ったもの (原型リポジトリでの判断)
+- **Tests for the check script itself** (golden tests with inputs and expected outputs). Add them if needed once the script is stable
+- **Reformatting existing files all at once** (converting to one sentence per line). It dirties the history. Fix sections as they are touched
+- **One file per open item.** Managing them costs more, and numbered file names only create add/add conflicts. When it becomes
+  painful, the way out is an issue tracker, not splitting files
 
-- **検査スクリプト自身のテスト** (入力と期待出力を並べる golden 方式)。スクリプトが
-  安定してから、要るなら足す
-- **既存ファイルの一斉整形** (1 文 1 行への変換)。履歴が汚れる。触った節から直す
-- **宿題の 1 項目 1 ファイル化。** 管理コストの方が大きく、連番ファイル名は add/add 衝突を
-  作るだけ。つらくなったら逃げ道はファイル分割ではなく issue トラッカー
+Rejected when deciding on the layered layout (1.5.0).
 
-レイヤー構成 (1.5.0) を決めるときに見送ったもの。
-
-- **作業ツリーの外に覚書を置く** (覚書 repo を別の場所に clone し、Claude Code の
-  `additionalDirectories` で読ませる)。agent の rg に当たらず、「一番近い MAINTAININGS」も
-  コードへの相対リンクも成り立たない
-- **submodule。** `.gitmodules` に覚書 repo の URL が載って存在が漏れ、覚書 repo に入れない人の
-  clone では取得に失敗する
-- **git-crypt** (同じ repo に暗号化して入れる)。ファイル名・サイズ・履歴は公開される
-- **overlayfs / mergerfs で重ねる。** 書き込みが上のレイヤーに寄るのでコードの編集まで
-  覚書側に入り、メンバー全員が同じマウントを再現する必要もある
-- **vcsh** (この手法を包んだ既存ツール)。メンバーに依存を 1 つ増やすほどの差が無い
-- **同じ作業ツリーに 2 つ目の git dir を重ねる既存の道具 (2026-11-30 に比べた)。** どれも採らない。
-  レイヤー構成は git の仕組みだけ (別の git dir・`core.worktree`・`.git/info/exclude`・alias・pre-commit フック) で動き、
-  メンバーは git と bash 以外を入れずに加われる。道具を採ると、全員にバイナリを入れさせることになる
-  - **git-dupe** — 仕組みはほぼ同じ (`.git/dupe` に 2 つ目の git dir を置き、`.git/info/exclude` の自分の区画で隠す)。
-    守るものが違い、自分のファイルを公開側の remote へ送らないことは守るが、覚書の存在を公開側の追跡ファイルに
-    出さない守り (公開側のコミットを止めるフック) が無い。worktree の git dir は `git worktree remove` で一緒に消え、
-    push していない覚書を失わないために残すこちらの作りと逆。1 人 1 clone の個人用が主で、チームは remote 経由
-  - **git-side** — bare リポジトリをプロジェクトの外 (`~/.local/share/git-side/<最初のコミットの SHA>/`) に置き、
-    公開側の exclude にも触らない (隠すのは、もともと gitignore されている前提)。push と pull が強制
-    (手元が勝つ・remote が勝つ) で、チームで書き合う覚書に合わない
-  - **GitOne** — ルートの `.git` を無くし、全部のリポジトリを `.gitone/repositories/` に置いて `gitone` 経由で操作する。
-    push のときの所有の検査は強いが、`.git` を前提にする道具 (エディタ・agent の git 操作) が生の git として使えなくなる。
-    私有のリポジトリを公開側の `.gitone.yml` に書くと、その存在が公開側に出る
-- **通常構成からレイヤー構成への移行。** 覚書が公開の履歴に残っているので、移しても隠せない。
-  `attach.sh` は公開側が覚書レイヤーの持ち物を追跡していたら止まる
-- **pre-commit の許可リスト。** 公開側に `maintainings` が正当に現れる repo (このスキルの
-  開発元など) では、語の検査がそのままでは通らない。許可リストをフックの写しの外
-  (覚書レイヤーの持ち物など) に置くと、覚書が重なっていない worktree では読めず、
-  index 全体を見るので全部のコミットが止まる。要る repo では `layer/pre-commit.sh` を
-  adapt して例外を書き込む (写しに入るので worktree でも効く)。汎用の仕組みは、
-  同じ要件の repo が増えてから考える
-- **pre-commit で、前回検査済みの tree との差分だけを見るキャッシュ。** 毎コミット index 全体の
-  blob を読む費用は大きな repo で秒単位になりうるが、キャッシュの状態を持つ複雑さの方が大きい。
-  遅さが問題になってから足す
-- **`.claude/skills/MAINTAINING/README.md` の持ち主を固定すること。** 今は公開側が追跡していれば
-  公開側、していなければ覚書レイヤーの持ち物で、条件が `attach.sh` と展開スクリプトに残る。
-  設計記録をスキルの下へ移せば条件は消えるが、通常構成の置き場まで変わる
-- **検査 8 で、ガードレールファイルの基点から全部のポインタを解決すること。** 基点 (CLAUDE.md なら
-  そのディレクトリ、`.claude/rules/` ならルート) から `[道筋/]MAINTAININGS/f.md` を全部解決すれば、
-  道筋の受け渡しも「直前がパスの文字なら除く」特例も消え、`../other/MAINTAININGS/` も照合に入る。
-  ただ通常構成の展開先で指摘が増える (挙動が変わる) ので、1.5.0 では入れていない
+- **Keeping the notes outside the working tree** (cloning the notes repo elsewhere and having Claude Code read it through
+  `additionalDirectories`). An agent's rg does not find them, and neither "the nearest MAINTAININGS" nor relative links to the code work
+- **A submodule.** `.gitmodules` would hold the notes repo's URL and reveal it, and cloning would fail for people without access to it
+- **git-crypt** (keeping them encrypted in the same repo). File names, sizes, and history are public
+- **Overlaying with overlayfs / mergerfs.** Writes go to the upper layer, so even edits to the code would land on the notes side, and
+  every member would have to reproduce the same mount
+- **vcsh** (an existing tool that wraps this technique). The difference is not worth one more dependency for the members
+- **Existing tools that overlay a second git dir on the same working tree (compared on 2026-11-30).** None is adopted.
+  The layered layout works with git alone (another git dir, `core.worktree`, `.git/info/exclude`, an alias, pre-commit hooks), and
+  members can join without installing anything but git and bash. Adopting a tool would make everyone install a binary
+  - **git-dupe**: almost the same mechanism (a second git dir in `.git/dupe`, hidden by its own section in `.git/info/exclude`).
+    What it protects differs: it keeps your own files from being sent to the public side's remote, but has no protection against the
+    notes being revealed in the public side's tracked files (a hook that stops commits on the public side). A worktree's git dir
+    disappears with `git worktree remove`, the opposite of the design here, which keeps it so as not to lose unpushed notes. It is
+    mainly for one person with one clone; teams go through the remote
+  - **git-side**: puts a bare repository outside the project (`~/.local/share/git-side/<SHA of the first commit>/`) and does not touch
+    the public side's exclude (it assumes the files are already gitignored). Push and pull are forced (local wins / remote wins), which
+    does not suit notes a team writes together
+  - **GitOne**: removes `.git` from the root, puts every repository in `.gitone/repositories/`, and operates through `gitone`.
+    Its ownership check on push is strong, but tools that expect `.git` (editors, an agent's git operations) can no longer use plain git.
+    Writing a private repository in the public side's `.gitone.yml` reveals that it exists
+- **Moving from the standard to the layered layout.** The notes stay in the public history, so moving them would not hide them.
+  `attach.sh` stops when the public side tracks files the notes layer owns
+- **An allowlist for the pre-commit hook.** In a repo where `maintainings` legitimately appears on the public side (such as the one this
+  skill is developed in), the check for the word does not pass as it is. An allowlist outside the hook's copy (as a file of the notes
+  layer, etc.) could not be read in worktrees without the notes, and since the hook looks at the whole index, every commit would stop.
+  Repos that need it adapt `layer/pre-commit.sh` and write the exception into it (it goes into the copy, so it works in worktrees too).
+  A general mechanism can be considered when more repos have the same need
+- **A cache so that pre-commit looks only at the difference from the last checked tree.** Reading every blob in the index on each commit
+  can take seconds in a large repo, but keeping the cache's state is more complex than that is worth. Add it when slowness becomes a problem
+- **Fixing the owner of `.claude/skills/MAINTAINING/README.md`.** Now the public side owns it if it tracks it, otherwise the notes layer
+  does, and that condition stays in `attach.sh` and the deployment script. Moving the design records under the skill would remove the
+  condition, but would change their place in the standard layout too
+- **Resolving every pointer from the base of the guardrail file in check 8.** Resolving every `[path/]MAINTAININGS/f.md` from the base
+  (its own directory for CLAUDE.md, the root for `.claude/rules/`) would remove both the passing of the path and the special case "leave it
+  out if the character just before is part of a path", and `../other/MAINTAININGS/` would be matched too.
+  But it adds findings in deployments of the standard layout (a change in behavior), so it was not put in 1.5.0

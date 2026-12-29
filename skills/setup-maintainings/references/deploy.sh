@@ -3,8 +3,10 @@
 # edit-maintainings スキル一式を、対象リポジトリの .claude/skills/ に展開・更新する。
 # setup-maintainings スキルの SKILL.md から呼ぶ。
 #
-# usage: deploy.sh [--layer] (--public | --private) <リポジトリのルート>   初回の展開
-#        deploy.sh [--layer] <リポジトリのルート>                        2 回目以降 (更新)
+# usage: deploy.sh [--layer] (--public | --private) --notes-lang (ja | en) <リポジトリのルート>   初回の展開
+#        deploy.sh [--layer] <リポジトリのルート>                                             2 回目以降 (更新)
+#
+# 出力は英語。読むのは Claude で、利用者には会話の言語で伝える (SKILL.md)。
 #
 #   --layer    レイヤー構成で展開する (初回だけ意味を持つ)。覚書をこのリポジトリでは
 #              管理せず、別の git リポジトリ (覚書レイヤー) に持たせて同じ作業ツリーに重ねる。
@@ -19,6 +21,13 @@
 #              private.md の中身で置き換える。公開範囲は後から変わりうるので、出自の記録には
 #              焼き込まず、この段落 1 か所だけに置く。変わったら展開先の段落を直す
 #              (このスクリプトは扱わない。2 回目以降に付けると止まる)
+#   --notes-lang ja|en
+#              覚書を書く言語。初回は要る。雛形は英語 1 本で、言語で変わるのは人の文書に入るものだけ。
+#              template/notes-lang/<言語>/ の中身で、次の行を置き換える。
+#                @NOTES_LANG@   (references/step2-write.md)      rules.md。言語・参照の書式・最後の節の名前
+#                @NOTES_README@ (references/new-app-template.md) readme.md。MAINTAININGS/README.md の骨格
+#                @GUARDRAIL@    (references/layout.md)           guardrail.md (レイヤー構成は guardrail-layer.md)
+#              公開範囲と同じく、後から変えるなら展開先の段落を直す
 #
 # 雛形はスキルの template/ にある実ファイル (heredoc に埋めない —
 # 雛形の diff がスクリプトの diff に埋もれ、レビューも編集もしにくくなる)。
@@ -51,21 +60,32 @@
 set -eu
 
 usage() {
-  echo "usage: $0 [--layer] (--public | --private) <リポジトリのルート>  (初回)" >&2
-  echo "       $0 [--layer] <リポジトリのルート>  (2 回目以降)" >&2
+  echo "usage: $0 [--layer] (--public | --private) --notes-lang (ja | en) <repository root>  (first time)" >&2
+  echo "       $0 [--layer] <repository root>  (afterwards)" >&2
 }
 
 layer=0
 disclosure=""
+notes_lang=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --layer) layer=1 ;;
     --public | --private)
       if [ -n "$disclosure" ] && [ "$disclosure" != "${1#--}" ]; then
-        echo "--public と --private は一緒に付けられない" >&2
+        echo "--public and --private cannot be used together" >&2
         exit 64
       fi
       disclosure=${1#--}
+      ;;
+    --notes-lang)
+      case "${2:-}" in
+        ja | en) notes_lang=$2 ;;
+        *)
+          echo "--notes-lang takes ja or en: ${2:-}" >&2
+          exit 64
+          ;;
+      esac
+      shift
       ;;
     -*)
       usage
@@ -84,7 +104,7 @@ target=$1
 template="$(cd "$(dirname "$0")/.." && pwd)/template"
 
 if [ ! -d "$target" ]; then
-  echo "ディレクトリではない: $target" >&2
+  echo "Not a directory: $target" >&2
   exit 64
 fi
 for f in edit-maintainings/SKILL.md.template \
@@ -92,32 +112,45 @@ for f in edit-maintainings/SKILL.md.template \
          edit-maintainings/references/maintainings-checks.sh \
          edit-maintainings/references/layout.md \
          edit-maintainings/references/step2-write.md \
+         edit-maintainings/references/new-app-template.md \
          layer/layout.md layer/attach.sh layer/pre-commit.sh layer/layer-pre-commit.sh \
          disclosure/public.md disclosure/private.md \
+         notes-lang/ja/rules.md notes-lang/ja/readme.md \
+         notes-lang/ja/guardrail.md notes-lang/ja/guardrail-layer.md \
+         notes-lang/en/rules.md notes-lang/en/readme.md \
+         notes-lang/en/guardrail.md notes-lang/en/guardrail-layer.md \
          MAINTAINING/README.md MAINTAINING/edit-maintainings.md \
          CHANGELOG.md UPDATE.md; do
   if [ ! -f "$template/$f" ]; then
-    echo "雛形が欠けている: $template/$f" >&2
+    echo "The template lacks a file: $template/$f" >&2
     exit 1
   fi
 done
-# 公開範囲の段落を入れる目印は 1 行だけ (無いと段落を入れられず、2 つあると両方に入る)
-if [ "$(grep -c -x '@DISCLOSURE@' "$template/edit-maintainings/references/step2-write.md")" != 1 ]; then
-  echo "雛形が壊れている: $template/edit-maintainings/references/step2-write.md に @DISCLOSURE@ の行が 1 つだけあること" >&2
-  exit 1
-fi
+# 差し込む目印は、それぞれ 1 行だけ (無いと入れられず、2 つあると両方に入る)
+while read -r mark f; do
+  if [ "$(grep -c -x "$mark" "$template/$f")" != 1 ]; then
+    echo "The template is broken: $template/$f must have exactly one line $mark" >&2
+    exit 1
+  fi
+done <<'EOF'
+@DISCLOSURE@ edit-maintainings/references/step2-write.md
+@NOTES_LANG@ edit-maintainings/references/step2-write.md
+@NOTES_README@ edit-maintainings/references/new-app-template.md
+@GUARDRAIL@ edit-maintainings/references/layout.md
+@GUARDRAIL@ layer/layout.md
+EOF
 
 # .claude/skills/ はリポジトリのルートにあって初めてスキルとして読まれる。
 # サブディレクトリに展開しても黙って無視されるだけなので、ここで確かめる
 toplevel=$(git -C "$target" rev-parse --show-toplevel 2>/dev/null) || toplevel=""
 if [ -z "$toplevel" ]; then
   if [ "$layer" = 1 ]; then
-    echo "レイヤー構成は git リポジトリが要る: $target は git リポジトリではない" >&2
+    echo "The layered layout needs a git repository: $target is not one" >&2
     exit 64
   fi
-  echo "注意: $target は git リポジトリではない。git init 前なら、ここがルートになることを確かめること" >&2
+  echo "Note: $target is not a git repository. If git init has not been run yet, confirm that this will be the root" >&2
 elif [ "$(cd "$target" && pwd -P)" != "$toplevel" ]; then
-  echo "リポジトリのルートではない: $target (ルートは $toplevel)" >&2
+  echo "Not the repository's root: $target (the root is $toplevel)" >&2
   exit 64
 fi
 
@@ -141,9 +174,9 @@ fi
 # --layer なら、チームの覚書と別の空の覚書レイヤーを作る。どちらも展開ではなく attach の出番
 if [ -n "$toplevel" ] && [ "$has_layer" = 0 ] &&
    "$template/layer/attach.sh" --repo-layered "$target"; then
-  echo "この repo はレイヤー構成だが、この作業ツリーには覚書レイヤーが重なっていない: $target" >&2
-  echo "展開ではなく、覚書 repo の clone の中の attach.sh をこの作業ツリーに向けて流すこと" >&2
-  echo "(手順はスキルの references/layout.md の「チームメンバーの導入」)" >&2
+  echo "This repo uses the layered layout, but the notes layer is not overlaid on this working tree: $target" >&2
+  echo "Do not deploy. Run the attach.sh inside a clone of the notes repo on this working tree" >&2
+  echo "(the procedure is \"Adding a team member\" in the skill's references/layout.md)" >&2
   exit 1
 fi
 
@@ -165,21 +198,38 @@ install_skill() { # $1: スキル一式を置くディレクトリ, $2: 1 なら
   fi
 }
 
+fill() { # $1: 展開したファイル, $2: 目印の行, $3: 入れる中身のファイル
+  # awk の -v は \ を解釈するので、環境変数で渡す
+  MARK="$2" CONTENT="$3" LC_ALL=C awk '
+    $0 == ENVIRON["MARK"] {
+      while ((getline line < ENVIRON["CONTENT"]) > 0) print line
+      next
+    }
+    { print }
+  ' "$1" > "$1.tmp"
+  mv "$1.tmp" "$1"
+}
+
 # ---- 展開済み → 更新の判定 -------------------------------------------------
 
 if [ -e "$skill" ]; then
   if [ -n "$disclosure" ]; then
-    echo "公開範囲 (--$disclosure) は初回の展開でだけ決める。展開済みなので付けずに流すこと" >&2
-    echo "公開範囲が変わったなら、展開先の references/step2-write.md の「書かないもの」の段落を直す" >&2
+    echo "The disclosure (--$disclosure) is set only at the first deployment. This is already deployed, so run it without the option" >&2
+    echo "If the disclosure changed, change the paragraph in \"What not to write\" in the deployed references/step2-write.md" >&2
+    exit 64
+  fi
+  if [ -n "$notes_lang" ]; then
+    echo "The language of the notes (--notes-lang) is set only at the first deployment. This is already deployed, so run it without the option" >&2
+    echo "To change it, change \"Language\" in the deployed references/step2-write.md and \"Guardrail text\" in references/layout.md" >&2
     exit 64
   fi
   if [ "$layer" = 1 ] && [ "$has_layer" = 0 ]; then
-    echo "通常構成で展開済み。レイヤー構成への移行は扱わない" >&2
-    echo "(覚書が公開の履歴に残っているので、移しても隠せない)" >&2
+    echo "Already deployed in the standard layout. Moving to the layered layout is not supported" >&2
+    echo "(the notes stay in the public history, so moving them would not hide them)" >&2
     exit 1
   fi
   if [ "$has_layer" = 1 ]; then
-    echo "レイヤー構成で展開済み ($layer_dir)"
+    echo "Already deployed in the layered layout ($layer_dir)"
   fi
 
   if [ -f "$skill/VERSION" ]; then
@@ -187,22 +237,22 @@ if [ -e "$skill" ]; then
   else
     # 版管理を入れる前の展開。全エントリが取り込み対象になる
     cur_ver="0.0.0"
-    echo "注意: $skill/VERSION が無い (版管理前の展開)。$cur_ver として扱う" >&2
+    echo "Note: $skill/VERSION is missing (deployed before versioning). Treating it as $cur_ver" >&2
   fi
 
   if [ "$cur_ver" = "$new_ver" ]; then
-    echo "同版 ($cur_ver) なので何もしない"
+    echo "Same version ($cur_ver); nothing to do"
     for d in "$skill"/_version-*/; do
       [ -d "$d" ] || continue
-      echo "ただし取り込み残りがある: $d" >&2
-      echo "取り込み済みなら消し、まだなら中の UPDATE.md の手順で取り込むこと" >&2
+      echo "But an update is still waiting: $d" >&2
+      echo "Delete it if it has been taken in; otherwise take it in by following the UPDATE.md inside" >&2
     done
     exit 0
   fi
 
   newest=$(printf '%s\n%s\n' "$cur_ver" "$new_ver" | sort -V | tail -n 1)
   if [ "$newest" = "$cur_ver" ]; then
-    echo "展開先 ($cur_ver) の方が雛形 ($new_ver) より新しい。setup-maintainings が古いので、npx skills update setup-maintainings -g で更新してから流すこと" >&2
+    echo "The deployed skill ($cur_ver) is newer than the template ($new_ver). setup-maintainings is out of date; update it with npx skills update setup-maintainings -g, then run this again" >&2
     exit 1
   fi
 
@@ -212,34 +262,40 @@ if [ -e "$skill" ]; then
   rm -rf "$skill"/_version-*
   mkdir "$inbox"
   install_skill "$inbox" "$has_layer"
-  # 受け箱の step2-write.md の @DISCLOSURE@ は埋めない (展開先の段落は、そのリポジトリの
-  # 公開範囲に合わせてある)。初めて「書かないもの」を取り込むときのために両方の版を置く
-  cp -R "$template/MAINTAINING" "$template/disclosure" "$inbox/"
+  # 受け箱の目印 (@DISCLOSURE@・@NOTES_LANG@ など) は埋めない (展開先の段落は、そのリポジトリの
+  # 公開範囲と言語に合わせてある)。初めて取り込むときのために、全部の版を置く
+  cp -R "$template/MAINTAINING" "$template/disclosure" "$template/notes-lang" "$inbox/"
   cp "$template/CHANGELOG.md" "$template/UPDATE.md" "$inbox/"
 
-  echo "新版 ($cur_ver → $new_ver) を置いた: $inbox"
-  echo "このスクリプトは展開先を上書きしない (adapt を保つため)。"
+  echo "Placed the new version ($cur_ver -> $new_ver): $inbox"
+  echo "This script does not overwrite the deployed files (to keep the repository's adaptations)."
   echo
-  echo "次にやること: .claude/skills/edit-maintainings/_version-$new_ver/UPDATE.md の手順で、$cur_ver から $new_ver へ取り込む。"
+  echo "Next: take in the changes from $cur_ver to $new_ver by following .claude/skills/edit-maintainings/_version-$new_ver/UPDATE.md."
   exit 0
 fi
 
 # ---- 初回の展開 -------------------------------------------------------------
 
 if [ -z "$disclosure" ]; then
-  echo "初回の展開には公開範囲が要る: 公開している (する予定がある) なら --public、していないなら --private" >&2
-  echo "(覚書に固有用語を書いてよいかが変わる。利用者に聞いて決めること)" >&2
+  echo "The first deployment needs the disclosure: --public if the repository is public (or will be), otherwise --private" >&2
+  echo "(it decides whether identifying terms may be written in the notes; ask the user)" >&2
+  usage
+  exit 64
+fi
+if [ -z "$notes_lang" ]; then
+  echo "The first deployment needs the language of the notes: --notes-lang ja or --notes-lang en" >&2
+  echo "(propose the language of the existing CLAUDE.md and README, and let the user confirm)" >&2
   usage
   exit 64
 fi
 if [ -e "$dest/MAINTAINING/edit-maintainings.md" ]; then
-  echo "中途半端な状態: スキルが無いのに $dest/MAINTAINING/edit-maintainings.md がある" >&2
-  echo "前回の展開の残骸なら消してからやり直すこと" >&2
+  echo "Half-deployed state: the skill is missing, but $dest/MAINTAINING/edit-maintainings.md exists" >&2
+  echo "If it is left over from an earlier deployment, delete it and start over" >&2
   exit 1
 fi
 if [ "$has_layer" = 1 ]; then
-  echo "中途半端な状態: スキルが無いのに覚書レイヤーがある ($layer_dir)" >&2
-  echo "前回の展開の残骸なら、覚書レイヤーの中身を確かめてから消してやり直すこと" >&2
+  echo "Half-deployed state: the skill is missing, but a notes layer exists ($layer_dir)" >&2
+  echo "If it is left over from an earlier deployment, look at what is in it, then delete it and start over" >&2
   exit 1
 fi
 
@@ -247,29 +303,21 @@ if [ "$layer" = 1 ]; then
   # 覚書レイヤーを先に作る。公開側が持ち物を追跡しているなどで止まるなら、
   # ここで止まって何も置かない
   "$template/layer/attach.sh" --init "$target"
-  layout_name="レイヤー"
+  layout_name=layered
+  guardrail="guardrail-layer.md"
 else
-  layout_name="通常"
+  layout_name=standard
+  guardrail="guardrail.md"
 fi
 
 mkdir -p "$dest/MAINTAINING"
 install_skill "$dest" "$layer"
 
-# 公開範囲の段落を入れる。awk の -v は \ を解釈するので、段落のパスは環境変数で渡す
-step2="$skill/references/step2-write.md"
-DISCLOSURE_FILE="$template/disclosure/$disclosure.md" LC_ALL=C awk '
-  $0 == "@DISCLOSURE@" {
-    while ((getline line < ENVIRON["DISCLOSURE_FILE"]) > 0) print line
-    next
-  }
-  { print }
-' "$step2" > "$step2.tmp"
-mv "$step2.tmp" "$step2"
-if [ "$disclosure" = public ]; then
-  disclosure_name="公開"
-else
-  disclosure_name="非公開"
-fi
+# 公開範囲と、覚書の言語で変わるものを入れる
+fill "$skill/references/step2-write.md" @DISCLOSURE@ "$template/disclosure/$disclosure.md"
+fill "$skill/references/step2-write.md" @NOTES_LANG@ "$template/notes-lang/$notes_lang/rules.md"
+fill "$skill/references/new-app-template.md" @NOTES_README@ "$template/notes-lang/$notes_lang/readme.md"
+fill "$skill/references/layout.md" @GUARDRAIL@ "$template/notes-lang/$notes_lang/$guardrail"
 
 # 展開日と雛形の版を出自の記録に埋める (構成は references/layout.md の 1 行目にある)
 sed -e "s/@GENERATED_DATE@/$(date +%Y-%m-%d)/" \
@@ -279,18 +327,16 @@ sed -e "s/@GENERATED_DATE@/$(date +%Y-%m-%d)/" \
 # レイヤー構成でも同じ扱いでよい。公開側が追跡している README.md は残り (公開側の持ち物)、
 # 無ければ置いたものが覚書レイヤーの持ち物になる (attach.sh の振り分けと同じ規則)
 if [ -e "$dest/MAINTAINING/README.md" ]; then
-  echo "MAINTAINING/README.md は既にあるので残した"
+  echo "MAINTAINING/README.md already exists, so it was left as is"
 else
   cp "$template/MAINTAINING/README.md" "$dest/MAINTAINING/"
 fi
 
-# 変数の直後に日本語が続くので ${} で囲む。macOS の bash 3.2 は `$new_ver・` の「・」の
-# 1 バイト目を変数名に含め、`new_ver<バイト>: unbound variable` で止まる
-echo "展開した (版 ${new_ver}・構成 ${layout_name}・公開範囲 ${disclosure_name}): $skill"
+echo "Deployed (version $new_ver, $layout_name layout, disclosure $disclosure, notes in $notes_lang): $skill"
 echo
-echo "次にやること: .claude/skills/MAINTAINING/edit-maintainings.md の「展開後にこのリポジトリへ合わせるもの」のチェックリストを実施し、済んだ項目は消す。"
+echo "Next: work through the checklist \"To adapt to this repository after deploying\" in .claude/skills/MAINTAINING/edit-maintainings.md, and delete the items as they are done."
 if [ "$layer" = 1 ]; then
   echo
-  echo "置いたものは覚書レイヤーの持ち物なので、公開側の git status には出ない (git mt status で見る)。"
-  echo "push 先の設定と覚書レイヤーの最初のコミットは、チェックリストの最後の項目にある (チェックリストも覚書レイヤーの持ち物なので、消してからコミットする)。"
+  echo "The notes layer owns the placed files, so they do not appear in the public side's git status (see them with git mt status)."
+  echo "Setting the push destination and the first commit of the notes layer are the last item of the checklist (the notes layer owns the checklist too, so delete it before committing)."
 fi

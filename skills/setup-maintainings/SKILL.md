@@ -1,155 +1,199 @@
 ---
 name: setup-maintainings
-description: リポジトリに edit-maintainings スキル (コードの「なぜ」を MAINTAININGS/ に書き残す決まりと機械検査) を展開する。展開済みなら雛形の新しい版を取り込む。覚書を別の private repo に持つレイヤー構成では、チームメンバーの clone や worktree に覚書を重ねる。
+description: Deploy the edit-maintainings skill (rules and machine checks for keeping the "why" behind the code in MAINTAININGS/) into a repository. If it is already deployed, take in newer versions of the template. In the layered layout, where the notes live in a separate private repo, overlay the notes on a team member's clone or a worktree.
 disable-model-invocation: true
 allowed-tools: ["Bash", "Read", "Edit", "Write"]
-# 一言でいうと「edit-maintainings の展開と更新」のスキル。
+# In one line: the skill that deploys and updates edit-maintainings.
 #
-# **disable-model-invocation を外さないこと。** 展開は .claude/skills/ にファイルを置き、
-# レイヤー構成では .git/ の中に別の git dir を作り、.git/config と pre-commit フックを書き換える。
-# 利用者が /setup-maintainings で呼んだときだけ動かす。
+# **Do not remove disable-model-invocation.** Deploying places files in .claude/skills/, and in the
+# layered layout it also creates another git dir inside .git/ and rewrites .git/config and the
+# pre-commit hook. Run it only when the user calls /setup-maintainings.
 #
-# **model と effort を書かないこと。** 作業セッションの途中で呼ばれることがあり、セッションと
-# 違う model への切替はプロンプトキャッシュを無効化して、会話の履歴全体を読み直させる。
+# **Do not set model or effort.** This may be called in the middle of a working session, and
+# switching to a model other than the session's invalidates the prompt cache and rereads the whole
+# conversation.
 #
-# Bash は references/deploy.sh と git、Read は template/ と展開したスキルの文書を開くため。
-# Edit と Write は、展開後の適応 (ガードレールの文面・MAINTAININGS/ の立ち上げ) と更新の取り込みに要る。
+# Bash is for references/deploy.sh and git, Read for the documents in template/ and in the deployed
+# skill. Edit and Write are needed to adapt after deploying (guardrail text, starting MAINTAININGS/)
+# and to take in updates.
 #
-# 版はここだけに書き、上げるときは同じ PR で CHANGELOG.md に節を足す (CONTRIBUTING.md の「版」)。
-# 雛形の版 (template/edit-maintainings/VERSION。展開先が比べる版) とは別。
+# The version lives only here. When raising it, add a section to CHANGELOG.md in the same PR
+# (CONTRIBUTING.md, "版"). It is separate from the template's version
+# (template/edit-maintainings/VERSION, the one deployed repositories compare).
 metadata:
   version: "1.2.0"
 ---
 
-# edit-maintainings の展開と更新
+# Deploying and updating edit-maintainings
 
-コードの覚書 (`MAINTAININGS/`) を書くスキル edit-maintainings を、作業中のリポジトリに展開する。
-展開したスキルはそのリポジトリのもので、リポジトリに合わせて手を入れて使う (adapt)。
-雛形の新しい版は上書きせず、変更記録に従って取り込む。
+Deploy edit-maintainings, the skill that writes notes about the code (`MAINTAININGS/`), into the working
+repository. The deployed skill belongs to that repository and is adjusted to fit it (adapt).
+A newer version of the template never overwrites it; it is taken in by following the changelog.
 
-引数が指定されていたら、その回の指示として扱う。
+If arguments are given, treat them as instructions for this run.
 
-`references/` と `template/` は `${CLAUDE_SKILL_DIR}/` の下を指す。作業ディレクトリからの相対パスではない。
+`references/` and `template/` mean the directories under `${CLAUDE_SKILL_DIR}/`, not paths relative to the
+working directory.
 
-## 1. 状態を見る
+**Write questions and reports in the conversation language.** The scripts print English; pass on what they
+say in the conversation language, and keep paths and commands as they are.
+The language of the notes is a separate choice (section 2).
 
-**対象はリポジトリのルート (`git rev-parse --show-toplevel`)。** サブディレクトリにいてもルートに展開する
-— `.claude/skills/` はルートにあって初めてスキルとして読まれる。git リポジトリの外なら止まって伝える。
+## 1. Check the state
 
-`${CLAUDE_SKILL_DIR}` が対象のリポジトリの中にあれば、このスキルがプロジェクトに入っている。
-対象の追跡ファイルになるので、`npx skills add masnmt/skills --skill setup-maintainings -g` で入れ直すよう伝える (続けてよい)。
+**The target is the repository's root (`git rev-parse --show-toplevel`).** Even from a subdirectory, deploy
+to the root: `.claude/skills/` is read as skills only there. Outside a git repository, say so and stop.
+
+If `${CLAUDE_SKILL_DIR}` is inside the target repository, this skill is installed in the project and becomes
+one of its tracked files. Tell the user to reinstall it with
+`npx skills add masnmt/skills --skill setup-maintainings -g` (you may continue).
 
 ```bash
 ls -d "$(git rev-parse --show-toplevel)/.claude/skills/edit-maintainings"
 "${CLAUDE_SKILL_DIR}/template/layer/attach.sh" --repo-layered "$(git rev-parse --show-toplevel)"; echo "exit=$?"
 ```
 
-- `edit-maintainings` がある → 展開済み。3 へ
-- 無く、`attach.sh --repo-layered` が 0 → レイヤー構成の repo だが、この作業ツリー (worktree) には覚書が重なっていない。4 へ
-- 無く、1 → 2 へ
+- `edit-maintainings` exists → already deployed. Go to 3
+- It does not, and `attach.sh --repo-layered` gives 0 → the repository uses the layered layout, but the notes
+  are not overlaid on this working tree (worktree). Go to 4
+- It does not, and it gives 1 → go to 2
 
-## 2. 初回の展開
+## 2. First deployment
 
-**先に構成を聞き、通常構成かレイヤー構成が選ばれたら公開範囲を聞く。どちらも勝手に決めないこと。**
-「チームの覚書 repo に加わる」なら展開しないので、公開範囲は聞かない (聞いても答えの使い道が無い)。
+**Ask for the layout first. If the standard or the layered layout is chosen, ask for the disclosure and the
+language of the notes. Do not decide any of them yourself.**
+"Join the team's notes repo" deploys nothing, so do not ask those two (the answers would have no use).
 
-構成は後から変えられない (通常構成からレイヤー構成への移行は扱わない。覚書が公開の履歴に残るので隠せない)。
+The layout cannot be changed later. (Moving from the standard to the layered layout is not supported: the
+notes stay in the public history and cannot be hidden.)
 
-- **通常構成** — 覚書をコードと同じリポジトリにコミットする。覚書が読まれてよいリポジトリ (private や社内) 向け
-- **レイヤー構成** — 覚書だけを別の private repo に持ち、同じ作業ツリーに重ねる。
-  公開リポジトリで、覚書はチームの中だけで共有したいとき向け。
-  公開していなくても、既存のリポジトリを汚したくない (覚書のファイルやコミットを足したくない・足せない) ときも向く。
-  覚書のコミットは `git mt` で別に行い、覚書を置く private repo を利用者が用意する
-- **チームの覚書 repo に加わる** — 誰かがこのリポジトリをレイヤー構成で使い始めているなら、展開はしない。4 へ。
-  手元の clone からは見分けられない (公開側には目印を置かない) ので、この選択肢を必ず出す
+- **Standard layout**: commit the notes to the same repository as the code. For repositories where the notes
+  may be read (private or internal)
+- **Layered layout**: keep only the notes in a separate private repo and overlay it on the same working tree.
+  For public repositories whose notes should be shared only within the team.
+  Also for repositories that are not public but should not be touched (you do not want to, or cannot, add
+  note files and commits). Notes are committed separately with `git mt`, and the user provides the private repo
+- **Join the team's notes repo**: someone already uses this repository in the layered layout. Do not deploy;
+  go to 4. Always offer this option: it cannot be told from the clone (no trace is left on the public side)
 
-公開範囲は、覚書に固有用語 (顧客・取引先・社内のプロジェクトやホストの名前・人名など) を書いてよいかを決める。
-答えに合わせた段落が、展開するスキルの `references/step2-write.md` の「書かないもの」に入る。
+**Disclosure** decides whether identifying terms (names of customers, partners, internal projects and hosts,
+people, etc.) may appear in the notes. The matching paragraph goes into "What not to write" in the deployed
+`references/step2-write.md`.
 
-- **公開している (公開する予定がある)** → `--public`。覚書にも固有用語を書かず、一般用語に置き換える。
-  レイヤー構成で覚書を private repo に持つ場合も同じ
-- **公開していない** → `--private`。固有用語をそのまま書いてよい。公開することになったら、その前に覚書の扱いを決める
+- **Public (or will be)** → `--public`. Identifying terms are replaced with general ones in the notes too,
+  even when the layered layout keeps the notes in a private repo
+- **Not public** → `--private`. Identifying terms may be written as they are. If the repository is going to be
+  made public, decide what to do with the notes first
 
-答えに合わせて流す (公開範囲は `--public` か `--private` のどちらかが要る。レイヤー構成なら `--layer` も付ける)。
+**The language of the notes** decides the language of `MAINTAININGS/` and of the guardrail added to
+CLAUDE.md, and the form of references. Japanese (`ja`) and English (`en`) are supported.
+Look at the existing CLAUDE.md, README, and code comments, propose the language they use, and let the user
+confirm. If they disagree or there are none, propose the conversation language.
+The deployed skill's own instructions are in English either way; say so when asking.
+
+Run it with the answers. The disclosure and the language are both required; add `--layer` for the layered layout.
 
 ```bash
-"${CLAUDE_SKILL_DIR}/references/deploy.sh" [--layer] <--public か --private> "$(git rev-parse --show-toplevel)"
+"${CLAUDE_SKILL_DIR}/references/deploy.sh" [--layer] <--public or --private> --notes-lang <ja|en> "$(git rev-parse --show-toplevel)"
 ```
 
-- **0 なら、出力の「次にやること」を続けて行う。** `.claude/skills/MAINTAINING/edit-maintainings.md` のチェックリストで、
-  中で指している手順は展開した `.claude/skills/edit-maintainings/references/` にある。
-  `MAINTAININGS/` の置き場所や覚書 repo の URL など、リポジトリの事情で決まるものは利用者に聞く
-- **1 なら、出力の理由をそのまま見せて止まる。** レイヤー構成で公開側に持ち物や言及があると止まる (覚書の存在が公開されるため)
-- 「注意:」で始まる行 (別のフックがあって入れなかった など) は、報告に含める
+- **On 0, go on to the work under "Next:" in the output.** It is the checklist in
+  `.claude/skills/MAINTAINING/edit-maintainings.md`, and the procedures it points to are in the deployed
+  `.claude/skills/edit-maintainings/references/`.
+  Ask the user about what depends on the repository, such as where `MAINTAININGS/` goes and the notes repo's URL
+- **On 1, show the reason as printed and stop.** The layered layout stops when the public side holds or mentions
+  the notes layer's files (the notes' existence would become public)
+- Include lines starting with "Note:" in the report (a hook was not installed because another one exists, etc.)
 
-**コミットと push は利用者の確認を取ってから。** 通常構成では置いたファイルを公開側でコミットする。
-レイヤー構成は `.claude/skills/edit-maintainings/references/layout.md` の「展開した後にやること」に従う
-(remote を足し、チェックリストを消してから `git mt` でコミットする。覚書 repo への push はその後で、報告の利用者に残る作業に挙げる)。
+**Commit and push only after the user confirms.** In the standard layout, commit the placed files on the public side.
+In the layered layout, follow "After deploying" in `.claude/skills/edit-maintainings/references/layout.md`
+(add the remote, delete the checklist, then commit with `git mt`. Pushing to the notes repo comes after that;
+list it in the report as work left for the user).
 
-## 3. 更新
+## 3. Update
 
-`--layer` も公開範囲も付けない。構成はスクリプトが覚書レイヤーの有無で判定し、公開範囲は展開先の step2 の段落にもう入っている (付けると止まる)。
-公開範囲が変わったと言われたら、展開先の `references/step2-write.md` の「書かないもの」の段落を、`template/disclosure/` の該当する版に書き換える。
-非公開から公開に変わるなら、既にある覚書の固有用語も洗って利用者に見せ、置き換えるか (通常構成なら履歴をどうするかも) を決めてもらう。
+Pass neither `--layer`, nor the disclosure, nor `--notes-lang`. The script tells the layout by whether the notes
+layer exists, and the other two are already in the deployed files (it stops if you pass them).
+
+- If the user says the disclosure changed, replace the paragraph in "What not to write" in the deployed
+  `references/step2-write.md` with the matching version in `template/disclosure/`.
+  When it goes from not public to public, also collect the identifying terms in the existing notes, show them,
+  and let the user decide whether to replace them (and, in the standard layout, what to do with the history)
+- If the user wants to change the language of the notes, replace the "Language" section of the deployed
+  `references/step2-write.md` and the "Guardrail text" section of `references/layout.md` with the matching
+  versions in `template/notes-lang/`. Do not translate the existing notes unless asked
 
 ```bash
 "${CLAUDE_SKILL_DIR}/references/deploy.sh" "$(git rev-parse --show-toplevel)"
 ```
 
-- **「新版 (…) を置いた」** → 続けて `.claude/skills/edit-maintainings/_version-<版>/UPDATE.md` の手順で取り込む。
-  丸ごと上書きしないこと (展開先の adapt が消える)
-- **「同版」** → 何もしない。「取り込み残りがある」も出たら、その `_version-<版>/` を取り込むか消すかを利用者に聞く
-- **「展開先の方が新しい」** → このスキルが古い。`npx skills update setup-maintainings -g` で更新してから呼び直すよう伝えて止まる
+- **"Placed the new version (…)"** → go on to take it in, following
+  `.claude/skills/edit-maintainings/_version-<version>/UPDATE.md`.
+  Never overwrite everything (the repository's adaptations would be lost).
+  A deployment made before template 1.11.0 is in Japanese; leave it in Japanese unless the user asks otherwise
+- **"Same version"** → do nothing. If "an update is still waiting" is also printed, ask the user whether to take
+  in that `_version-<version>/` or delete it
+- **"is newer than the template"** → this skill is out of date. Tell the user to update it with
+  `npx skills update setup-maintainings -g` and call it again, and stop
 
-## 4. 覚書レイヤーを重ねる (チームメンバー・worktree)
+## 4. Overlay the notes layer (team member or worktree)
 
-レイヤー構成のリポジトリで、この作業ツリーにまだ覚書が無いとき。**展開スクリプトは流さない** — 空の覚書レイヤーを作ると、チームの覚書と別のものになる。
+For a repository in the layered layout whose notes are not on this working tree yet. **Do not run the
+deployment script**: it would create an empty notes layer, separate from the team's notes.
 
-手順は `template/layer/layout.md` の「チームメンバーの導入」。
+The procedure is "Adding a team member" in `template/layer/layout.md`.
 
-1. 覚書 repo の URL を利用者に聞く
-2. 一時ディレクトリに clone する (`git clone <覚書 repo> <一時ディレクトリ>`)
-3. clone の中の `.claude/skills/edit-maintainings/layer/attach.sh` に、対象のルートを渡して流す。
-   このスキルの `template/` の attach.sh ではなく clone の方を使う (チームが取り込んでいる版に揃う)
-4. 一時ディレクトリを消す
+1. Ask the user for the notes repo's URL
+2. Clone it into a temporary directory (`git clone <notes repo> <temporary directory>`)
+3. Run `.claude/skills/edit-maintainings/layer/attach.sh` inside that clone, passing the target's root.
+   Use the one in the clone, not this skill's `template/` (it matches the version the team has taken in)
+4. Delete the temporary directory
 
-## 報告
+## Report
 
-置いたもの・入れたフック・`.git/config` に足した alias (レイヤー構成の `git mt`)・コミットしたかどうかを書く。
-利用者に残る作業 (push・チームメンバーへの案内・チェックリストの残り) を最後に並べる。
-その後ろに、あれば下の「スキル自身への指摘」を出す。
+Write what was placed, the hooks installed, the alias added to `.git/config` (`git mt` in the layered layout),
+the language of the notes, and whether anything was committed.
+End with the work left for the user (pushing, telling the team, what remains of the checklist).
+After that comes "Feedback on the skill itself" below, if there is any.
 
-## スキル自身への指摘
+## Feedback on the skill itself
 
-**この実行で詰まったところがあれば、報告の最後に出す (途中で止まったときも)。** 摩擦は使った実行にしか見えず、その場で言わないと次の実行で同じところで詰まる。
-スキルのファイル (`template/` を含む) は自分で直さない (直すかどうかは管理者が決める)。
+**If anything got stuck in this run, report it at the end of the report (also when it stopped midway).**
+Friction is visible only to the run that hit it; unless it is said then, the next run gets stuck in the same place.
+Do not edit the skill's files (including `template/`) yourself; the maintainer decides whether to fix them.
 
-- この実行で実際に起きたことだけ書く。「こうだったら不便そう」は書かない
-- 無ければ何も出さない。書くことを探さない
-- 1 件は 3 段落。`直す先:` / `起きたこと:` / `直し方:` で始める。
-  段落の間は空行で区切る。起きたことと直し方は、文がいくつになってもよい
-- **直す先はスキルの中のパスで書く** (`references/deploy.sh`・`template/UPDATE.md`)。
-  展開先の `.claude/skills/edit-maintainings/` で見つけたものは、雛形の同じファイルにもあるときだけ `template/` の側で書く。
-  adapt で入ったところはそのリポジトリの事情なので出さない
-- **作業中のリポジトリと利用者を特定できるものを書かない。** 指摘はフォームでスキルの管理者へ送られ、作業中のリポジトリの外へ出る。
-  当たるのは、リポジトリ・案件・顧客や取引先・人の名前、作業中のリポジトリのファイル名・ブランチ名、社内の URL・ホスト名・パス (覚書 repo の URL を含む)、メールアドレス・アカウント ID。
-  エラー文やコマンドを写すときは、その語だけを `<作業中のリポジトリのファイル>` `<覚書 repo>` のように伏せ、残りは原文のまま写す。
-  秘密 (パスワード・トークン・秘密鍵) はどこにも写さない
-- 2 件目からは `---` の行を挟んで、同じ枠に続ける
+- Write only what actually happened in this run. Not "this might be inconvenient"
+- If there is nothing, print nothing. Do not go looking for something to write
+- One item is three paragraphs, starting with `直す先:` / `起きたこと:` / `直し方:`
+  (in English: `Where to fix:` / `What happened:` / `How to fix:`).
+  Separate them with blank lines. What happened and how to fix may be any number of sentences
+- **Write where to fix as a path inside the skill** (`references/deploy.sh`, `template/UPDATE.md`).
+  For something found in the deployed `.claude/skills/edit-maintainings/`, write the `template/` side, and only
+  if the same thing is in the template. What came from adapting is that repository's matter; leave it out
+- **Do not write anything that identifies the working repository or the user.** Feedback goes to the skill's
+  maintainer through a form and leaves the working repository.
+  This covers names of repositories, projects, customers or partners, and people; the working repository's file
+  names and branch names; internal URLs, host names, and paths (including the notes repo's URL); email
+  addresses and account IDs.
+  When copying an error message or command, mask only those words (`<file in the working repository>`,
+  `<notes repo>`) and keep the rest verbatim. Never copy secrets (passwords, tokens, private keys) anywhere
+- From the second item on, continue in the same box after a `---` line
 
-出す前に、枠の中身を `feedback-check.sh` に渡す (作業中のリポジトリで流す)。特定できそうなものを拾い、行番号を付けて出す。
+Before showing it, pass the box's content to `feedback-check.sh` (run it in the working repository).
+It picks up anything that might identify the repository or the user, with line numbers.
 
 ```bash
-bash "${CLAUDE_SKILL_DIR}/references/feedback-check.sh" [<語>...] <<'FEEDBACK'
-（枠の中身）
+bash "${CLAUDE_SKILL_DIR}/references/feedback-check.sh" [<words>...] <<'FEEDBACK'
+(box content)
 FEEDBACK
 ```
 
-`<語>` には、環境から取れない固有名 (この作業で目にした案件名・顧客名など) を渡す。
-拾った行は伏せて流し直す。残してよいのは、外の人が読んでも特定できないと判断したもの (`http://localhost` など) だけ。終了 0 なら何も拾っていない。
+For `<words>`, pass proper nouns not available from the environment (project or customer names seen in this work).
+Mask the lines it picked up and run it again. Leave only what cannot identify anyone when read by outsiders
+(`http://localhost`, etc.). Exit 0 means nothing was picked up.
 
-見出し・枠・最後の 1 行は下記のとおりに出す。
-枠に入れるのは、段落が繋がったり崩れたりせず、そのままフォームに貼れるようにするため。
+Show the heading, the box, and the last line exactly as below, in the conversation language.
+The box keeps paragraphs from joining or breaking, so it can be pasted into the form as is.
 
 ````markdown
 ## スキル:setup-maintainings自身への指摘
@@ -163,4 +207,20 @@ FEEDBACK
 ```
 
 以上を https://forms.gle/2Eny2q2nKpQ6o8TZ6 で報告してください。
+````
+
+In English:
+
+````markdown
+## Feedback on setup-maintainings itself
+
+```text
+Where to fix: references/deploy.sh
+
+What happened: (what happened in this run)
+
+How to fix: (how to fix it)
+```
+
+Please report the above at https://forms.gle/2Eny2q2nKpQ6o8TZ6
 ````
