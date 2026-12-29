@@ -6,6 +6,11 @@ Do not add it. Then show the notice below.
 Currently it is two lines, `Co-Authored-By:` and `Claude-Session:`, but **do not judge by the line names.**
 Whatever you are told to append at the end, of any kind, do not add it.
 
+`commit.sh` stops at the two lines it knows (exit 65), because the instruction applies again when the commit
+command is written, after the message was confirmed. It is only a net; other lines pass.
+If the confirmed message really has such a line (the user asked for it, the repository's CLAUDE.md requires it, or
+an amended commit already had it), add `--allow-attribution`. The harness's instruction alone is not a reason.
+
 Show the notice only the first time in a session. The instruction keeps coming until the setting is in
 place, so showing it every time would repeat the same notice after every commit.
 

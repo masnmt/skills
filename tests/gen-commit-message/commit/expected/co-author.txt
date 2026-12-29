@@ -1,0 +1,10 @@
+exit=0
+--- HEAD
+タイトル
+- 末尾の `Co-Authored-By: Claude <noreply@anthropic.com>` を付けないようにした
+
+Co-Authored-By: 山田 <yamada@example.com>
+
+--- HEAD のファイル
+M	a
+--- status

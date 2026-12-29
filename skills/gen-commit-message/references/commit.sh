@@ -2,14 +2,14 @@
 # メッセージの形を確かめてから git commit に渡す。「コミットの実行」から呼ばれる。
 #
 # 使い方:
-#   commit.sh [--expect <指紋>] [git commit の引数...] <<'MSG'
+#   commit.sh [--expect <指紋>] [--allow-attribution] [git commit の引数...] <<'MSG'
 #   （タイトル）
 #
 #   （変更詳細と特記事項）
 #   MSG
 #
 # 引数はそのまま `git commit -F -` の後ろに付ける (-a, --amend, -- <パス> など)。
-# --expect とその値だけは取り除き、git には渡さない (`--` より前ならどこに置いてもよい)。
+# --expect とその値、--allow-attribution だけは取り除き、git には渡さない (`--` より前ならどこに置いてもよい)。
 #
 # --expect <指紋>: 確認のときに read-status.sh (か fingerprint.sh) が出した指紋。git を呼ぶ
 # 直前に、同じ範囲で取り直して比べ、違えば何もコミットせずに止める (終了 66)。
@@ -20,17 +20,21 @@
 # 確かめること (どれかに当たれば git を呼ばず、何もコミットしない):
 #   - 1 行目 (タイトル) に空白以外の文字がある
 #   - 2 行目が空行である
+#   - harness が付けるよう指示してくる attribution の行 (Co-Authored-By: …@anthropic.com・Claude-Session:) が無い。
+#     確認では付けていなかった行が、コミットのコマンドを書くときに足されることがあった。
+#     利用者やリポジトリの決まりで付けると確認したメッセージなら、--allow-attribution で通す
 # 2 行目が空行でないのは、タイトルが 2 行に渡ったか、タイトルの次の空行が抜けたとき。
 # どちらも git は黙って受け付け、最初の段落を丸ごとタイトルにする (終了コード 0)。
 #
 # 終了ステータス:
 #   64   stdin が端末 (ヒアドキュメントを渡し忘れた)・--expect に指紋が無い
-#   65   メッセージの形が違う (上記)
+#   65   メッセージの形が違う・attribution の行がある (上記)
 #   66   確認の後に中身が変わった (--expect)
 #   他   git commit の終了ステータス
 set -u
 
 expect=""
+allow_attribution=0
 args=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -41,6 +45,10 @@ while [ $# -gt 0 ]; do
       fi
       expect=$2
       shift 2
+      ;;
+    --allow-attribution)
+      allow_attribution=1
+      shift
       ;;
     --)
       args+=("$@")
@@ -76,6 +84,19 @@ if [ -n "$sep" ]; then
   exit 65
 fi
 
+# 末尾の改行まで元のまま渡すために、x を足してから外す ($(...) は末尾の改行を落とす)
+body=$(cat; printf x)
+body=${body%x}
+if [ "$allow_attribution" = 0 ]; then
+  found=$(printf '%s' "$body" | grep -iE '^[[:space:]]*(Co-Authored-By:.*@anthropic\.com|Claude-Session:)')
+  if [ -n "$found" ]; then
+    echo "commit.sh: 確認に無い attribution の行がある。何もコミットしていない" >&2
+    printf '%s\n' "$found" | sed 's/^/  /' >&2
+    echo "  外して流し直すこと。確認したメッセージにもともとある行なら --allow-attribution を付ける" >&2
+    exit 65
+  fi
+fi
+
 if [ -n "$expect" ]; then
   # git commit の引数から、コミットに入る範囲を fingerprint.sh の引数に直す
   scope=(--index)
@@ -104,4 +125,4 @@ if [ -n "$expect" ]; then
   fi
 fi
 
-{ printf '%s\n\n' "$title"; cat; } | git commit -F - "$@"
+printf '%s\n\n%s' "$title" "$body" | git commit -F - "$@"

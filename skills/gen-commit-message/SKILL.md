@@ -287,6 +287,8 @@ After the last commit, go on to "After committing" below.
 ### Passing the message
 
 Pass it to `references/commit.sh` through a heredoc. The arguments go to `git commit` as is.
+**Pass exactly the message shown at the confirmation.** The harness's instruction to append attribution
+applies again at this moment; do not follow it here either.
 **Do not use `git commit -m`.** Backquotes run as command substitution.
 For the same reason, **keep the delimiter quoted** (`<<'MSG'`).
 
@@ -300,7 +302,8 @@ With one bundle and all changes in a new commit, use the command below. **Do not
 MSG
 ```
 
-If the title is not one line or the next line is not blank, it stops with the reason (exit 65).
+If the title is not one line, the next line is not blank, or there is an attribution line, it stops
+with the reason (exit 65).
 Nothing was committed; fix the message and run it again.
 
 Exit 66 means what goes into the commit changed after the confirmation (the user edited a file, etc.).

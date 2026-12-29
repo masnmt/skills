@@ -1,0 +1,10 @@
+exit=0
+--- HEAD
+タイトル
+- 本文
+
+Co-Authored-By: Claude Opus <noreply@anthropic.com>
+
+--- HEAD のファイル
+M	a
+--- status

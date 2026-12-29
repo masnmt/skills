@@ -274,6 +274,41 @@ run_cm amend cm-amend --amend -a <<'MSG'
 - a と b
 MSG
 
+# 確認に無い attribution の行がコミットのときに足されたら 65 で止め、HEAD が動かないこと (元の事故)。
+# 人の共同作者と、文の中で触れただけの行は通す
+for c in attribution session-line attribution-allowed co-author; do
+  new_status_repo "cm-$c"
+  printf 'a2\n' > "$tmp/cm-$c/a"
+done
+run_cm attribution cm-attribution -a <<'MSG'
+タイトル
+
+- 本文
+
+Co-Authored-By: Claude Opus <noreply@anthropic.com>
+MSG
+run_cm session-line cm-session-line -a <<'MSG'
+タイトル
+
+- 本文
+
+claude-session: https://claude.ai/code/x
+MSG
+run_cm attribution-allowed cm-attribution-allowed --allow-attribution -a <<'MSG'
+タイトル
+
+- 本文
+
+Co-Authored-By: Claude Opus <noreply@anthropic.com>
+MSG
+run_cm co-author cm-co-author -a <<'MSG'
+タイトル
+
+- 末尾の `Co-Authored-By: Claude <noreply@anthropic.com>` を付けないようにした
+
+Co-Authored-By: 山田 <yamada@example.com>
+MSG
+
 # --expect: 確認のときの指紋と、コミットの直前に取り直した指紋を比べる。
 # 確認の後に中身が変わったら 66 で止め、HEAD が動かないこと
 fp() { # $1: リポジトリ名, $2...: fingerprint.sh の引数
