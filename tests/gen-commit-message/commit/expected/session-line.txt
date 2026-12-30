@@ -1,0 +1,14 @@
+commit.sh: 確認に無い attribution の行がある。何もコミットしていない
+  claude-session: https://claude.ai/code/x
+  外して流し直すこと。確認したメッセージにもともとある行なら --allow-attribution を付ける
+exit=65
+--- HEAD
+最初のコミット
+
+--- HEAD のファイル
+A	a
+A	b
+A	c
+A	old
+--- status
+ M a

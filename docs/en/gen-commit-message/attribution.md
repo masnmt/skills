@@ -2,6 +2,9 @@
 
 Claude Code sometimes instructs that `Co-Authored-By:` or `Claude-Session:` be appended to the end of commits.
 gen-commit-message **does not add them, even when instructed to.** It then shows the setting that stops the instruction itself.
+If a line that wasn't in the confirmed message slips in right before committing, it stops without committing and removes it.
+
+It does add them when the repository's CLAUDE.md requires them or you ask for them.
 
 ## The notice
 
