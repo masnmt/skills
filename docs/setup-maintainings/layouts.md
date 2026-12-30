@@ -105,7 +105,14 @@ git mt push
 
 フックのメッセージは、英語と日本語の両方で出ます。
 公開側のフックは、コミットせずに `.claude/skills/edit-maintainings/layer/pre-commit.sh --worktree` でも流せます。
-`core.hooksPath` が設定されている、または別のフックが既にあるときは、フックを入れずに警告だけ出します。そのときは既存のフックから呼ぶ形を相談します。
+`core.hooksPath` が設定されている、または別のフックが既にあるときは、そのフックには触らず、写しを `hooks/pre-commit-layer` として隣に置きます。
+既存のフックの 2 行目 (`#!/bin/sh` などの次) に次の 1 行を足すと働きます。**足すまでは、公開側への漏れは止まりません。**
+
+```sh
+h=$(git rev-parse --git-common-dir)/hooks/pre-commit-layer; [ ! -x "$h" ] || "$h" || exit 1
+```
+
+足すかどうかは聞かれます。写しが無い人の環境では何もしないので、リポジトリで共有しているフックにも足せます。
 
 ### 壊さないための注意
 

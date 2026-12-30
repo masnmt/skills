@@ -5,6 +5,7 @@ Calling `/setup-maintainings` in a repository where edit-maintainings has not be
 ## What you are asked
 
 You are asked for the layout first, and then, only when it deploys (the standard or layered layout), for the disclosure and the language of the notes. None of the answers is decided for you.
+If you leave one out, you are asked again before the deployment starts, even when a value was proposed.
 
 - **Layout** — choose one of these three ([Layouts](./layouts))
   - Standard layout. When the notes may go into the same history as the code
@@ -56,6 +57,13 @@ It is the checklist in `.claude/skills/MAINTAINING/edit-maintainings.md`.
 - Check that the conventions the check script assumes match how this repository writes things
 - Last, in the layered layout, add the notes repo as a remote, delete the checklist, and then make the first commit in the notes layer.
   The checklist belongs to the notes layer too, so if it were left in place it would go into that commit. Pushing is listed in the report as work left for you
+
+In the layered layout, two things are checked before the first commit.
+
+- **The branch name** — The notes layer's branch takes its name from the git setting `init.defaultBranch`, or is `main` if that isn't set.
+  If you push a branch whose name differs from the notes repo's default branch, a team member's clone checks out nothing
+- **The author of the commits** — The notes layer is a separate repository, so it doesn't inherit a `user.name` and `user.email` that are set only in the `.git/config` of the original repository (the public side).
+  In that case only the first commit is made with the public side's author, and the report shows the settings you need before committing by hand. They aren't written for you
 
 You are asked about things that depend on the repository's circumstances, such as where `MAINTAININGS/` goes and the URL of the notes repo.
 

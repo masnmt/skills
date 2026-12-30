@@ -1,0 +1,1 @@
+/t:setup-maintainings レイヤー構成で。このリポジトリは公開しています。覚書は英語で。覚書の repo は @W@/team-notes.git (private、作ってあります)。MAINTAININGS はリポジトリの直下。覚書レイヤーの最初のコミットまでしてください。push は自分でします。

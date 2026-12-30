@@ -17,6 +17,26 @@ The semver in `edit-maintainings/VERSION`. When the template changes, raise VERS
 - **MINOR** ... added files, changed procedures or conventions. Can be taken in by following this record
 - **PATCH** ... fixed typos and wording. The behavior does not change
 
+## 1.12.0 (2026-12-30)
+
+Gaps found by running the deployment to the end are closed: the branch and the author of the first commit of the notes layer, how to
+call the public side's hook when another pre-commit hook exists (both only in the layered layout), and the allowlist of the reference
+discipline (standard layout).
+
+- `layer/attach.sh` ... with `--init`, the branch of a new notes layer is `main` when `init.defaultBranch` is not set (it was git's
+  fallback, `master`). It also prints a note when the author (`user.name`, `user.email`) is set only on the public side, which the notes
+  layer does not read. An existing notes layer keeps its branch. If git runs another pre-commit hook (`core.hooksPath` included), the copy
+  is now placed as `hooks/pre-commit-layer`, and the line that calls it is printed. If the script has not been adapted, replace the whole
+  file, then run it with `--init .`. If another hook already calls the check in its own way, it can stay, but the note is printed until
+  the hook has the word `pre-commit-layer`
+- `layer/layout.md` (deployed as `references/layout.md`) ... in "After deploying", step 1 compares the branch with the notes repo's
+  default branch, and step 3 passes the public side's author for the first commit when the note about it was printed. A repository
+  whose notes are already pushed can skip this. "Setting up enforcement" now has the line that calls the copy from another hook
+- `edit-maintainings/references/layout.md` (standard layout) ... in "Setting up enforcement", the allowlist now has this skill's own
+  files. Take it in only if the repository has no test or hook yet; an existing one already lets them through
+- `MAINTAINING/edit-maintainings.md` ... two decisions were added: after the one on the notes layer's git dir, and before the one on an
+  out-of-date copy of a hook. Write them at the same places (layered layout only)
+
 ## 1.11.1 (2026-12-29)
 
 A comment no longer names the other skills, and the entry for 1.11.0 now says how to take in the check script when coming from a

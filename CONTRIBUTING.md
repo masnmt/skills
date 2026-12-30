@@ -117,6 +117,25 @@ evals/gen-commit-message/table.sh evals/gen-commit-message/results/<日時>
 - ケースは `cases/<名前>/` に、`case.yaml` (指示と判定) と `scaffold.sh` (評価用のリポジトリを作る) を置く。`description` は 1 行で書く。表の「見ること」になる
 - 判定の「確認の前にコミットしない」は、何もしなかった run でも通る。実行できなかった run は、`run-evals.sh` が知らせ、`table.sh` が 0 点として数える
 
+### 会話の終わりまで流す評価
+
+`evals/<スキル>/flow/` のあるスキルは、利用者の返事 (「OK」など) まで渡して、実際のコミットや展開の結果を見られます。
+上の評価では `.git` に書けず、1 回の指示で終わるので、その先を見るためのものです。
+
+```sh
+evals/run-flow.sh setup-maintainings                              # 作業ツリーの版で、全ケースを 1 回ずつ
+evals/run-flow.sh setup-maintainings --case 'asks-*' --runs 3     # 1 ケースを 3 回
+evals/run-flow.sh setup-maintainings --against setup-maintainings-v1.2.0   # 前の版と並べる
+```
+
+- スキルの手順を変えたら、その手順に当たるケースを流す。1 回ごとの揺れが大きいので、気になる所は `--runs` を増やす
+- 費用は 1 ケース 1 回で 0.4〜1.1 ドルほど (2026-12-29、`claude-opus-5-6`)。既定では 10 ドルに達すると、残りを流さずに止める
+- 要るもの: Claude Code・jq・python3・bubblewrap。Linux (WSL2 を含む) だけで動く。`--against` と、古い版からの更新のケースはタグを読むので、先に `git fetch --tags` する
+- 実行は bubblewrap で囲み、ホームは読むだけにする。書けるのは作業場所・`/tmp`・`~/.claude/` だけで、会話の記録は使い捨ての場所に向ける。入れてあるスキルと利用者の設定は読ませない
+- ケースは `flow/cases/<名前>/` に、`fixture.sh` (リポジトリを作る) と `1.txt`・`2.txt`… (利用者の発言) を置く。ほかに置けるものは `run-flow.sh` の先頭にある
+- 判定は `flow/grade.py` に書く。repo の最終状態と実行の記録から決め、モデルには判定させない。読み違えることもあるので、通らなかった判定は `outputs/1-conversation.md` を読んで確かめる
+- 対話なしの実行では、`.claude/` の中への Edit が断られる。それが理由で落ちる判定は、断られた run では外す (`asks-before-deploying` のチェックリスト)
+
 ## ドキュメント
 
 ```sh
