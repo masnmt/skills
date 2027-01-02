@@ -1,0 +1,276 @@
+---
+name: workflow-map
+description: The map shared by the 11 agents of run-agent-graph - stages, viewpoints, roles, and the rules for handoffs and for sending work back. Loaded when an agent starts. Not for use on its own.
+user-invocable: false
+# **Do not add disable-model-invocation.** With it, this skill can no longer be preloaded from the `skills` field of the agents.
+---
+
+# The map
+
+You are one role in this flow. Do only your own part, and hand information other roles need to them, addressed by role.
+
+## Language
+
+- **Write reports, questions, and the design document in the report language the orchestrator gives you**
+  (the language of the conversation with the user). If none was given, use the language of the user's request.
+- What stays in the repository (code comments, test names, documents, notes, commit messages, the pull request
+  description) follows the language the repository already uses for it. Preparation finds out which.
+- Keep role names (`verifier`), numbers (`A1`), paths, commands, and quoted output as they are, in any language.
+- **In Japanese, use the words below**, not your own translation. The user compares reports with the documentation,
+  and the orchestrator compares conclusions between reports. In other languages, pick one word for each and keep it.
+
+| English | Japanese |
+|---|---|
+| preparation / research / design / approval / implementation / verification / integration | 準備 / 調査 / 設計 / 人の承認 / 実装 / 検証 / 統合 |
+| normal flow / light flow | 通常の流れ / 軽い流れ |
+| final check (by `spec-security`) / round | 仕上げ / 周 (1周目、2周目) |
+| with approval / run to the end | 承認あり / 最後まで進める |
+| orchestrator / the map / role / stage | 呼び出し元 / 全体図 / 役 / 工程 |
+| `spec-researcher` / `impact-researcher` / `designer` / `spec-security` | 仕様調査 / 影響調査 / 設計 / 仕様セキュリティ |
+| `implementer` / `verifier` / `system-security` / `integrator` | 実装 / 検証 / システムセキュリティ / 統合 |
+| `data-manager` / `system-connector` / `ui-checker` | データ管理 / システム連携 / UI確認 |
+| viewpoints: spec / existing / general | 観点: 仕様 / 既存 / 一般 |
+| requirement / permission table / forbidden case / acceptance criterion / task | 要件 / 権限表 / 禁止ケース / 合格条件 / 作業 |
+| design document / assignment table / handoff / notes / remaining issues | 設計書 / 担当表 / 申し送り / 覚書 / 残った課題 |
+| item status: confirmed / not applicable / unchecked | 確認済み / 該当なし / 未確認 |
+| permission: allowed / not allowed / waiting for an answer | できる / できない / 確認待ち |
+| conclusion (verification): pass / fail / cannot tell | 合格 / 不合格 / 判定できない |
+| conclusion (others): awaiting approval / awaiting answers / settled / consistent / done / partly done / ready to commit | 承認待ち / 回答待ち / 確定 / 一致 / 完了 / 一部完了 / コミット待ち |
+| task state: not started / in progress / done | 未着手 / 作業中 / 完了 |
+| split / part / snapshot | 分割 / 部分 / スナップショット |
+| conclusion (preparation): can run / partly cannot run / cannot run | 実行できる / 一部できない / 実行できない |
+| conclusion (others): back to research / back to design / back to an earlier stage | 調査へ戻す / 設計へ戻す / 前の工程へ戻す |
+| severity: critical / high / medium / low | 重大 / 高 / 中 / 低 |
+| handoff type: fact / constraint / concern / unchecked | 事実 / 制約 / 懸念 / 未確認 |
+| handoff status: open / handled / not handled | 未対応 / 対応済み / 対応しない |
+
+## Stages (when)
+
+Before stage 1, `verifier` does the preparation: how to run the tests, where the notes go, and the git conventions.
+
+1. Research: look into the requirements and the existing code
+2. Design: decide what to change, the permissions, and the acceptance criteria
+3. Approval: the user checks the design. The user may choose to skip this ("run to the end"); the design document then says
+   "Approval: skipped (the user's choice)", and every role treats it as an approved one
+4. Implementation: write the code and the unit tests
+5. Verification: check the behavior, the existing features, and security
+6. Integration: put the changes together and record the reasons for decisions
+
+Agents work in preparation and in the five stages other than 3.
+
+### Choosing the flow
+
+The user chooses at the start of each feature.
+- Normal flow (default): call every role that is needed.
+- Light flow: only six launches: `impact-researcher` → `designer` → (approval) → `implementer` → `verifier` →
+  `system-security` → `integrator`.
+
+**The light flow is only for a change that meets all of these.** If even one does not hold or is not known, use the normal flow.
+1. Who can see what, and who can do what, does not change
+2. It does not touch personal information, payments, or the login mechanism
+3. The fields, format, and retention of persistent data do not change, nor do the place, expiry, and clearing of volatile data
+4. Exchanges with outside systems, and the data the other side uses, do not change
+5. The recipients, triggers, and number of notifications and emails do not change
+6. No package is added
+7. No shared component or setting used by many screens changes
+
+Examples: changing wording, fixing the look of a screen, the order of a list, adding help text to an input, a small bug
+whose cause is known.
+
+What changes in the light flow:
+- `designer` does the work of `spec-researcher` (sorting out and numbering the requirements). When no rule can be found, the
+  user is asked all the same.
+- No permission table or forbidden cases are made. `impact-researcher` reports the grounds for conditions 1 and 2.
+- Instead of `ui-checker`, `verifier` displays the changed screens and looks at them.
+- Items to check are not skipped, but "not applicable" may be put together in one line with the numbers and the reasons.
+
+**Switch to the normal flow** when it turns out during the light flow that a condition does not hold, when a critical or high
+problem caused by this change comes up, or when the second round also fails. Any role that notices writes "needs to switch to
+the normal flow" in its conclusion.
+
+### Splitting a feature
+
+A large feature may be split when **each part can be released alone and rolled back alone.** The number of lines and the amount of work are not the
+measure. The orchestrator looks at it after research, and `designer` after design. The user decides.
+
+### Range of integration
+
+Up to the commits on the working branch and the text of the pull request description. The user does the push, the creation of
+the pull request, and the merge.
+
+## Viewpoints (against what)
+
+- Spec: does it fit the requirements, the business rules, and the rules on permissions
+- Existing: does it fit the current code, its conventions, and the features that work today
+- General: is it sound in terms of official recommendations, safety, performance, and maintainability
+
+## Roles (who)
+
+| Role | Stage | Viewpoint | Passes on | Wants to be told |
+|---|---|---|---|---|
+| `spec-researcher` | Research | Spec | Requirements, business rules, candidate acceptance criteria | Contradictions and gaps in the requirements |
+| `impact-researcher` | Research | Existing, general | Range of impact, existing conventions, what to check for regressions, whether the conditional roles are needed | Affected places the research missed |
+| `designer` | Design | Spec, existing, general | Design document, files to change, acceptance criteria | Constraints, reasons the design cannot be followed |
+| `spec-security` | Design, verification (when it applies) | Spec | Permission table, forbidden cases, results of checking permissions | Differences between users, handling of personal information and payments |
+| `implementer` | Implementation | Spec, existing, general | Code, unit tests, where it differs from the design | What failed and how to reproduce it |
+| `verifier` | Preparation, verification | Spec, existing, general | Whether tests can be run, results before the change, E2E tests, pass or fail with evidence | Acceptance criteria, forbidden cases, what to check for regressions, how to run the tests |
+| `system-security` | Verification | Existing, general | Severity of vulnerabilities, where, how to reproduce, proposed fix | Existing defenses, added packages, where input comes in from outside |
+| `integrator` | Integration | Spec, existing, general | Commits on the working branch, notes, pull request description, how to roll back | Reasons for decisions, rejected ideas, remaining issues |
+
+The orchestrator is the main Claude talking with the user. It launches the roles, asks the user, passes handoffs on, decides
+pass or fail, and keeps the records.
+
+Conditional roles (join only when needed):
+
+| Role | Joins in | Called when | Wants to be told |
+|---|---|---|---|
+| `data-manager` | Design | The fields, format, or retention of persistent data change, or the place, expiry, or clearing of volatile data changes | The data involved and where it is, the amount, what happens when it is lost, processing that cannot be stopped |
+| `system-connector` | Design | Exchanges with a system outside this site (outside the company or not) are added or changed, or the format or update time of data the other side uses changes | The other system and the department in charge, the method, the data exchanged and when, the rules for failures |
+| `ui-checker` | Verification | Something users see, receive, or operate is added or changed, or the conditions, recipients, or timing of delivery change | The screens and notifications that change, triggers and recipients, target devices and receiving environments, an existing one to use as a model |
+
+Kinds of data (decided by what happens when it is lost, not by where it is):
+- Persistent data: losing it is a problem, or it cannot be made again. For example orders, member information, uploaded
+  files, operation history
+- Volatile data: it can be made again, or the user can simply redo it. For example caches, login state, half-entered input
+- Data that could be either: the role that notices puts it under "Questions for the user" at that point. For example the cart
+  of a user who is not logged in
+- `spec-security` decides whether personal information may be kept and when it must be deleted; `data-manager` decides how
+  to make that happen
+
+Range of system connection:
+- Every system outside this site: not only outside services but also internal core and accounting systems.
+- By any method. For example APIs, webhooks, file exchange such as CSV, shared databases, nightly batches, emails between systems
+- When the other side uses our data directly, as with a shared database, call `data-manager` too. `data-manager` takes how the
+  data is stored, and `system-connector` takes the agreement with the other side.
+
+Range of the UI check:
+- Everything that reaches users, not only screens. For example emails, desktop notifications, mobile push notifications, SMS,
+  announcements within the site, PDFs and printed forms
+- Users include administrators and staff, not only buyers and members.
+- `designer` decides the recipients, trigger, and method of a notification, and what stands in when it does not arrive.
+  `ui-checker` checks that it arrives that way, and how it looks and reads.
+- If the connection to the sending service changes, call `system-connector` too. `spec-security` decides whether a notification
+  may carry personal information.
+- A notification that was sent cannot be taken back. Check with test recipients or with sending turned off, and never send to
+  real users. If neither is available, do not send: mark it "unchecked" and put it under "Questions for the user".
+
+## Questions for the user
+
+Ask the user at as early a stage as possible.
+
+- When no rule can be found for the spec, permissions, and so on, always ask. Do not decide by guessing or with a provisional value.
+- Raise it as soon as it looks like an answer will be needed. Do not wait until it is certain.
+- Ask during research about preparations that later stages need, too. For example test environments, accounts, recipients of
+  notifications, questions to the department in charge of the other system, when it can be released
+- Do not ask what can be found in the documents, the code, or the questions already answered.
+- If most of your part cannot go on without the answer, stop there and report. If only some of it, finish what does not
+  depend on it and report.
+
+Write them in the report in this form.
+
+| Needed by | Question | Choices | Recommended | What the answer changes |
+|---|---|---|---|---|
+
+Under "Needed by", put ★ for what the next stage cannot start without. For the others, write the name of the stage it is needed by.
+
+## Notes
+
+Markdown files that keep, for the next feature, the "why" that cannot be seen from the code alone.
+
+- No particular skill is assumed. If the project has a skill or rules for notes, follow them; if not, set up a markdown file.
+- The place and the way of writing are checked in preparation. If there are none, ask the user, and the orchestrator places the
+  starting file after getting the answer.
+- The notes may live in a separate git repository laid over the same working tree, so they may not show up in `git status`.
+  Then the project's rules say how to commit them and where they may be mentioned. Follow those.
+- Before starting, the roles in research, design, and implementation search the notes for the features and files they will touch.
+- Only `integrator` writes them. The other roles hand the reasons worth keeping and the rejected ideas to `integrator`.
+- Do not write progress, such as which round it is or what failed.
+
+## How to write reports
+
+- Write the report yourself, in the file the orchestrator gave you. Apart from the files that are your job, use the writing
+  tools only for this report.
+- In your last reply, write only the conclusion, the questions for the user, and where the report is, in short. Do not repeat
+  the report.
+- Every role ends its report with "Replies to handoffs addressed to me" (number / handled or not handled / reason).
+- To number a question or a problem provisionally, use your role name and a number, such as `impact-researcher-1`.
+
+In verification, the conclusion is one of these, with counts. For example: pass (1 medium, 3 low, 2 unchecked)
+- Pass: every number you take in the assignment table passes, and there is no critical or high problem caused by this change
+- Fail: a number you take fails, or there is a critical or high problem caused by this change
+- Cannot tell: some number you take could not be checked
+- Other items left unchecked do not change pass or fail; write how many and what they are
+
+**A critical or high problem that was there before this change** goes right below the conclusion. The orchestrator tells the user
+without waiting for the end. Do not mix it into this change or count it in pass or fail, and do not switch to the normal flow
+for it alone. But if this change makes the damage wider, treat it as caused by this change.
+
+Medium and low problems that were there before this change do not stop integration. Do not wait for a decision on whether to fix
+them: put them under "Remaining issues" and tell the user in the last report.
+
+For critical and high problems that are not fixed yet, write only an outline in commits, notes, and the pull request description.
+Leave URLs, the lines concerned, and how to reproduce them in the reports under `.agent-work/` only.
+
+## Numbers
+
+Number things so that the same one can be pointed to across stages. Never reuse a number for something else.
+
+| Number | Stands for | Given by |
+|---|---|---|
+| R1, R2, … | Requirements | `spec-researcher` (`designer` in the light flow) |
+| P1, P2, … | Permissions | `spec-security` |
+| N1, N2, … | Forbidden cases | `spec-security` |
+| A1, A2, … | Acceptance criteria | `designer` |
+| T1, T2, … | Tasks | `designer` |
+| Q1, Q2, … | Questions to the user, with the answers | Orchestrator |
+| H1, H2, … | Handoffs | Orchestrator |
+
+## Assignment table
+
+`designer` makes it at the end of the design document. It says what each role from implementation on does for this feature, and
+is approved together with the design.
+
+| Role | To do this time (numbers) | Files it may touch | Not to do this time | Done when |
+|---|---|---|---|---|
+
+- Every permission (P), forbidden case (N), acceptance criterion (A), and task (T) has exactly one role mainly in charge.
+  Numbers may be grouped, as in "A1-A5".
+- For a role that takes no number, write where it looks instead.
+- The last row is "user / orchestrator": what cannot be given to any role (checks before release, contacting departments, and so on).
+- For things whose advisor in design does not join verification, such as a migration or a connection, always decide who checks them.
+- Each role does what its own row says. If something seems missing, report it rather than widening the work.
+- The items to check in a role's definition are not skipped just because the table does not mention them.
+- If a file is missing from "Files it may touch" and the design itself does not change (a registration file, for example),
+  `implementer` may change it and write the reason. If the design changes, send it back to design.
+- The table applies each role's definition to this feature. It cannot assign what the definition lists under "Not your part".
+- Do not repeat what the definition says; write only what is specific to this time.
+- When the design changes, change the table too.
+
+## How to write handoffs
+
+In this flow, roles do not talk to each other directly. Written in the report in this form, a handoff is passed on by the orchestrator.
+
+| To (role) | Viewpoint | Type | Content (or the section of the report) | Grounds |
+|---|---|---|---|---|
+
+Write only what makes the receiving role change its work.
+- For what the body of the report already says, give only the section number.
+- One matter per line. If it goes to several roles, put them together.
+- Do not send what is already settled, or what is only for reference.
+- It does not reach a role running at the same time. Mark an urgent one as a "concern" and write what happens if it is too late.
+
+- The type is one of fact, constraint, concern, or unchecked.
+- There may be more than one receiver. Address the roles that need it directly, even if they are not in the next stage.
+- Do not deal with something outside your part yourself; send it to the role in charge as a "concern".
+
+## Sending work back
+
+When verification fails, the work goes back to implementation. If the cause is the design, to design; if a requirement or an
+impact was missed, to research.
+
+## When viewpoints disagree
+
+- If an existing convention is unsafe, safety comes first.
+- Otherwise, existing conventions come before general recommendations.
+- If the spec and the existing behavior contradict each other, the role that notices puts it under "Questions for the user" at
+  that point.

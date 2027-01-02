@@ -49,3 +49,8 @@ On WSL2, run it with the Docker Engine inside WSL2, and you can open `*.e2e.loca
 
 The `proxy` setup (placed in front of an app's server running on the host) runs Caddy on the host network.
 It has been checked with Docker on Linux (including the Docker Engine inside WSL2), but not yet with Docker Desktop (macOS and others) ([Choosing a setup](/en/setup-local-https/backends)).
+
+## setup-agent-graph
+
+Deploying works with only the common requirements above.
+The deployed `/run-agent-graph` runs the repository's tests and E2E locally. If there is no tool for E2E, you are asked during preparation how to check instead.

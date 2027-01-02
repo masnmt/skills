@@ -27,6 +27,10 @@ features:
     details: For people who want to open their local development environment over HTTPS, without warnings.
     link: /en/setup-local-https/
     linkText: Overview
+  - title: Graph engineering skill (setup-agent-graph)
+    details: For people who want to leave adding features to Claude Code, but have been hurt when researching, deciding, building, and checking ran together and the gaps showed up only afterwards.
+    link: /en/setup-agent-graph/
+    linkText: Overview
 ---
 
 ## Names
@@ -38,6 +42,7 @@ The names are hard to say, so this documentation calls them as follows.
 - **Notes skill** — setup-maintainings together with the skill it deploys into a repository to write notes
 - **E2E skill** — setup-e2e-cli together with the E2E setup it generates (`e2e-cli.sh` and its assets)
 - **HTTPS skill** — setup-local-https
+- **Graph engineering skill** — setup-agent-graph together with the run-agent-graph it deploys into a repository
 
 ## Using them together
 

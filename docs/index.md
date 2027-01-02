@@ -27,6 +27,10 @@ features:
     details: ローカルの開発環境を、警告の出ない HTTPS で開きたい人向けのスキルです。
     link: /setup-local-https/
     linkText: 概要はこちら
+  - title: グラフ開発スキル (setup-agent-graph)
+    details: 機能の追加を Claude Code に任せたいけれど、調べる・決める・作る・確かめるが混ざり、終わってから抜けに気付いて困っている人向けのスキルです。
+    link: /setup-agent-graph/
+    linkText: 概要はこちら
 ---
 
 ## 呼び方
@@ -38,6 +42,7 @@ features:
 - **覚書スキル** — setup-maintainings と、それがリポジトリに展開して覚書を書くスキルをまとめて
 - **E2E スキル** — setup-e2e-cli と、それが生成する E2E の仕組み (`e2e-cli.sh` と資産) をまとめて
 - **HTTPS スキル** — setup-local-https
+- **グラフ開発スキル** — setup-agent-graph と、それがリポジトリに展開する run-agent-graph をまとめて
 
 ## 組み合わせ
 

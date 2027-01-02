@@ -22,7 +22,7 @@ const versionOf = (skill: string) => {
 // 行き先は言語によらず同じで、英語は頭に /en が付くだけなので、2 つを別々に書かない。
 // ページを足したら、日本語と英語のページを置き、pages に [ページ, 日本語の文言, 英語の文言] を 1 行足す。
 // 文言はページの h1 と同じにする。ただし各節の先頭 (index) の行は「概要」「Overview」のままにする (h1 はスキルの呼び方)。
-// スキルの節は name に呼び方を持ち、版を並べる (英語の呼び方は commit skill・notes skill・E2E skill。利用者の決定)。
+// スキルの節は name に呼び方を持ち、版を並べる (呼び方は日本語も英語も利用者の決定)。
 // ガイドの節は name がそのまま表示になる
 type Lang = 'ja' | 'en'
 type Section = {
@@ -107,6 +107,16 @@ const sections: Section[] = [
       ['', '概要', 'Overview'],
       ['usage', '使い方', 'Usage'],
       ['backends', '構成の選び方', 'Choosing a setup'],
+    ],
+  },
+  {
+    dir: 'setup-agent-graph',
+    name: { ja: 'グラフ開発スキル', en: 'graph engineering skill' },
+    version: versionOf('setup-agent-graph'),
+    pages: [
+      ['', '概要', 'Overview'],
+      ['usage', '使い方', 'Usage'],
+      ['run', '機能追加の進み方', 'How a feature is added'],
     ],
   },
 ]

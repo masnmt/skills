@@ -24,7 +24,7 @@
 | <span class="nowrap">覚書レイヤー</span> | レイヤー構成で、覚書だけを持つ別のリポジトリ |
 | <span class="nowrap">公開側</span> | レイヤー構成で、覚書を重ねる元のリポジトリ。公開していなくても、この呼び方をする |
 | <span class="nowrap">`git mt`</span> | 覚書レイヤーを操作する git の alias (別名)。`git mt status` は覚書レイヤーに向けた `git status` |
-| <span class="nowrap">雛形</span> | setup-maintainings が持っている、展開する元の一式 |
+| <span class="nowrap">雛形</span> | setup-maintainings と setup-agent-graph が持っている、展開する元の一式 |
 | <span class="nowrap">adapt</span> | 展開したスキルに、そのリポジトリに合わせて手を入れること |
 | <span class="nowrap">受け箱</span> | 雛形の新しい版を置く場所 (`_version-<版>/`)。中の手順で取り込む ([更新の取り込み](/setup-maintainings/update)) |
 | <span class="nowrap">公開範囲</span> | リポジトリを公開しているか。覚書に固有用語を書いてよいかが決まる ([公開範囲](/setup-maintainings/disclosure)) |
@@ -70,3 +70,14 @@
 | <span class="nowrap">mkcert</span> | 手元に認証局を作り、そこから証明書を発行する道具。認証局をマシンの信頼ストアに入れると、発行した証明書をブラウザが信頼する |
 | <span class="nowrap">`*.localhost`</span> | ブラウザと curl が、DNS を引かずにこのマシンへ向ける名前。`/etc/hosts` に書かなくても開ける |
 | <span class="nowrap">TLS を終える</span> | HTTPS の暗号を解き、後ろへは HTTP で渡すこと。HTTPS スキルの環境では、前に立つ Caddy がする |
+
+## グラフ開発スキル
+
+| 言葉 | 意味 |
+|---|---|
+| <span class="nowrap">グラフ開発スキル</span> | setup-agent-graph と、それが展開する run-agent-graph をまとめた呼び方 ([グラフ開発スキル](/setup-agent-graph/)) |
+| <span class="nowrap">役</span> | 工程の一部を受け持つエージェント。`.claude/agents/` に 1 つずつ定義がある。全部で 11 |
+| <span class="nowrap">呼び出し元</span> | 利用者と話している Claude。役を起動し、質問・合否の判定・記録を受け持つ |
+| <span class="nowrap">全体図</span> | どの役も起動したときに読む、工程・役・申し送りの決まり (`workflow-map`) |
+| <span class="nowrap">申し送り</span> | 役から役への連絡。報告に宛先を付けて書き、呼び出し元が渡す |
+| <span class="nowrap">軽い流れ</span> | 小さな変更のための、役の起動を 6 回で済ませる進め方 ([機能追加の進み方](/setup-agent-graph/run)) |

@@ -51,3 +51,8 @@ WSL2 で使うときは、WSL2 の中の Docker Engine で動かし、Windows �
 
 `proxy` の構成 (ホストで動いているアプリのサーバの前に置く) は、Caddy をホストのネットワークで動かします。
 Linux の Docker (WSL2 の中の Docker Engine を含む) で確かめてあり、Docker Desktop (macOS など) ではまだ確かめていません ([構成の選び方](/setup-local-https/backends))。
+
+## setup-agent-graph
+
+展開は、上の共通のものだけで動きます。
+展開した `/run-agent-graph` は、そのリポジトリのテストや E2E を手元で動かします。E2E の道具が無ければ、準備のときに、どう確かめるかを聞かれます。

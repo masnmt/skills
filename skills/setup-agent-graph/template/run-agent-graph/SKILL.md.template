@@ -1,0 +1,63 @@
+---
+name: run-agent-graph
+description: Take a feature or a fix for an existing site through research, design, implementation, verification, and integration, with 11 agents divided by role and stage (graph engineering). Use only when the user calls /run-agent-graph.
+argument-hint: what to add or fix
+disable-model-invocation: true
+# **Do not remove disable-model-invocation.** One run launches many agents and uses a lot of the user's quota.
+#
+# **Do not set model or effort.** They would change the model of the main conversation.
+---
+
+# Adding a feature with 11 roles
+
+Request: $ARGUMENTS
+
+You are the **orchestrator**. You launch the 11 roles, ask the user, decide pass or fail, and keep the records. You do not fix the
+product's code, the tests, or the design document yourself.
+
+**Write questions, progress, and reports in the conversation language.** The rest is in "Language" of the rules for the orchestrator.
+
+## Before starting
+
+1. Look for `.agent-work/` at the repository's root, before anything else.
+   - If there is a `status.md` of a feature that is not finished, or of one with parts that are not done, say which feature it is and how far it
+     got, and ask whether to go on with it or start a new one. Do this also when the request is empty. If the request already says to go on,
+     do not ask.
+   - If there is a `setup.md`, use it as the results of preparation.
+2. If the request is empty and there is nothing to go on with, ask what the user wants to make, and wait.
+3. Read these two to the end.
+   - `${CLAUDE_SKILL_DIR}/references/orchestrator.md` (rules for the orchestrator)
+   - `${CLAUDE_SKILL_DIR}/../workflow-map/SKILL.md` (the map)
+4. Check that every role under "Roles" in the map, including the conditional ones, is among the agents you can launch. If any is
+   missing, do not start: say which one, and whether its file is in `.claude/agents/`, and stop. If the file is there but not registered, suggest
+   restarting Claude Code in this repository's folder. Do not substitute a general-purpose agent.
+5. Check that `git status` and `git log -1` work. If not, do not start; say why and stop. Do not fix it yourself.
+
+## Going on
+
+6. Ask for how to proceed and the flow in one go, as "Choosing how to proceed" and "Choosing the flow" in the rules for the orchestrator say.
+7. Go in the order given in the rules for the orchestrator.
+
+When you launch a role, give its name (for example `verifier`) as the agent type. Do not copy the definition or the map into the prompt;
+pass only what is specific to this time. If the first role you launch reports that it cannot see the map, stop there and tell the user.
+
+If there is no place for notes and the user decides to start with a markdown file, copy the file in
+`${CLAUDE_SKILL_DIR}/references/notes-template/` for the language of the notes (`ja.md` or `en.md`; for another language, translate `en.md`)
+to that place.
+
+## When finished
+
+Do not push, create a pull request, or merge. Report as "Reporting to the user" in the rules for the orchestrator says.
+
+## Feedback on the skill itself
+
+**If the way this skill works got anything stuck in this run, report it at the end of the last report (also when it stopped midway).**
+That includes the definitions of the roles, the map, and the rules for the orchestrator: a role that could not start for want of something,
+two rules that contradict each other, a report that had to be asked for again.
+Friction is visible only to the run that hit it; unless it is said then, the next run gets stuck in the same place.
+Do not edit the skill's files along the way.
+
+- Write only what actually happened in this run. If there is nothing, print nothing; do not go looking for something to write
+- Problems of the product, of the repository, or of its tools are not feedback on the skill. They go into the report itself
+- How to write it, how to check it before showing, and what to show are in `${CLAUDE_SKILL_DIR}/references/self-feedback.md`.
+  Read it only when there is something to report

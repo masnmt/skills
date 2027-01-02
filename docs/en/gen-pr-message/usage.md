@@ -4,7 +4,7 @@ A skill that reads the commits and diff from the base branch to the current bran
 
 ## Installation
 
-The steps to install all five skills at once are in [Installation](/en/guide/install). To install only this skill:
+The steps to install all the skills at once are in [Installation](/en/guide/install). To install only this skill:
 
 ```sh
 npx skills add masnmt/skills --skill gen-pr-message
