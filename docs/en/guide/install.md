@@ -1,8 +1,8 @@
 # Installation
 
-This page shows how to handle all five skills together with the [skills](https://github.com/vercel-labs/skills) CLI.
+This page shows how to handle all the skills together with the [skills](https://github.com/vercel-labs/skills) CLI.
 How to install each skill is on its "Usage" page
-([Commit skill](/en/gen-commit-message/usage), [PR skill](/en/gen-pr-message/usage), [Notes skill](/en/setup-maintainings/usage), [E2E skill](/en/setup-e2e-cli/usage), [HTTPS skill](/en/setup-local-https/usage)).
+([Commit skill](/en/gen-commit-message/usage), [PR skill](/en/gen-pr-message/usage), [Notes skill](/en/setup-maintainings/usage), [E2E skill](/en/setup-e2e-cli/usage), [HTTPS skill](/en/setup-local-https/usage), [Graph engineering skill](/en/setup-agent-graph/usage)).
 
 ## Install
 
@@ -14,7 +14,7 @@ npx skills add masnmt/skills --skill '*' -g
 - **When asked which agents to install to, choose Claude Code.** The skills do not work in other agents ([Requirements](./requirements))
 - With `-g`, they are installed in your home directory and are available in every project.
   If you choose only Claude Code, they are placed in `~/.claude/skills/`. If you choose other agents too, they are placed in `~/.agents/skills/` and linked from each agent's directory
-- **Install the notes skill, the E2E skill, and the HTTPS skill with `-g`.** All of them place a setup in other repositories, and if you install them in a project, the skill itself becomes a tracked file of the repository it places the setup in.
+- **Install the skills whose names start with `setup-` with `-g`.** All of them place a setup in other repositories, and if you install them in a project, the skill itself becomes a tracked file of the repository it places the setup in.
   The commit skill and the PR skill can also be installed in a single project only
 
 After installing, start a new session and check that the skill's name, like `/gen-commit-message`, appears in completion.
@@ -37,14 +37,14 @@ npx skills add 'masnmt/skills#gen-commit-message-v1.5.0' --skill gen-commit-mess
 ## Update
 
 ```sh
-npx skills update gen-commit-message gen-pr-message setup-maintainings setup-e2e-cli setup-local-https -g
+npx skills update gen-commit-message gen-pr-message setup-maintainings setup-e2e-cli setup-local-https setup-agent-graph -g
 ```
 
 - Skills installed without a tag move up to the head of main
 - Each skill's versions and changes are in the GitHub [Releases](https://github.com/masnmt/skills/releases) and in `CHANGELOG.md` in the skill's directory
-- For the notes skill and the E2E skill, the skill also updates the setup it placed in a repository.
+- For the notes skill, the E2E skill, and the graph engineering skill, the skill also updates the setup it placed in a repository.
   Update the skill first, then call it again in the repository where it placed the setup
-  ([Taking in updates for the notes skill](/en/setup-maintainings/update), [Updating the E2E skill's assets](/en/setup-e2e-cli/update))
+  ([Taking in updates for the notes skill](/en/setup-maintainings/update), [Updating the E2E skill's assets](/en/setup-e2e-cli/update), [Updating the graph engineering skill](/en/setup-agent-graph/usage#updating))
 - The files the HTTPS skill generates belong to the repository. Updating the skill does not change them.
   Called again in the repository it generated into, it looks at the existing environment and asks whether to fix it ([Usage](/en/setup-local-https/usage))
 
@@ -92,8 +92,8 @@ It is called with `bash`, so the script does not need execute permission.
 ## Uninstall
 
 ```sh
-npx skills remove gen-commit-message gen-pr-message setup-maintainings setup-e2e-cli setup-local-https -g
+npx skills remove gen-commit-message gen-pr-message setup-maintainings setup-e2e-cli setup-local-https setup-agent-graph -g
 ```
 
-Removing the skills leaves what the notes skill, the E2E skill, and the HTTPS skill placed in your repositories.
+Removing the skills leaves what the skills whose names start with `setup-` placed in your repositories.
 What they placed belongs to that repository, so if you do not need it, remove it on the repository's side.

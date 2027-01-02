@@ -11,8 +11,8 @@
 #   1   通らない項目がある
 #
 # 見るのは 3 つ。
-#   - 写しが揃っていること。スキルは別々に入れられるので、同じ中身を 6 か所に置いている
-#     (写しの一覧は下の MAIN と COPIES だけに置く。写しのコメントには書かない)
+#   - 写しが揃っていること。スキルは別々に入れられるので、同じ中身をそれぞれに置いている。
+#     どのスキルにも写しがあることも見る (写しの一覧は持たず、skills/ から探す。写しのコメントにも書かない)
 #   - 写しにスキルの名前が出ないこと。写しは利用者のリポジトリにも置かれ、名前を追跡ファイルに
 #     出せないリポジトリでは、コミットがフックで止まる
 #   - 使い捨てのリポジトリで流し、拾うべきものを拾い、拾ってはいけないものを拾わないこと
@@ -25,15 +25,9 @@ set -u
 cd "$(dirname "$0")" || exit 1
 ROOT=$(cd ../.. && pwd)
 MAIN=$ROOT/skills/gen-commit-message/references/feedback-check.sh
-# 雛形の写しはグロブで指す。このファイルは語の検査の例外の外にあり、雛形のスキル名を書けない
-COPIES=(
-  "$ROOT/skills/setup-maintainings/references/feedback-check.sh"
-  "$ROOT"/skills/setup-maintainings/template/*/references/feedback-check.sh
-  "$ROOT/skills/setup-e2e-cli/assets/feedback-check.sh"
-  "$ROOT/skills/setup-local-https/references/feedback-check.sh"
-  "$ROOT/skills/gen-pr-message/references/feedback-check.sh"
-)
-[ "${#COPIES[@]}" -eq 5 ] || { echo "写しの数が 5 でない (${#COPIES[@]})" >&2; exit 1; }
+# スキルの中にある写しを全部見る。雛形や資産の中の写しも入る (MAIN 自身と比べても害は無い)
+COPIES=()
+while IFS= read -r f; do COPIES+=("$f"); done < <(find "$ROOT/skills" -name feedback-check.sh -type f | sort)
 
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export USER=tyamada
@@ -74,6 +68,7 @@ for c in "${COPIES[@]}"; do
 done
 # 名前はディレクトリから取る。スキルを足しても、ここを直さずに見る
 for s in "$ROOT"/skills/*/; do
+  check "写しがある: $(basename "$s")" test -n "$(find "$s" -name feedback-check.sh -type f)"
   s=$(basename "$s")
   check "写しにスキルの名前が出ない: $s" lacks "$s" "$MAIN"
 done

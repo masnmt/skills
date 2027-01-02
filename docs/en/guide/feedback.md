@@ -22,19 +22,18 @@ Please report the above at https://forms.gle/2Eny2q2nKpQ6o8TZ6
 ````
 
 - One item is three paragraphs (`Where to fix:` / `What happened:` / `How to fix:`), and from the second item on, items are separated by a `---` line.
-  The commit skill and the notes skill write them in the conversation language; the PR skill, the E2E skill, and the HTTPS skill write them in Japanese (`直す先:` / `起きたこと:` / `直し方:`)
+  The commit skill, the notes skill, and the graph engineering skill write them in the conversation language; the PR skill, the E2E skill, and the HTTPS skill write them in Japanese (`直す先:` / `起きたこと:` / `直し方:`)
 - Where to fix is written as a path inside the skill (not the absolute path where it is installed)
 - If nothing got stuck, nothing is output
 - A skill never fixes its own files. The maintainer decides whether to fix them
 
-Besides the five skills, feedback is also output by the skill that setup-maintainings deploys into a repository, and by the E2E setup that setup-e2e-cli generates (`e2e-cli.sh` and the assets in `lib/`).
+Besides the skills in this repository, feedback is also output by the skill that setup-maintainings deploys into a repository, by the E2E setup that setup-e2e-cli generates (`e2e-cli.sh` and the assets in `lib/`), and by the run-agent-graph that setup-agent-graph deploys.
 
 ## How to send it
 
 In the [form](https://forms.gle/2Eny2q2nKpQ6o8TZ6), choose which skill the feedback is about, and paste the contents of the box as is.
 
-- For feedback from the skill that setup-maintainings deployed, choose setup-maintainings
-- For feedback from the E2E setup that setup-e2e-cli generated, choose setup-e2e-cli
+For feedback from something a skill deployed or generated in a repository, choose the skill it came from (for run-agent-graph, setup-agent-graph).
 
 ## Proper nouns
 

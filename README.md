@@ -49,6 +49,15 @@ It can serve static files, an app's server running on the host, or PHP (with Apa
 Its reports and the files it generates are in Japanese.
 → [Documentation](https://masnmt.github.io/skills/en/setup-local-https/)
 
+### setup-agent-graph (graph engineering skill)
+
+Sets up in your repository a way to add features with 11 agents, divided into research, design, implementation, verification, and integration.
+After deploying it, call `/run-agent-graph <what to make>`. The role that builds and the role that checks are separate, and pass or fail is decided from exit codes.
+It asks you about what has no rule to be found, starts implementation after you approve the design, and stops at the commits and the pull request description.
+One run launches many agents, so it uses a lot of your quota; small changes have a light flow with six launches.
+Questions and reports are in the language of the conversation.
+→ [Documentation](https://masnmt.github.io/skills/en/setup-agent-graph/)
+
 ## Background
 
 The commit skill, the notes skill, and the E2E skill were grown by the author through daily work and moved here from a personal dotfiles repository.
@@ -56,8 +65,9 @@ gen-commit-message started in April 2026 as a Claude Code custom command (`comma
 The E2E skill and the notes skill have been in use in work repositories since September 2026.
 gen-pr-message was started as a skill in dotfiles in September 2026 and moved here in December.
 The HTTPS skill was started in December 2026 from an environment built by hand in a repository.
+The graph engineering skill was written in January 2027 and fixed after taking it once through a small sample store.
 What they ran into and fixed before going public is in the "前史" (pre-public history) section at the end of each skill's changelog, in Japanese
-([gen-commit-message](skills/gen-commit-message/CHANGELOG.md), [gen-pr-message](skills/gen-pr-message/CHANGELOG.md), [setup-maintainings](skills/setup-maintainings/CHANGELOG.md), [setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md), [setup-local-https](skills/setup-local-https/CHANGELOG.md)).
+([gen-commit-message](skills/gen-commit-message/CHANGELOG.md), [gen-pr-message](skills/gen-pr-message/CHANGELOG.md), [setup-maintainings](skills/setup-maintainings/CHANGELOG.md), [setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md), [setup-local-https](skills/setup-local-https/CHANGELOG.md), [setup-agent-graph](skills/setup-agent-graph/CHANGELOG.md)).
 
 ## Installation
 
@@ -69,6 +79,7 @@ npx skills add masnmt/skills --skill gen-pr-message
 npx skills add masnmt/skills --skill setup-maintainings -g
 npx skills add masnmt/skills --skill setup-e2e-cli -g
 npx skills add masnmt/skills --skill setup-local-https -g
+npx skills add masnmt/skills --skill setup-agent-graph -g
 ```
 
 When asked which agent to install for, choose Claude Code.

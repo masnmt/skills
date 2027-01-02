@@ -26,15 +26,14 @@
 - 詰まったところが無ければ、何も出ません
 - スキルが自分のファイルを直すことはありません。直すかどうかは管理者が決めます
 
-指摘を出すのは、5 つのスキルのほかに、setup-maintainings がリポジトリに展開したスキルと、
-setup-e2e-cli が生成した E2E の仕組み (`e2e-cli.sh` と `lib/` の資産) です。
+指摘を出すのは、このリポジトリのスキルのほかに、setup-maintainings がリポジトリに展開したスキル・
+setup-e2e-cli が生成した E2E の仕組み (`e2e-cli.sh` と `lib/` の資産)・setup-agent-graph が展開した run-agent-graph です。
 
 ## 送り方
 
 [フォーム](https://forms.gle/2Eny2q2nKpQ6o8TZ6) で、どのスキルへの指摘かを選び、枠の中をそのまま貼ります。
 
-- setup-maintainings が展開したスキルの指摘は、setup-maintainings を選びます
-- setup-e2e-cli が生成した E2E の仕組みの指摘は、setup-e2e-cli を選びます
+スキルがリポジトリに展開・生成したものの指摘は、元のスキルを選びます (run-agent-graph なら setup-agent-graph)。
 
 ## 固有名の扱い
 

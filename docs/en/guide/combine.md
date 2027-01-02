@@ -44,6 +44,21 @@ If the app doesn't run in Docker yet, create an environment for a PHP site or st
 - The HTTPS skill's environment is opened with `*.localhost` names and mkcert certificates. The settings for connecting from the E2E containers (redirecting the connection target, accepting the certificate warning) are adjusted when the E2E skill generates its setup ([Environment variable contract](/en/setup-e2e-cli/contract))
 - Piggybacking the E2E skill on an environment created by the HTTPS skill has not been run end to end yet
 
+## With the graph engineering skill (setup-agent-graph)
+
+**The graph engineering skill works on its own, but uses the other skills if they are there.**
+Which ones to use is checked in the preparation of the first `/run-agent-graph` and settled after asking you.
+
+| Other skill | How it is used within the graph engineering skill |
+|---|---|
+| Notes skill | The roles in research, design, and implementation read the notes before touching anything. `integrator` writes the reasons for decisions and the rejected ideas in the notes |
+| E2E skill | `verifier` runs E2E with `e2e-cli.sh` |
+| Commit skill | `integrator` proposes how to split the commits and their titles, and the orchestrator gets your confirmation and commits |
+| PR skill | The graph engineering skill stops at the commits and the description, so you can ask the PR skill for the push and the pull request after that |
+
+- In a repository with neither a place for notes nor a tool for E2E, you are asked during preparation what to do. Install the notes skill and the E2E skill first, and it does not stop there
+- Combining it with the notes skill and the E2E skill has not been run end to end yet
+
 ## Installation order
 
 You can install them in any order. If you already have an E2E setup, installing the notes skill first lets you keep the story behind each E2E failure from the start.

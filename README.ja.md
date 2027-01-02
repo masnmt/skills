@@ -47,6 +47,15 @@ E2E は `run` / `ui` / `report` と、コミットの後に裏で回す `check` 
 配信するのは静的なファイル・ホストで動いているアプリのサーバ・PHP (`.htaccess` が要るなら Apache) から選べます。WSL2 では、Windows のブラウザに認証局を信頼させる手順まで案内します。
 → [ドキュメント](https://masnmt.github.io/skills/setup-local-https/)
 
+### setup-agent-graph (グラフ開発スキル)
+
+機能の追加を、調査・設計・実装・検証・統合の工程に分けて 11 のエージェントで進める仕組みを、リポジトリに用意します。
+用意した後は `/run-agent-graph <作りたいもの>` で使います。作る役と確かめる役が別で、合否は終了コードで決めます。
+決まりが見つからないことは聞き、設計を承認してから実装に進み、コミットと PR の説明文までで止まります。
+1 回で多くのエージェントを起動するので、利用量が大きくなります。小さな変更には、起動が 6 回の軽い流れがあります。
+質問と報告は会話の言語で出ます。
+→ [ドキュメント](https://masnmt.github.io/skills/setup-agent-graph/)
+
 ## 経緯
 
 コミットスキル・覚書スキル・E2E スキルは、作者が業務で使いながら育ててきたものを、個人の dotfiles から移したスキルです。
@@ -54,8 +63,9 @@ gen-commit-message は 2026 年 4 月に Claude Code のカスタムコマンド
 E2E スキルと覚書スキルは、2026 年 9 月から業務のリポジトリで使い続けています。
 PR スキルは、2026 年 9 月に dotfiles でスキルとして書き始め、12 月に移しました。
 HTTPS スキルは、2026 年 12 月に、あるリポジトリで手で作った環境から起こしたスキルです。
+グラフ開発スキルは、2027 年 1 月に書き、小さな EC サイトの見本で 1 回通して直したスキルです。
 公開前に何にぶつかって直してきたかは、各スキルの変更記録の末尾の「前史」にあります
-([gen-commit-message](skills/gen-commit-message/CHANGELOG.md)・[gen-pr-message](skills/gen-pr-message/CHANGELOG.md)・[setup-maintainings](skills/setup-maintainings/CHANGELOG.md)・[setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md)・[setup-local-https](skills/setup-local-https/CHANGELOG.md))。
+([gen-commit-message](skills/gen-commit-message/CHANGELOG.md)・[gen-pr-message](skills/gen-pr-message/CHANGELOG.md)・[setup-maintainings](skills/setup-maintainings/CHANGELOG.md)・[setup-e2e-cli](skills/setup-e2e-cli/CHANGELOG.md)・[setup-local-https](skills/setup-local-https/CHANGELOG.md)・[setup-agent-graph](skills/setup-agent-graph/CHANGELOG.md))。
 
 ## インストール
 
@@ -67,6 +77,7 @@ npx skills add masnmt/skills --skill gen-pr-message
 npx skills add masnmt/skills --skill setup-maintainings -g
 npx skills add masnmt/skills --skill setup-e2e-cli -g
 npx skills add masnmt/skills --skill setup-local-https -g
+npx skills add masnmt/skills --skill setup-agent-graph -g
 ```
 
 入れる先のエージェントを聞かれたら Claude Code を選びます。

@@ -24,7 +24,7 @@ These are the terms used in this documentation, with links to the pages that exp
 | <span class="nowrap">notes layer</span> | In the layered layout, the separate repository that holds only the notes |
 | <span class="nowrap">public side</span> | In the layered layout, the original repository the notes are layered on. It is called this even if it is not public |
 | <span class="nowrap">`git mt`</span> | The git alias that operates on the notes layer. `git mt status` is `git status` aimed at the notes layer |
-| <span class="nowrap">template</span> | The set of files setup-maintainings holds as the source of what it deploys |
+| <span class="nowrap">template</span> | The set of files that setup-maintainings and setup-agent-graph each hold as the source of what they deploy |
 | <span class="nowrap">adapt</span> | Adjusting the deployed skill to fit the repository |
 | <span class="nowrap">inbox</span> | Where a new version of the template is placed (`_version-<version>/`). You take it in by following the steps inside ([Taking in updates](/en/setup-maintainings/update)) |
 | <span class="nowrap">disclosure</span> | Whether the repository is public. It decides whether project-specific terms may be written in the notes ([Disclosure](/en/setup-maintainings/disclosure)) |
@@ -70,3 +70,14 @@ These are the terms used in this documentation, with links to the pages that exp
 | <span class="nowrap">mkcert</span> | A tool that creates a local certificate authority and issues certificates from it. Once the authority is in the machine's trust store, browsers trust the certificates it issues |
 | <span class="nowrap">`*.localhost`</span> | Names that browsers and curl send to this machine without a DNS lookup. They open without editing `/etc/hosts` |
 | <span class="nowrap">terminate TLS</span> | Decrypt HTTPS and pass requests on over HTTP. In the HTTPS skill's environments, Caddy in front does this |
+
+## Graph engineering skill
+
+| Term | Meaning |
+|---|---|
+| <span class="nowrap">graph engineering skill</span> | The name for setup-agent-graph together with the run-agent-graph it deploys ([Graph engineering skill](/en/setup-agent-graph/)) |
+| <span class="nowrap">role</span> | An agent that takes on part of a stage. Each has a definition in `.claude/agents/`. There are 11 |
+| <span class="nowrap">orchestrator</span> | The Claude you are talking with. It launches the roles, and takes on the questions, the judgment of pass or fail, and the records |
+| <span class="nowrap">the map</span> | The stages, roles, and rules for handoffs that every role reads when it starts (`workflow-map`) |
+| <span class="nowrap">handoff</span> | A message from role to role. It is written in a report with the receiver's name, and the orchestrator passes it on |
+| <span class="nowrap">light flow</span> | A way of working for small changes that gets by with launching six agents ([How a feature is added](/en/setup-agent-graph/run)) |
